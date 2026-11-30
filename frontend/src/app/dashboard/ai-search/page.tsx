@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect, useCallback } from 'react';
+import { useRouter } from 'next/navigation';
 import {
   Sparkles,
   History,
@@ -14,8 +15,17 @@ import {
   Search,
   Compass,
   Bot,
+  Loader2,
 } from 'lucide-react';
 import { useAuth } from '@/src/context/AuthContext';
+import { useToast } from '@/src/components/ui/notifications';
+import {
+  AISearchService,
+  type ChatMessage,
+  type HistoryCategory,
+  type HistoryItem,
+  type ParsedSearchFilters,
+} from '@/src/services/aiSearchService';
 import {
   MessageScrollerProvider,
   MessageScroller,
@@ -40,122 +50,13 @@ import {
 import { Button } from '@/src/components/ui/button';
 import { ScrollArea, ScrollBar } from '@/src/components/ui/scroll-area';
 
-interface ChatMessage {
-  id: string;
-  role: 'user' | 'assistant';
-  content: string;
-  timestamp: string;
-  properties?: Array<{
-    title: string;
-    price: string;
-    location: string;
-    beds: string;
-    matchScore: number;
-    badge?: string;
-  }>;
-}
-
-interface HistoryItem {
-  id: string;
-  title: string;
-  timestamp: string;
-  category: 'Today' | 'Yesterday' | 'Previous 7 Days';
-  previewPrompt: string;
-}
-
-const INITIAL_MESSAGES: ChatMessage[] = [
-  {
-    id: 'msg-1',
-    role: 'assistant',
-    content:
-      "Hello! I'm your RentMatch AI assistant. Describe your ideal home in Gandhinagar—such as preferred locality (Kudasan, Infocity, Raysan), monthly budget, bedrooms, or commute to DA-IICT/Infocity—and I'll surface verified direct listings with zero brokerage.",
-    timestamp: '10:42 AM',
-  },
-  {
-    id: 'msg-2',
-    role: 'user',
-    content:
-      'Find me furnished 2 BHK flats near Infocity or Kudasan with covered car parking under ₹24,000/month.',
-    timestamp: '10:43 AM',
-  },
-  {
-    id: 'msg-3',
-    role: 'assistant',
-    content:
-      'I analyzed verified direct rental inventory across Kudasan and Infocity corridors. Here are 3 top matches fitting your constraints:',
-    timestamp: '10:43 AM',
-    properties: [
-      {
-        title: 'Shivalik Parkview 2 BHK',
-        price: '₹22,000/mo',
-        location: 'Kudasan • 8 min to Infocity',
-        beds: '2 BHK • Fully Furnished',
-        matchScore: 98,
-        badge: 'Top Match',
-      },
-      {
-        title: 'Swagat Flamingo Heights',
-        price: '₹20,500/mo',
-        location: 'Sargasan • Covered Parking',
-        beds: '2 BHK • Semi Furnished',
-        matchScore: 94,
-      },
-      {
-        title: 'Infocity Greens Residency',
-        price: '₹23,500/mo',
-        location: 'Infocity • Walking distance to IT Park',
-        beds: '2 BHK • Fully Furnished',
-        matchScore: 91,
-      },
-    ],
-  },
-];
-
-const INITIAL_HISTORY: HistoryItem[] = [
-  {
-    id: 'h-1',
-    title: 'Kudasan 2 BHK with covered parking',
-    timestamp: 'Just now',
-    category: 'Today',
-    previewPrompt:
-      'Find me furnished 2 BHK flats near Infocity or Kudasan with covered car parking under ₹24,000/month.',
-  },
-  {
-    id: 'h-2',
-    title: 'Flats near DA-IICT under ₹18,000',
-    timestamp: '2 hours ago',
-    category: 'Today',
-    previewPrompt: 'Looking for modern 1 or 2 BHK flats near DA-IICT campus for postgraduate students.',
-  },
-  {
-    id: 'h-3',
-    title: 'Average rent trends in Gandhinagar',
-    timestamp: 'Yesterday',
-    category: 'Yesterday',
-    previewPrompt: 'Compare average rental rates between Kudasan, Raysan, and Sargasan.',
-  },
-  {
-    id: 'h-4',
-    title: 'Furnished studio near PDPU / Raysan',
-    timestamp: 'Yesterday',
-    category: 'Yesterday',
-    previewPrompt: 'Furnished studio apartments near PDPU with high-speed internet and power backup.',
-  },
-  {
-    id: 'h-5',
-    title: '3 BHK penthouses in Sargasan',
-    timestamp: '3 days ago',
-    category: 'Previous 7 Days',
-    previewPrompt: 'Spacious 3 and 4 BHK luxury flats with large balcony in Sargasan.',
-  },
-  {
-    id: 'h-6',
-    title: 'Family flats near TCS Infocity',
-    timestamp: '5 days ago',
-    category: 'Previous 7 Days',
-    previewPrompt: 'Family-friendly 2 or 3 BHK gated communities within 10 minutes of TCS Garima Park.',
-  },
-];
+const WELCOME_MESSAGE: ChatMessage = {
+  id: 'msg-welcome',
+  role: 'assistant',
+  content:
+    "Hello! I'm your RentMatch AI assistant. Describe your ideal home in Gandhinagar—such as preferred locality (Kudasan, Infocity, Raysan), monthly budget, bedrooms, or commute to DA-IICT/Infocity—and I'll surface verified direct listings with zero brokerage.",
+  timestamp: 'Now',
+};
 
 const SUGGESTIONS = [
   '2 BHK furnished near Infocity under ₹22,000',
@@ -164,113 +65,135 @@ const SUGGESTIONS = [
   '3 BHK flats with EV charging and parking',
 ];
 
+function formatFilterChips(filters?: ParsedSearchFilters | null): string[] {
+  if (!filters) return [];
+  const chips: string[] = [];
+  if (filters.bedrooms != null) chips.push(`${filters.bedrooms} BHK`);
+  if (filters.property_type) chips.push(filters.property_type);
+  if (filters.furnishing_status) chips.push(filters.furnishing_status);
+  if (filters.budget_max != null) chips.push(`Under ₹${Number(filters.budget_max).toLocaleString('en-IN')}`);
+  if (filters.budget_min != null) chips.push(`From ₹${Number(filters.budget_min).toLocaleString('en-IN')}`);
+  for (const loc of filters.localities.slice(0, 3)) {
+    chips.push(loc);
+  }
+  return chips;
+}
+
 export default function AISearchPage() {
-  const { user } = useAuth();
-  const [messages, setMessages] = useState<ChatMessage[]>(INITIAL_MESSAGES);
+  const router = useRouter();
+  const { user, token } = useAuth();
+  const { notify } = useToast();
+
+  const [messages, setMessages] = useState<ChatMessage[]>([WELCOME_MESSAGE]);
   const [inputValue, setInputValue] = useState('');
   const [isTyping, setIsTyping] = useState(false);
-  const [historyItems, setHistoryItems] = useState<HistoryItem[]>(INITIAL_HISTORY);
-  const [activeHistoryId, setActiveHistoryId] = useState<string>('h-1');
+  const [historyItems, setHistoryItems] = useState<HistoryItem[]>([]);
+  const [historyLoading, setHistoryLoading] = useState(false);
+  const [activeHistoryId, setActiveHistoryId] = useState<string>('');
   const [historySearch, setHistorySearch] = useState('');
   const [isHistoryOpen, setIsHistoryOpen] = useState(true);
 
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
-  const handleSendMessage = (textToSend?: string) => {
-    const text = (textToSend || inputValue).trim();
-    if (!text || isTyping) return;
+  const loadHistory = useCallback(async () => {
+    if (!token) return;
+    setHistoryLoading(true);
+    try {
+      const items = await AISearchService.listHistory(token);
+      setHistoryItems(items);
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : 'Could not load search history.';
+      notify.error(message, 'History Error');
+    } finally {
+      setHistoryLoading(false);
+    }
+  }, [token, notify]);
 
+  useEffect(() => {
+    void loadHistory();
+  }, [loadHistory]);
+
+  const handleSendMessage = async (textToSend?: string) => {
+    const text = (textToSend ?? inputValue).trim();
+    if (!text || isTyping) return;
+    if (!token) {
+      notify.error('Please sign in to use RentMatch AI search.', 'Authentication Required');
+      return;
+    }
+
+    const tempUserId = `msg-user-${Date.now()}`;
     const currentTime = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
-    const userMsg: ChatMessage = {
-      id: `msg-user-${Date.now()}`,
+    const optimisticUserMsg: ChatMessage = {
+      id: tempUserId,
       role: 'user',
       content: text,
       timestamp: currentTime,
     };
 
-    setMessages((prev) => [...prev, userMsg]);
+    setMessages((prev) => [...prev, optimisticUserMsg]);
     setInputValue('');
     setIsTyping(true);
 
-    // Simulate AI response
-    setTimeout(() => {
-      const assistantMsg: ChatMessage = {
-        id: `msg-ai-${Date.now()}`,
-        role: 'assistant',
-        content: `I searched RentMatch AI's verified Gandhinagar database for "${text}". Found multiple matching listings with current lease availability and direct owner contacts.`,
-        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-        properties: [
-          {
-            title: 'Kudasan Heights Residency',
-            price: '₹21,500/mo',
-            location: 'Kudasan • 10 min to Infocity',
-            beds: '2 BHK • Semi Furnished',
-            matchScore: 96,
-            badge: 'Verified Match',
-          },
-          {
-            title: 'Raysan Green Valley',
-            price: '₹19,000/mo',
-            location: 'Raysan • Near PDPU',
-            beds: '2 BHK • Garden Facing',
-            matchScore: 92,
-          },
-        ],
-      };
-      setMessages((prev) => [...prev, assistantMsg]);
+    try {
+      const result = await AISearchService.query(token, text, activeHistoryId || null);
+      setActiveHistoryId(result.session.id);
+
+      setMessages((prev) => [
+        ...prev.filter((m) => m.id !== tempUserId),
+        result.user_message,
+        result.assistant_message,
+      ]);
+
+      setHistoryItems((prev) => [
+        result.session,
+        ...prev.filter((item) => item.id !== result.session.id),
+      ]);
+    } catch (error: unknown) {
+      const errMsg = error instanceof Error ? error.message : 'Failed to process AI search query.';
+      notify.error(errMsg, 'AI Search Error');
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `msg-err-${Date.now()}`,
+          role: 'assistant',
+          content: `Sorry, I couldn't complete that search right now (${errMsg}). Please try again.`,
+          timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        },
+      ]);
+    } finally {
       setIsTyping(false);
-    }, 750);
+    }
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
-      handleSendMessage();
+      void handleSendMessage();
     }
   };
 
-  const handleSelectHistory = (item: HistoryItem) => {
+  const handleSelectHistory = async (item: HistoryItem) => {
+    if (!token) return;
     setActiveHistoryId(item.id);
-    setMessages([
-      {
-        id: `prev-1-${item.id}`,
-        role: 'user',
-        content: item.previewPrompt,
-        timestamp: item.timestamp,
-      },
-      {
-        id: `prev-2-${item.id}`,
-        role: 'assistant',
-        content: `Here are the search results and comparative analysis saved from your query "${item.title}".`,
-        timestamp: item.timestamp,
-        properties: [
-          {
-            title: 'Shivalik Parkview 2 BHK',
-            price: '₹22,000/mo',
-            location: 'Kudasan • 8 min to Infocity',
-            beds: '2 BHK • Fully Furnished',
-            matchScore: 98,
-            badge: 'Top Match',
-          },
-          {
-            title: 'Swagat Flamingo Heights',
-            price: '₹20,500/mo',
-            location: 'Sargasan • Covered Parking',
-            beds: '2 BHK • Semi Furnished',
-            matchScore: 94,
-          },
-        ],
-      },
-    ]);
+    setIsTyping(true);
+    try {
+      const detail = await AISearchService.getSession(token, item.id);
+      setMessages(detail.messages.length > 0 ? detail.messages : [WELCOME_MESSAGE]);
+    } catch (error: unknown) {
+      const errMsg = error instanceof Error ? error.message : 'Failed to load saved search session.';
+      notify.error(errMsg, 'History Load Error');
+    } finally {
+      setIsTyping(false);
+    }
   };
 
   const handleNewChat = () => {
     setActiveHistoryId('');
     setMessages([
       {
+        ...WELCOME_MESSAGE,
         id: `new-${Date.now()}`,
-        role: 'assistant',
         content:
           "Ready for a new search! Tell me your target area in Gandhinagar, budget, preferred bedrooms, or specific requirements.",
         timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
@@ -279,22 +202,45 @@ export default function AISearchPage() {
     textareaRef.current?.focus();
   };
 
-  const handleDeleteHistory = (e: React.MouseEvent, id: string) => {
+  const handleDeleteHistory = async (e: React.MouseEvent, id: string) => {
     e.stopPropagation();
-    setHistoryItems((prev) => prev.filter((item) => item.id !== id));
-    if (activeHistoryId === id) {
-      setActiveHistoryId('');
+    if (!token) return;
+    try {
+      await AISearchService.deleteSession(token, id);
+      setHistoryItems((prev) => prev.filter((item) => item.id !== id));
+      if (activeHistoryId === id) {
+        handleNewChat();
+      }
+    } catch (error: unknown) {
+      const errMsg = error instanceof Error ? error.message : 'Failed to delete search entry.';
+      notify.error(errMsg, 'Delete Error');
     }
   };
 
-  const filteredHistory = historyItems.filter((item) =>
-    item.title.toLowerCase().includes(historySearch.toLowerCase())
+  const handleClearAllHistory = async () => {
+    if (!token || historyItems.length === 0) return;
+    try {
+      await AISearchService.clearHistory(token);
+      setHistoryItems([]);
+      handleNewChat();
+      notify.success('Search history cleared.', 'Cleared');
+    } catch (error: unknown) {
+      const errMsg = error instanceof Error ? error.message : 'Failed to clear search history.';
+      notify.error(errMsg, 'Clear Error');
+    }
+  };
+
+  const filteredHistory = historyItems.filter(
+    (item) =>
+      item.title.toLowerCase().includes(historySearch.toLowerCase()) ||
+      item.preview_prompt.toLowerCase().includes(historySearch.toLowerCase())
   );
 
-  const categories: Array<'Today' | 'Yesterday' | 'Previous 7 Days'> = [
+  const categories: HistoryCategory[] = [
     'Today',
     'Yesterday',
     'Previous 7 Days',
+    'Older',
   ];
 
   return (
@@ -344,94 +290,117 @@ export default function AISearchPage() {
             <MessageScroller className="h-full">
               <MessageScrollerViewport className="p-4 sm:p-6 lg:p-8">
                 <MessageScrollerContent className="max-w-3xl mx-auto space-y-6 pb-4">
-                  {messages.map((msg) => (
-                    <MessageScrollerItem key={msg.id} messageId={msg.id} scrollAnchor>
-                      <Message align={msg.role === 'user' ? 'end' : 'start'}>
-                        {/* Avatar */}
-                        <MessageAvatar
-                          className={`size-8 text-xs font-semibold ${
-                            msg.role === 'user'
-                              ? 'bg-zinc-900 text-white dark:bg-white dark:text-zinc-900'
-                              : 'bg-white text-zinc-800 border-zinc-200 dark:bg-zinc-800 dark:text-zinc-200 dark:border-zinc-700/80 shadow-xs'
-                          }`}
-                        >
-                          {msg.role === 'user' ? (
-                            <span>{user?.firstName?.[0] || 'U'}</span>
-                          ) : (
-                            <Bot size={15} className="text-zinc-700 dark:text-zinc-300" />
-                          )}
-                        </MessageAvatar>
-
-                        {/* Content */}
-                        <MessageContent>
-                          <MessageHeader>
-                            <span className="text-[11px] font-semibold text-zinc-600 dark:text-zinc-400">
-                              {msg.role === 'user' ? 'You' : 'RentMatch AI'}
-                            </span>
-                            <span className="text-[10px] text-zinc-400 dark:text-zinc-500 ml-2">
-                              {msg.timestamp}
-                            </span>
-                          </MessageHeader>
-
-                          <Bubble
-                            align={msg.role === 'user' ? 'end' : 'start'}
-                            variant={msg.role === 'user' ? 'default' : 'muted'}
-                            className="max-w-[85%] sm:max-w-[78%]"
+                  {messages.map((msg) => {
+                    const filterChips = msg.role === 'assistant' ? formatFilterChips(msg.parsed_filters) : [];
+                    return (
+                      <MessageScrollerItem key={msg.id} messageId={msg.id} scrollAnchor>
+                        <Message align={msg.role === 'user' ? 'end' : 'start'}>
+                          {/* Avatar */}
+                          <MessageAvatar
+                            className={`size-8 text-xs font-semibold ${
+                              msg.role === 'user'
+                                ? 'bg-zinc-900 text-white dark:bg-white dark:text-zinc-900'
+                                : 'bg-white text-zinc-800 border-zinc-200 dark:bg-zinc-800 dark:text-zinc-200 dark:border-zinc-700/80 shadow-xs'
+                            }`}
                           >
-                            <BubbleContent
-                              className={`p-3.5 text-xs sm:text-sm leading-relaxed rounded-2xl ${
-                                msg.role === 'user'
-                                  ? 'bg-zinc-900 text-white dark:bg-white dark:text-zinc-900 shadow-sm'
-                                  : 'bg-white dark:bg-zinc-900 border border-zinc-200/90 dark:border-zinc-800 text-zinc-800 dark:text-zinc-200 shadow-xs'
-                              }`}
+                            {msg.role === 'user' ? (
+                              <span>{user?.firstName?.[0] || 'U'}</span>
+                            ) : (
+                              <Bot size={15} className="text-zinc-700 dark:text-zinc-300" />
+                            )}
+                          </MessageAvatar>
+
+                          {/* Content */}
+                          <MessageContent>
+                            <MessageHeader>
+                              <span className="text-[11px] font-semibold text-zinc-600 dark:text-zinc-400">
+                                {msg.role === 'user' ? 'You' : 'RentMatch AI'}
+                              </span>
+                              <span className="text-[10px] text-zinc-400 dark:text-zinc-500 ml-2">
+                                {msg.timestamp}
+                              </span>
+                            </MessageHeader>
+
+                            <Bubble
+                              align={msg.role === 'user' ? 'end' : 'start'}
+                              variant={msg.role === 'user' ? 'default' : 'muted'}
+                              className="max-w-[85%] sm:max-w-[78%]"
                             >
-                              {msg.content}
+                              <BubbleContent
+                                className={`p-3.5 text-xs sm:text-sm leading-relaxed rounded-2xl select-text ${
+                                  msg.role === 'user'
+                                    ? 'bg-zinc-900 text-white dark:bg-white dark:text-zinc-900 shadow-sm'
+                                    : 'bg-white dark:bg-zinc-900 border border-zinc-200/90 dark:border-zinc-800 text-zinc-800 dark:text-zinc-200 shadow-xs'
+                                }`}
+                              >
+                                {msg.content}
 
-                              {/* Property Cards */}
-                              {msg.properties && msg.properties.length > 0 && (
-                                <div className="mt-3.5 pt-3 border-t border-zinc-100 dark:border-zinc-800/80 space-y-2.5">
-                                  {msg.properties.map((prop, idx) => (
-                                    <div
-                                      key={idx}
-                                      className="p-3 rounded-xl bg-zinc-50 dark:bg-zinc-950/70 border border-zinc-200/90 dark:border-zinc-800/90 hover:border-zinc-300 dark:hover:border-zinc-700 transition-colors flex items-center justify-between gap-3 shadow-2xs"
-                                    >
-                                      <div className="min-w-0">
-                                        <div className="flex items-center gap-2">
-                                          <span className="font-semibold text-xs sm:text-sm text-zinc-900 dark:text-white truncate">
-                                            {prop.title}
-                                          </span>
-                                          {prop.badge && (
-                                            <span className="text-[9px] uppercase font-bold tracking-wider px-1.5 py-0.5 rounded bg-zinc-100 text-zinc-800 dark:bg-zinc-800 dark:text-zinc-200 border border-zinc-200 dark:border-zinc-700/60">
-                                              {prop.badge}
+                                {/* Understood Filters */}
+                                {filterChips.length > 0 && (
+                                  <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+                                    <span className="text-[10px] font-medium text-zinc-400 dark:text-zinc-500 mr-0.5">
+                                      Filters:
+                                    </span>
+                                    {filterChips.map((chip, cIdx) => (
+                                      <span
+                                        key={cIdx}
+                                        className="text-[10px] font-medium px-2 py-0.5 rounded-md bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300 border border-zinc-200/80 dark:border-zinc-700/60"
+                                      >
+                                        {chip}
+                                      </span>
+                                    ))}
+                                  </div>
+                                )}
+
+                                {/* Property Cards */}
+                                {msg.properties && msg.properties.length > 0 && (
+                                  <div className="mt-3.5 pt-3 border-t border-zinc-100 dark:border-zinc-800/80 space-y-2.5">
+                                    {msg.properties.map((prop, idx) => (
+                                      <div
+                                        key={prop.id || idx}
+                                        onClick={() => prop.id && router.push(`/properties/${prop.id}`)}
+                                        className={`p-3 rounded-xl bg-zinc-50 dark:bg-zinc-950/70 border border-zinc-200/90 dark:border-zinc-800/90 hover:border-zinc-300 dark:hover:border-zinc-700 transition-colors flex items-center justify-between gap-3 shadow-2xs ${
+                                          prop.id ? 'cursor-pointer' : ''
+                                        }`}
+                                      >
+                                        <div className="min-w-0">
+                                          <div className="flex items-center gap-2">
+                                            <span className="font-semibold text-xs sm:text-sm text-zinc-900 dark:text-white truncate">
+                                              {prop.title}
                                             </span>
-                                          )}
+                                            {prop.badge && (
+                                              <span className="text-[9px] uppercase font-bold tracking-wider px-1.5 py-0.5 rounded bg-zinc-100 text-zinc-800 dark:bg-zinc-800 dark:text-zinc-200 border border-zinc-200 dark:border-zinc-700/60 shrink-0">
+                                                {prop.badge}
+                                              </span>
+                                            )}
+                                          </div>
+                                          <div className="text-[11px] text-zinc-500 dark:text-zinc-400 truncate mt-0.5">
+                                            {prop.location}
+                                          </div>
+                                          <div className="text-[11px] font-medium text-zinc-700 dark:text-zinc-300 mt-1">
+                                            {prop.beds}
+                                          </div>
                                         </div>
-                                        <div className="text-[11px] text-zinc-500 dark:text-zinc-400 truncate mt-0.5">
-                                          {prop.location}
-                                        </div>
-                                        <div className="text-[11px] font-medium text-zinc-700 dark:text-zinc-300 mt-1">
-                                          {prop.beds}
-                                        </div>
-                                      </div>
 
-                                      <div className="text-right shrink-0">
-                                        <div className="text-xs sm:text-sm font-bold text-zinc-900 dark:text-white tabular-nums">
-                                          {prop.price}
-                                        </div>
-                                        <div className="text-[10px] text-zinc-500 dark:text-zinc-400 mt-0.5 tabular-nums">
-                                          Match: <span className="text-zinc-900 dark:text-white font-semibold">{prop.matchScore}%</span>
+                                        <div className="text-right shrink-0">
+                                          <div className="text-xs sm:text-sm font-bold text-zinc-900 dark:text-white tabular-nums">
+                                            {prop.price}
+                                          </div>
+                                          <div className="text-[10px] text-zinc-500 dark:text-zinc-400 mt-0.5 tabular-nums">
+                                            Match: <span className="text-zinc-900 dark:text-white font-semibold">{prop.matchScore}%</span>
+                                          </div>
                                         </div>
                                       </div>
-                                    </div>
-                                  ))}
-                                </div>
-                              )}
-                            </BubbleContent>
-                          </Bubble>
-                        </MessageContent>
-                      </Message>
-                    </MessageScrollerItem>
-                  ))}
+                                    ))}
+                                  </div>
+                                )}
+                              </BubbleContent>
+                            </Bubble>
+                          </MessageContent>
+                        </Message>
+                      </MessageScrollerItem>
+                    );
+                  })}
 
                   {/* Typing Indicator */}
                   {isTyping && (
@@ -474,8 +443,9 @@ export default function AISearchPage() {
                     <button
                       key={idx}
                       type="button"
-                      onClick={() => handleSendMessage(item)}
-                      className="shrink-0 text-[11px] px-2.5 py-1 rounded-lg bg-zinc-50 hover:bg-zinc-100 border border-zinc-200/90 dark:bg-zinc-900 dark:border-zinc-800 dark:hover:border-zinc-700 hover:text-zinc-900 dark:hover:text-white text-zinc-700 dark:text-zinc-300 transition-colors cursor-pointer shadow-2xs active:scale-95 touch-manipulation"
+                      onClick={() => void handleSendMessage(item)}
+                      disabled={isTyping}
+                      className="shrink-0 text-[11px] px-2.5 py-1 rounded-lg bg-zinc-50 hover:bg-zinc-100 border border-zinc-200/90 dark:bg-zinc-900 dark:border-zinc-800 dark:hover:border-zinc-700 hover:text-zinc-900 dark:hover:text-white text-zinc-700 dark:text-zinc-300 transition-colors cursor-pointer shadow-2xs active:scale-95 touch-manipulation disabled:opacity-50"
                     >
                       {item}
                     </button>
@@ -515,7 +485,7 @@ export default function AISearchPage() {
                   <InputGroupButton
                     size="icon-xs"
                     variant="default"
-                    onClick={() => handleSendMessage()}
+                    onClick={() => void handleSendMessage()}
                     disabled={!inputValue.trim() || isTyping}
                     className="size-7 rounded-xl bg-zinc-900 hover:bg-zinc-800 dark:bg-white dark:hover:bg-zinc-100 disabled:bg-zinc-100 dark:disabled:bg-zinc-800 disabled:text-zinc-400 dark:disabled:text-zinc-600 text-white dark:text-zinc-900 flex items-center justify-center transition-all cursor-pointer shadow-xs active:scale-[0.98]"
                     aria-label="Send message"
@@ -566,63 +536,76 @@ export default function AISearchPage() {
           {/* History Item List */}
           <ScrollArea className="flex-1 p-3">
             <div className="space-y-4 pr-2">
-              {categories.map((category) => {
-                const items = filteredHistory.filter((item) => item.category === category);
-                if (items.length === 0) return null;
-
-                return (
-                  <div key={category} className="space-y-1">
-                    <div className="px-2 py-1 text-[10px] font-bold text-zinc-400 dark:text-zinc-500 uppercase tracking-wider">
-                      {category}
-                    </div>
-                    {items.map((item) => {
-                      const isActive = activeHistoryId === item.id;
-                      return (
-                        <div
-                          key={item.id}
-                          onClick={() => handleSelectHistory(item)}
-                          className={`group relative flex items-center justify-between p-2.5 rounded-xl text-xs transition-colors cursor-pointer ${
-                            isActive
-                              ? 'bg-zinc-100 text-zinc-900 font-medium border border-zinc-200/90 dark:bg-zinc-800/90 dark:text-white dark:border-zinc-700/50 shadow-2xs'
-                              : 'text-zinc-600 hover:text-zinc-900 hover:bg-zinc-50 dark:text-zinc-400 dark:hover:text-zinc-200 dark:hover:bg-zinc-900/70 border border-transparent'
-                          }`}
-                        >
-                          <div className="flex items-center gap-2.5 min-w-0 pr-2">
-                            <MessageSquare
-                              size={14}
-                              className={`shrink-0 ${
-                                isActive ? 'text-zinc-900 dark:text-white' : 'text-zinc-400 dark:text-zinc-500 group-hover:text-zinc-700 dark:group-hover:text-zinc-300'
-                              }`}
-                            />
-                            <div className="min-w-0">
-                              <p className="truncate text-xs font-medium">{item.title}</p>
-                              <p className="text-[10px] text-zinc-400 dark:text-zinc-500 truncate mt-0.5">
-                                {item.timestamp}
-                              </p>
-                            </div>
-                          </div>
-
-                          <button
-                            type="button"
-                            onClick={(e) => handleDeleteHistory(e, item.id)}
-                            className="opacity-0 group-hover:opacity-100 p-1 rounded-md text-zinc-400 hover:text-rose-600 dark:text-zinc-500 dark:hover:text-rose-400 hover:bg-zinc-200/60 dark:hover:bg-zinc-800 transition-all cursor-pointer"
-                            aria-label="Delete history entry"
-                            title="Delete"
-                          >
-                            <Trash2 size={12} />
-                          </button>
-                        </div>
-                      );
-                    })}
-                  </div>
-                );
-              })}
-
-              {filteredHistory.length === 0 && (
-                <div className="text-center py-8 text-zinc-400 dark:text-zinc-500 text-xs">
-                  <Clock size={20} className="mx-auto mb-2 opacity-50" />
-                  No searches matching &quot;{historySearch}&quot;
+              {historyLoading ? (
+                <div className="text-center py-8 text-zinc-400 dark:text-zinc-500 text-xs flex flex-col items-center gap-2">
+                  <Loader2 size={18} className="animate-spin opacity-70" />
+                  <span>Loading saved searches...</span>
                 </div>
+              ) : (
+                <>
+                  {categories.map((category) => {
+                    const items = filteredHistory.filter((item) => item.category === category);
+                    if (items.length === 0) return null;
+
+                    return (
+                      <div key={category} className="space-y-1">
+                        <div className="px-2 py-1 text-[10px] font-bold text-zinc-400 dark:text-zinc-500 uppercase tracking-wider">
+                          {category}
+                        </div>
+                        {items.map((item) => {
+                          const isActive = activeHistoryId === item.id;
+                          return (
+                            <div
+                              key={item.id}
+                              onClick={() => void handleSelectHistory(item)}
+                              className={`group relative flex items-center justify-between p-2.5 rounded-xl text-xs transition-colors cursor-pointer ${
+                                isActive
+                                  ? 'bg-zinc-100 text-zinc-900 font-medium border border-zinc-200/90 dark:bg-zinc-800/90 dark:text-white dark:border-zinc-700/50 shadow-2xs'
+                                  : 'text-zinc-600 hover:text-zinc-900 hover:bg-zinc-50 dark:text-zinc-400 dark:hover:text-zinc-200 dark:hover:bg-zinc-900/70 border border-transparent'
+                              }`}
+                            >
+                              <div className="flex items-center gap-2.5 min-w-0 pr-2">
+                                <MessageSquare
+                                  size={14}
+                                  className={`shrink-0 ${
+                                    isActive
+                                      ? 'text-zinc-900 dark:text-white'
+                                      : 'text-zinc-400 dark:text-zinc-500 group-hover:text-zinc-700 dark:group-hover:text-zinc-300'
+                                  }`}
+                                />
+                                <div className="min-w-0">
+                                  <p className="truncate text-xs font-medium">{item.title}</p>
+                                  <p className="text-[10px] text-zinc-400 dark:text-zinc-500 truncate mt-0.5">
+                                    {item.timestamp}
+                                  </p>
+                                </div>
+                              </div>
+
+                              <button
+                                type="button"
+                                onClick={(e) => void handleDeleteHistory(e, item.id)}
+                                className="opacity-0 group-hover:opacity-100 p-1 rounded-md text-zinc-400 hover:text-rose-600 dark:text-zinc-500 dark:hover:text-rose-400 hover:bg-zinc-200/60 dark:hover:bg-zinc-800 transition-all cursor-pointer"
+                                aria-label="Delete history entry"
+                                title="Delete"
+                              >
+                                <Trash2 size={12} />
+                              </button>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    );
+                  })}
+
+                  {filteredHistory.length === 0 && (
+                    <div className="text-center py-8 text-zinc-400 dark:text-zinc-500 text-xs">
+                      <Clock size={20} className="mx-auto mb-2 opacity-50" />
+                      {historySearch.trim()
+                        ? `No searches matching "${historySearch}"`
+                        : 'No saved searches yet'}
+                    </div>
+                  )}
+                </>
               )}
             </div>
           </ScrollArea>
@@ -632,8 +615,9 @@ export default function AISearchPage() {
             <span>{historyItems.length} saved searches</span>
             <button
               type="button"
-              onClick={() => setHistoryItems([])}
-              className="hover:text-zinc-800 dark:hover:text-zinc-300 transition-colors cursor-pointer"
+              onClick={() => void handleClearAllHistory()}
+              disabled={historyItems.length === 0}
+              className="hover:text-zinc-800 dark:hover:text-zinc-300 transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
             >
               Clear All
             </button>
