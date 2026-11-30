@@ -8,7 +8,7 @@ from sqlalchemy import (
     Boolean, CheckConstraint, Date, DateTime, ForeignKey, Index, Integer,
     Numeric, SmallInteger, String, Text, UniqueConstraint, func, text
 )
-from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base
@@ -249,5 +249,52 @@ class RentalPreference(Base):
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )
     updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+
+
+class SearchSession(Base):
+    __tablename__ = "search_sessions"
+    __table_args__ = (
+        CheckConstraint("LENGTH(TRIM(title)) > 0", name="search_sessions_title_not_empty"),
+        CheckConstraint("LENGTH(TRIM(preview_prompt)) > 0", name="search_sessions_prompt_not_empty"),
+        Index("idx_search_sessions_user_updated", "user_id", text("updated_at DESC")),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, server_default=text("gen_random_uuid()")
+    )
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+    )
+    title: Mapped[str] = mapped_column(String(150), nullable=False)
+    preview_prompt: Mapped[str] = mapped_column(Text, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now(), onupdate=func.now()
+    )
+
+
+class SearchMessage(Base):
+    __tablename__ = "search_messages"
+    __table_args__ = (
+        CheckConstraint("role IN ('user', 'assistant')", name="search_messages_valid_role"),
+        CheckConstraint("LENGTH(TRIM(content)) > 0", name="search_messages_content_not_empty"),
+        Index("idx_search_messages_session_created", "session_id", "created_at"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, server_default=text("gen_random_uuid()")
+    )
+    session_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("search_sessions.id", ondelete="CASCADE"), nullable=False
+    )
+    role: Mapped[str] = mapped_column(String(20), nullable=False)
+    content: Mapped[str] = mapped_column(Text, nullable=False)
+    parsed_filters: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
+    matched_properties: Mapped[list | None] = mapped_column(JSONB, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )
