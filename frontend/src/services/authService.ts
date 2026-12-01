@@ -31,6 +31,7 @@ export interface RegisterData {
   password: string;
   role?: UserRole;
   phone?: string;
+  otp: string;
 }
 
 function mapRole(role: string | null | undefined): UserRole {
@@ -101,6 +102,7 @@ export const AuthService = {
     password,
     role = USER_ROLES.TENANT,
     phone = '',
+    otp,
   }: RegisterData): Promise<AuthSession> {
     const normalizedEmail = email.trim().toLowerCase();
     await apiRequest<ApiUser>('/register', {
@@ -112,6 +114,7 @@ export const AuthService = {
         password,
         phone: phone.trim() || null,
         role: role === USER_ROLES.PROPERTY_LISTER ? 'landlord' : 'tenant',
+        otp: otp.trim(),
       }),
     });
     return this.loginUser(normalizedEmail, password);
@@ -217,11 +220,14 @@ export const AuthService = {
     });
   },
 
-  async sendEmailVerificationOtp(email: string): Promise<{ message: string }> {
+  async sendEmailVerificationOtp(email: string, firstName?: string): Promise<{ message: string }> {
     const normalizedEmail = email.trim().toLowerCase();
     return apiRequest<{ message: string }>('/send-email-otp', {
       method: 'POST',
-      ...jsonBody({ email: normalizedEmail }),
+      ...jsonBody({
+        email: normalizedEmail,
+        first_name: firstName?.trim() || undefined,
+      }),
     });
   },
 

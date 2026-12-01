@@ -79,24 +79,25 @@ def _send_via_resend(
         raise EmailDeliveryError("Unable to deliver email right now. Please try again.") from exc
 
 
-def send_password_reset_otp_email(
+def _send_otp_email(
+    *,
     to_email: str,
     otp: str,
     expires_minutes: int,
-    user_name: str = "there",
+    user_name: str,
+    template_id: str | None,
+    variables: dict[str, Any],
+    fallback_subject: str,
+    fallback_text: str,
+    dev_label: str,
 ) -> None:
-    """Send 6-digit password reset OTP email via Resend template or dev-log fallback."""
     if settings.RESEND_API_KEY:
         _send_via_resend(
             to_email,
-            template_id=settings.RESEND_FORGET_OTP_TEMPLATE_ID,
-            variables={"USER_NAME": user_name, "FORGET_OTP": otp},
-            subject=None if settings.RESEND_FORGET_OTP_TEMPLATE_ID else f"{settings.PROJECT_NAME} Password Reset Code",
-            text_body=(
-                f"Hi {user_name},\n\n"
-                f"Your {settings.PROJECT_NAME} password reset code is: {otp}\n\n"
-                f"This code expires in {expires_minutes} minutes."
-            ),
+            template_id=template_id,
+            variables=variables,
+            subject=None if template_id else fallback_subject,
+            text_body=fallback_text,
         )
         return
 
@@ -104,11 +105,60 @@ def send_password_reset_otp_email(
         raise EmailDeliveryError("Email service is not configured on the server.")
 
     logger.warning(
-        "[DEV OTP] RESEND_API_KEY is not configured. Forget OTP for %s (%s) is %s (expires in %d min).",
+        "[%s] RESEND_API_KEY is not configured. OTP for %s (%s) is %s (expires in %d min).",
+        dev_label,
         to_email,
         user_name,
         otp,
         expires_minutes,
+    )
+
+
+def send_password_reset_otp_email(
+    to_email: str,
+    otp: str,
+    expires_minutes: int,
+    user_name: str = "there",
+) -> None:
+    """Send 6-digit password reset OTP email via Resend template or dev-log fallback."""
+    _send_otp_email(
+        to_email=to_email,
+        otp=otp,
+        expires_minutes=expires_minutes,
+        user_name=user_name,
+        template_id=settings.RESEND_FORGET_OTP_TEMPLATE_ID,
+        variables={"USER_NAME": user_name, "FORGET_OTP": otp},
+        fallback_subject=f"{settings.PROJECT_NAME} Password Reset Code",
+        fallback_text=(
+            f"Hi {user_name},\n\n"
+            f"Your {settings.PROJECT_NAME} password reset code is: {otp}\n\n"
+            f"This code expires in {expires_minutes} minutes."
+        ),
+        dev_label="DEV OTP",
+    )
+
+
+def send_email_verification_otp_email(
+    to_email: str,
+    otp: str,
+    expires_minutes: int,
+    user_name: str = "there",
+) -> None:
+    """Send 6-digit signup email verification OTP via Resend template or dev-log fallback."""
+    _send_otp_email(
+        to_email=to_email,
+        otp=otp,
+        expires_minutes=expires_minutes,
+        user_name=user_name,
+        template_id=settings.RESEND_EMAIL_OTP_TEMPLATE_ID,
+        variables={"USER_NAME": user_name, "EMAIL_OTP": otp},
+        fallback_subject=f"Verify your {settings.PROJECT_NAME} email",
+        fallback_text=(
+            f"Hi {user_name},\n\n"
+            f"Your {settings.PROJECT_NAME} email verification code is: {otp}\n\n"
+            f"This code expires in {expires_minutes} minutes."
+        ),
+        dev_label="DEV EMAIL OTP",
     )
 
 

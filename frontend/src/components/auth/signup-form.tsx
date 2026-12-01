@@ -10,6 +10,7 @@ import { Card, CardContent } from '@/src/components/ui/card';
 import { FieldDescription, FieldLabel } from '@/src/components/ui/field';
 import { Input } from '@/src/components/ui/input-native';
 import { useAuth } from '@/src/context/AuthContext';
+import { AuthService } from '@/src/services/authService';
 import { USER_ROLES, type UserRole } from '@/src/constants/initialData';
 import { usePageCurtains } from '@/src/components/ui/page-curtains';
 import { useToast } from '@/src/components/ui/notifications';
@@ -37,10 +38,10 @@ export function SignupForm({
   const [showPassword, setShowPassword] = useState(false);
   const [phone, setPhone] = useState('');
   const [loading, setLoading] = useState(false);
+  const [sendingOtp, setSendingOtp] = useState(false);
   const [isRedirecting, setIsRedirecting] = useState(false);
   const [isInvalid, setIsInvalid] = useState(false);
   const [isVerifyEmailOpen, setIsVerifyEmailOpen] = useState(false);
-  const [isEmailVerified, setIsEmailVerified] = useState(false);
 
   // Validate redirect parameter to ensure safe relative internal path
   const getSafeDestination = (userRole?: string) => {
@@ -114,15 +115,40 @@ export function SignupForm({
       return;
     }
 
+    if (new TextEncoder().encode(password).length > 72) {
+      notify.error('Password must be 72 characters or fewer.', 'Password Too Long');
+      setIsInvalid(true);
+      return;
+    }
+
+    const normalizedEmail = trimmedEmail.toLowerCase();
+    setEmail(normalizedEmail);
+    setSendingOtp(true);
+    try {
+      await AuthService.sendEmailVerificationOtp(normalizedEmail, trimmedFirst);
+      notify.success(`A 6-digit verification code has been sent to ${normalizedEmail}.`, 'Verify Your Email');
+      setIsVerifyEmailOpen(true);
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Unable to send verification code. Please try again.';
+      setIsInvalid(true);
+      notify.error(msg, 'Verification Error');
+    } finally {
+      setSendingOtp(false);
+    }
+  };
+
+  const handleCompleteRegistration = async (verifiedEmail: string, verifiedOtp: string) => {
+    if (!role) return;
     setLoading(true);
     try {
       const res = await register({
         role,
-        firstName: trimmedFirst,
-        lastName: trimmedLast,
-        email: trimmedEmail,
+        firstName: firstName.trim(),
+        lastName: lastName.trim(),
+        email: verifiedEmail,
         password,
         phone: phone.trim() || undefined,
+        otp: verifiedOtp,
       });
       setIsRedirecting(true);
       notify.success(`Welcome to RentMatch AI, ${res.user.firstName}! Preparing your dashboard...`, 'Account Created');
@@ -337,26 +363,9 @@ export function SignupForm({
             </div>
 
             <div>
-              <div className="flex items-center justify-between mb-1">
-                <FieldLabel htmlFor="signup-email" className="text-xs font-semibold text-zinc-800 dark:text-zinc-200">
-                  Email Address *
-                </FieldLabel>
-                {email.trim() && (
-                  <button
-                    type="button"
-                    onClick={() => setIsVerifyEmailOpen(true)}
-                    className="text-[11px] font-semibold text-[#E8510E] dark:text-[#F06A32] hover:underline cursor-pointer"
-                  >
-                    {isEmailVerified ? (
-                      <span className="inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-400">
-                        <CheckCircle2 size={11} /> Verified
-                      </span>
-                    ) : (
-                      'Verify with OTP'
-                    )}
-                  </button>
-                )}
-              </div>
+              <FieldLabel htmlFor="signup-email" className="text-xs font-semibold text-zinc-800 dark:text-zinc-200 mb-1">
+                Email Address *
+              </FieldLabel>
               <div className="relative">
                 <Mail className="h-4 w-4 text-zinc-400 absolute left-3 top-3 pointer-events-none" />
                 <Input
@@ -428,7 +437,7 @@ export function SignupForm({
 
             <InteractiveHoverButton
               type="submit"
-              disabled={!role || loading || isRedirecting}
+              disabled={!role || loading || sendingOtp || isRedirecting}
               isInvalid={isInvalid}
               className="mt-3 disabled:opacity-50 disabled:cursor-not-allowed"
             >
@@ -436,6 +445,11 @@ export function SignupForm({
                 <span className="inline-flex items-center gap-2">
                   <Loader2 className="size-3.5 animate-spin" />
                   <span>Please wait, redirecting...</span>
+                </span>
+              ) : sendingOtp ? (
+                <span className="inline-flex items-center gap-2">
+                  <Loader2 className="size-3.5 animate-spin" />
+                  <span>Sending OTP code...</span>
                 </span>
               ) : loading ? (
                 <span className="inline-flex items-center gap-2">
@@ -476,12 +490,15 @@ export function SignupForm({
         </Link>.
       </FieldDescription>
 
-      {/* Verify Email OTP Modal */}
+      {/* Verify Email OTP Modal (Required before account creation) */}
       <VerifyEmailOtpModal
         isOpen={isVerifyEmailOpen}
         onClose={() => setIsVerifyEmailOpen(false)}
         initialEmail={email}
-        onVerified={() => setIsEmailVerified(true)}
+        firstName={firstName}
+        initialStep="otp"
+        completeOnVerify
+        onVerified={handleCompleteRegistration}
       />
     </div>
   );

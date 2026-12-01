@@ -5,6 +5,16 @@ All notable changes to RentMatch AI will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.0] - 2026-12-02
+
+### Added
+- Required Email OTP verification gate on account registration (backend + frontend):
+  - Added `EmailVerificationOtp` SQLAlchemy model and Alembic migration (`0005_add_email_verification_otps`).
+  - Added `POST /api/v1/send-email-otp` and `POST /api/v1/verify-email-otp` endpoints sharing OTP expiry, lockout, and resend-cooldown helpers with Forgot Password.
+  - Enforced verified OTP (`UserCreate.otp`) inside `POST /api/v1/register` so accounts cannot be created without completing email OTP verification.
+  - Added `send_email_verification_otp_email` using optional `RESEND_EMAIL_OTP_TEMPLATE_ID` (with fallback Resend message / dev console log).
+  - Updated `SignupForm` (`/signup`), `AuthModal` (Register tab), `VerifyEmailOtpModal`, and `authService.ts` so pressing Create Account sends the OTP first and completes registration immediately upon OTP verification.
+
 ## [0.5.1] - 2026-12-01
 
 ### Changed

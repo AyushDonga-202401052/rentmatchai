@@ -19,7 +19,9 @@ import {
 } from 'lucide-react';
 import { ScrollArea } from '@/src/components/ui/scroll-area';
 import { GoogleAuthButton } from './GoogleAuthButton';
+import { AuthService } from '@/src/services/authService';
 import ForgotPasswordModal from './ForgotPasswordModal';
+import VerifyEmailOtpModal from './VerifyEmailOtpModal';
 
 interface AuthModalProps {
   isOpen: boolean;
@@ -42,6 +44,7 @@ export default function AuthModal({
   const [tab, setTab] = useState(initialTab); // 'login' | 'register'
   const [role, setRole] = useState<UserRole | null>(initialRole ?? null);
   const [isForgotPasswordOpen, setIsForgotPasswordOpen] = useState(false);
+  const [isVerifyEmailOpen, setIsVerifyEmailOpen] = useState(false);
 
   // Form fields
   const [firstName, setFirstName] = useState('');
@@ -75,6 +78,7 @@ export default function AuthModal({
     setPhone('');
     setErrorMessage('');
     setAuthStatus('idle');
+    setIsVerifyEmailOpen(false);
   };
 
   const switchTab = (newTab: string) => {
@@ -156,6 +160,14 @@ export default function AuthModal({
       return;
     }
 
+    if (new TextEncoder().encode(password).length > 72) {
+      const msg = 'Password must be 72 characters or fewer.';
+      notify.error(msg, 'Validation Error');
+      setErrorMessage(msg);
+      setAuthStatus('failed');
+      return;
+    }
+
     if (password !== confirmPassword) {
       const msg = 'Passwords do not match. Please re-enter.';
       notify.error(msg, 'Validation Error');
@@ -164,17 +176,38 @@ export default function AuthModal({
       return;
     }
 
+    const normalizedEmail = email.trim().toLowerCase();
+    setEmail(normalizedEmail);
+    setAuthStatus('validating');
+    setErrorMessage('');
+
+    try {
+      await AuthService.sendEmailVerificationOtp(normalizedEmail, firstName.trim());
+      notify.success(`A 6-digit verification code has been sent to ${normalizedEmail}.`, 'Verify Your Email');
+      setAuthStatus('idle');
+      setIsVerifyEmailOpen(true);
+    } catch (err: unknown) {
+      const msg = (err as Error).message || 'Unable to send verification code. Please try again.';
+      notify.error(msg, 'Verification Error');
+      setAuthStatus('failed');
+      setErrorMessage(msg);
+    }
+  };
+
+  const handleCompleteRegisterAfterOtp = async (verifiedEmail: string, verifiedOtp: string) => {
+    if (!role) return;
     setAuthStatus('validating');
     setErrorMessage('');
 
     try {
       const res = await register({
-        firstName,
-        lastName,
-        email,
+        firstName: firstName.trim(),
+        lastName: lastName.trim(),
+        email: verifiedEmail,
         password,
         role,
         phone,
+        otp: verifiedOtp,
       });
       setAuthStatus('success');
       if (onAuthSuccess) {
@@ -551,6 +584,17 @@ export default function AuthModal({
           isOpen={isForgotPasswordOpen}
           onClose={() => setIsForgotPasswordOpen(false)}
           initialEmail={email}
+        />
+
+        {/* Email OTP Verification Modal (Required before account creation) */}
+        <VerifyEmailOtpModal
+          isOpen={isVerifyEmailOpen}
+          onClose={() => setIsVerifyEmailOpen(false)}
+          initialEmail={email}
+          firstName={firstName}
+          initialStep="otp"
+          completeOnVerify
+          onVerified={handleCompleteRegisterAfterOtp}
         />
       </motion.div>
     </div>
