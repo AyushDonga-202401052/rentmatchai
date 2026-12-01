@@ -469,3 +469,84 @@ def test_ai_search_cors_preflight_allows_frontend_origins(test_env):
         assert resp.status_code == 200
         assert resp.headers.get("access-control-allow-origin") == origin
         assert "authorization" in resp.headers.get("access-control-allow-headers", "").lower()
+
+
+def test_ai_search_excludes_50_or_lower_and_returns_empty_with_suggestions(test_env):
+    client, *_ = test_env
+    # Impossible constraints for all seeded fixtures (all score <= 50%)
+    res = client.post(
+        "/api/v1/ai-search/query",
+        json={"query": "4 BHK unfurnished house in Adalaj under ₹5,000 with pool"},
+    )
+    assert res.status_code == 200, res.text
+    assistant = res.json()["assistant_message"]
+    assert assistant["properties"] == []
+    assert "50%" in assistant["content"]
+    assert "budget" in assistant["content"].lower() or "adalaj" in assistant["content"].lower()
+
+
+def test_ai_search_returns_all_matches_above_50_strictly_sorted_no_top5_cap(test_env):
+    client, db, _tenant, other_user, _box = test_env
+
+    # Add 6 more matching 2 BHK Kudasan listings so total matches > 50% exceed 5
+    extra_props = [
+        Property(
+            id=uuid.uuid4(),
+            owner_id=other_user.id,
+            title=f"Kudasan Match Home {i}",
+            description="2 BHK flat in Kudasan with parking and security.",
+            property_type="apartment",
+            listing_type="rent",
+            monthly_rent=Decimal(str(18000 + i * 500)),
+            bedrooms=2,
+            bathrooms=Decimal("2.0"),
+            furnishing_status="furnished" if i % 2 == 0 else "semi-furnished",
+            locality="Kudasan",
+            city="Gandhinagar",
+            state="Gujarat",
+            status="published",
+        )
+        for i in range(1, 7)
+    ]
+    # Add a poor match (<= 50%) that must be excluded
+    poor_match = Property(
+        id=uuid.uuid4(),
+        owner_id=other_user.id,
+        title="Expensive Adalaj 5 BHK Villa",
+        description="Unfurnished 5 BHK villa far from Kudasan.",
+        property_type="house",
+        listing_type="rent",
+        monthly_rent=Decimal("65000.00"),
+        bedrooms=5,
+        bathrooms=Decimal("4.0"),
+        furnishing_status="unfurnished",
+        locality="Adalaj",
+        city="Gandhinagar",
+        state="Gujarat",
+        status="published",
+    )
+    db.add_all([*extra_props, poor_match])
+    db.commit()
+
+    res = client.post(
+        "/api/v1/ai-search/query",
+        json={"query": "2 BHK furnished apartment in Kudasan under ₹22,000 with parking"},
+    )
+    assert res.status_code == 200, res.text
+    cards = res.json()["assistant_message"]["properties"]
+
+    # Must return more than 5 matches (no top-5 cap)
+    assert len(cards) > 5
+    # Every returned property must be strictly > 50% and poor match excluded
+    assert all(c["matchScore"] > 50 for c in cards)
+    assert all(c["title"] != "Expensive Adalaj 5 BHK Villa" for c in cards)
+
+    # Strictly sorted descending by matchScore, and ascending by monthly_rent on ties
+    for prev, curr in zip(cards, cards[1:]):
+        assert prev["matchScore"] >= curr["matchScore"]
+        if prev["matchScore"] == curr["matchScore"]:
+            assert prev["monthly_rent"] <= curr["monthly_rent"]
+
+    # TOP MATCH badge only on index 0
+    assert cards[0]["badge"] == "TOP MATCH"
+    assert all(c["badge"] is None for c in cards[1:])

@@ -598,18 +598,20 @@ def _score_property(
             reasons.append(f"{prop.bedrooms} BHK in {prop.locality or prop.city}")
     else:
         score = round((earned / possible) * 100)
-        score = max(15, min(99, score))
+        score = max(0, min(100, score))
 
     return score, reasons, distance_note
+
+
+MATCH_SCORE_THRESHOLD = 50
 
 
 def search_and_score_properties(
     db: Session,
     filters: ParsedSearchFilters,
     user_id: Any,
-    limit: int = 5,
 ) -> tuple[list[PropertyMatchCard], list[dict[str, Any]], bool]:
-    """Query published DB listings, score deterministically, and compute locality rent stats."""
+    """Query published DB listings, score deterministically, and return all matches > 50% sorted descending."""
     published = list(
         db.execute(select(Property).where(Property.status == "published")).scalars().all()
     )
@@ -647,12 +649,10 @@ def search_and_score_properties(
         )
         scored.append((score, float(prop.monthly_rent), prop, reasons, distance_note))
 
-    scored.sort(key=lambda item: (-item[0], item[1]))
-
-    # Keep strong matches (>= 45) if any exist; otherwise surface top 3 closest alternatives
-    strong = [item for item in scored if item[0] >= 45]
-    exact_hits_found = len(strong) > 0
-    selected = (strong if strong else scored[:3])[:limit]
+    # Keep only properties strictly above 50% match; sort by matchScore DESC, monthly_rent ASC
+    selected = [item for item in scored if item[0] > MATCH_SCORE_THRESHOLD]
+    selected.sort(key=lambda item: (-item[0], item[1]))
+    exact_hits_found = len(selected) > 0
 
     cards: list[PropertyMatchCard] = []
     for idx, (score, rent, prop, reasons, distance_note) in enumerate(selected):
@@ -664,7 +664,7 @@ def search_and_score_properties(
         furn_label = _display_furnishing(prop.furnishing_status)
         beds_display = f"{unit_label} • {furn_label}"
 
-        badge = "TOP MATCH" if idx == 0 and score >= 65 and exact_hits_found else None
+        badge = "TOP MATCH" if idx == 0 else None
         cards.append(
             PropertyMatchCard(
                 id=str(prop.id),
@@ -687,6 +687,28 @@ def search_and_score_properties(
     return cards, stats, exact_hits_found
 
 
+def _build_relaxation_suggestions(filters: ParsedSearchFilters) -> str:
+    suggestions: list[str] = []
+    if filters.budget_max is not None:
+        suggestions.append(f"increasing your budget above {_format_inr(filters.budget_max)}/mo")
+    if filters.localities:
+        suggestions.append(f"expanding your search beyond {', '.join(filters.localities[:2])}")
+    if filters.bedrooms is not None:
+        suggestions.append(f"considering other configurations besides {filters.bedrooms} BHK")
+    if filters.furnishing_status:
+        suggestions.append(f"including options other than {filters.furnishing_status}")
+    if filters.property_type:
+        suggestions.append(f"broadening property types beyond {filters.property_type}")
+    if filters.keywords:
+        suggestions.append(f"relaxing specific requirements ({', '.join(filters.keywords[:2])})")
+
+    if not suggestions:
+        return "Try broadening your budget, locality, or bedroom requirements."
+    if len(suggestions) == 1:
+        return f"Try {suggestions[0]}."
+    return f"Try {', '.join(suggestions[:-1])}, or {suggestions[-1]}."
+
+
 def generate_assistant_response(
     query: str,
     filters: ParsedSearchFilters,
@@ -696,9 +718,10 @@ def generate_assistant_response(
 ) -> str:
     """Generate a concise natural-language summary strictly grounded in DB properties & stats."""
     if not cards:
+        relax_hint = _build_relaxation_suggestions(filters)
         return (
-            "I checked RentMatch AI's database, and there are currently no published rental listings available "
-            "matching those criteria. Try broadening your budget or locality, or check back once landlords publish new homes."
+            f"No listed properties in RentMatch AI matched above {MATCH_SCORE_THRESHOLD}% for your query. "
+            f"{relax_hint}"
         )
 
     # Try grounded LLM summary first (no PII sent)
@@ -744,12 +767,6 @@ def generate_assistant_response(
         )
 
     top = cards[0]
-    if not exact_hits_found:
-        return (
-            f"No exact listings matched every constraint in \"{query}\", so here are the {len(cards)} closest "
-            f"available published homes in our inventory—led by {top.title} ({top.price}, {top.location})."
-        )
-
     constraint_bits = []
     if filters.bedrooms is not None:
         constraint_bits.append(f"{filters.bedrooms} BHK")
@@ -763,8 +780,8 @@ def generate_assistant_response(
 
     return (
         f"I searched RentMatch AI's verified inventory for {criteria_summary} and found {len(cards)} matching "
-        f"listing{'s' if len(cards) != 1 else ''}. Top pick: {top.title} at {top.price} in {top.location} "
-        f"({top.matchScore}% match)."
+        f"listing{'s' if len(cards) != 1 else ''} above 50% match. Top pick: {top.title} at {top.price} in "
+        f"{top.location} ({top.matchScore}% match)."
     )
 
 
