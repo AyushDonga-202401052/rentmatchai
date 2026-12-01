@@ -301,7 +301,7 @@ def test_resend_template_payloads_for_forget_otp_and_welcome():
 
     with (
         patch.object(settings, "RESEND_API_KEY", "re_test_123"),
-        patch.object(settings, "RESEND_FROM_EMAIL", "RentMatch AI <noreply@rentmatch.ai>"),
+        patch.object(settings, "RESEND_FROM_EMAIL", None),
         patch.object(settings, "RESEND_FORGET_OTP_TEMPLATE_ID", "tpl_forget_otp"),
         patch.object(settings, "RESEND_WELCOME_TEMPLATE_ID", "tpl_welcome"),
         patch("app.services.email.httpx.post", return_value=ok_resp) as post_mock,
@@ -317,19 +317,22 @@ def test_resend_template_payloads_for_forget_otp_and_welcome():
         "id": "tpl_forget_otp",
         "variables": {"USER_NAME": "Asha Rao", "FORGET_OTP": "654321"},
     }
+    assert "from" not in otp_payload
     assert "html" not in otp_payload and "text" not in otp_payload
 
     tenant_payload = post_mock.call_args_list[1].kwargs["json"]
     assert tenant_payload["template"] == {
         "id": "tpl_welcome",
-        "variables": {"USER_NAME": "Asha Rao", "ACCOUNT_TYPE": "tenant"},
+        "variables": {"USER_NAME": "Asha Rao", "ACCOUNT_TYPE": "Tenant"},
     }
+    assert "from" not in tenant_payload
 
     owner_payload = post_mock.call_args_list[2].kwargs["json"]
     assert owner_payload["template"] == {
         "id": "tpl_welcome",
-        "variables": {"USER_NAME": "Vikram Shah", "ACCOUNT_TYPE": "property owner"},
+        "variables": {"USER_NAME": "Vikram Shah", "ACCOUNT_TYPE": "Property Owner"},
     }
+    assert "from" not in owner_payload
 
 
 def test_welcome_email_is_best_effort_and_never_raises():

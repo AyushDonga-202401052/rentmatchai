@@ -5,6 +5,13 @@ All notable changes to RentMatch AI will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.5.1] - 2026-12-01
+
+### Changed
+- Removed all SMTP email logic and `SMTP_*` environment/config fields in favor of Resend exclusively.
+- Configured Resend template requests in `backend/app/services/email.py` to omit `from` by default so each template's own configured sender address in Resend is used automatically.
+- Capitalized Welcome email `{{{ACCOUNT_TYPE}}}` display labels to `"Tenant"` and `"Property Owner"`.
+
 ## [0.5.0] - 2026-12-01
 
 ### Added

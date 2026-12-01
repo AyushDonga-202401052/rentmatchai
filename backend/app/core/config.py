@@ -48,15 +48,9 @@ class Settings(BaseSettings):
 
     # Email / Resend & OTP (Password Reset + Welcome)
     RESEND_API_KEY: str | None = None
-    RESEND_FROM_EMAIL: str = "RentMatch AI <onboarding@resend.dev>"
+    RESEND_FROM_EMAIL: str | None = None
     RESEND_FORGET_OTP_TEMPLATE_ID: str | None = None
     RESEND_WELCOME_TEMPLATE_ID: str | None = None
-    SMTP_HOST: str | None = None
-    SMTP_PORT: int = 587
-    SMTP_USERNAME: str | None = None
-    SMTP_PASSWORD: str | None = None
-    SMTP_FROM_EMAIL: str | None = None
-    SMTP_USE_TLS: bool = True
     OTP_EXPIRE_MINUTES: int = 10
     OTP_MAX_ATTEMPTS: int = 5
     OTP_RESEND_COOLDOWN_SECONDS: int = 60
