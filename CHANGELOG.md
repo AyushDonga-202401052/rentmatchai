@@ -5,6 +5,12 @@ All notable changes to RentMatch AI will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.1] - 2026-12-02
+
+### Changed
+- Updated signup email verification (`RESEND_EMAIL_OTP_TEMPLATE_ID`) to send template variables `{{{USER_NAME}}}`, `{{{OTP}}}`, and `{{{ACCOUNT_TYPE}}}` (`"Tenant"` or `"Property Owner"`).
+- Propagated `first_name`, `last_name`, and `role` from `SignupForm`, `AuthModal`, and `VerifyEmailOtpModal` through `POST /api/v1/send-email-otp`.
+
 ## [0.6.0] - 2026-12-02
 
 ### Added

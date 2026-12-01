@@ -395,7 +395,8 @@ def send_signup_email_otp(payload: SendEmailOtpRequest, db: Session = Depends(ge
             normalized_email,
             otp,
             settings.OTP_EXPIRE_MINUTES,
-            user_name=format_user_name(payload.first_name),
+            user_name=format_user_name(payload.first_name, payload.last_name),
+            role=payload.role,
         )
     except EmailDeliveryError as exc:
         db.rollback()

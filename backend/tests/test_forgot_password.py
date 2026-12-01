@@ -18,7 +18,11 @@ from app.core.database import get_db
 from app.core.security import get_password_hash
 from app.db.models import PasswordResetOtp, User, UserRole
 from app.main import app
-from app.services.email import send_password_reset_otp_email, send_welcome_email
+from app.services.email import (
+    send_email_verification_otp_email,
+    send_password_reset_otp_email,
+    send_welcome_email,
+)
 
 
 @compiles(UUID, "sqlite")
@@ -316,13 +320,21 @@ def test_resend_template_payloads_for_forget_otp_and_welcome():
         patch.object(settings, "RESEND_FROM_EMAIL", None),
         patch.object(settings, "RESEND_FORGET_OTP_TEMPLATE_ID", "tpl_forget_otp"),
         patch.object(settings, "RESEND_WELCOME_TEMPLATE_ID", "tpl_welcome"),
+        patch.object(settings, "RESEND_EMAIL_OTP_TEMPLATE_ID", "tpl_verify_email"),
         patch("app.services.email.httpx.post", return_value=ok_resp) as post_mock,
     ):
         send_password_reset_otp_email("asha@example.com", "654321", 10, user_name="Asha Rao")
         send_welcome_email("asha@example.com", "Asha Rao", "tenant")
         send_welcome_email("owner@example.com", "Vikram Shah", "landlord")
+        send_email_verification_otp_email(
+            "rohan@example.com",
+            "112233",
+            10,
+            user_name="Rohan Mehta",
+            role="landlord",
+        )
 
-    assert post_mock.call_count == 3
+    assert post_mock.call_count == 4
 
     otp_payload = post_mock.call_args_list[0].kwargs["json"]
     assert otp_payload["template"] == {
@@ -345,6 +357,18 @@ def test_resend_template_payloads_for_forget_otp_and_welcome():
         "variables": {"USER_NAME": "Vikram Shah", "ACCOUNT_TYPE": "Property Owner"},
     }
     assert "from" not in owner_payload
+
+    verify_payload = post_mock.call_args_list[3].kwargs["json"]
+    assert verify_payload["template"] == {
+        "id": "tpl_verify_email",
+        "variables": {
+            "USER_NAME": "Rohan Mehta",
+            "OTP": "112233",
+            "ACCOUNT_TYPE": "Property Owner",
+        },
+    }
+    assert "from" not in verify_payload
+    assert "html" not in verify_payload and "text" not in verify_payload
 
 
 def test_welcome_email_is_best_effort_and_never_raises():
@@ -379,17 +403,23 @@ def test_register_requires_verified_email_otp(test_env):
     # 3. Send signup OTP
     with patch(
         "app.api.auth.send_email_verification_otp_email",
-        side_effect=lambda to_email, otp, _exp, user_name="there": captured.update(
-            {"email": to_email, "otp": otp, "user_name": user_name}
+        side_effect=lambda to_email, otp, _exp, user_name="there", role="tenant": captured.update(
+            {"email": to_email, "otp": otp, "user_name": user_name, "role": role}
         ),
     ):
         send_res = client.post(
             "/api/v1/send-email-otp",
-            json={"email": "  Rohan@Example.com ", "first_name": "Rohan"},
+            json={
+                "email": "  Rohan@Example.com ",
+                "first_name": "Rohan",
+                "last_name": "Mehta",
+                "role": "tenant",
+            },
         )
     assert send_res.status_code == 200
     assert captured["email"] == "rohan@example.com"
-    assert captured["user_name"] == "Rohan"
+    assert captured["user_name"] == "Rohan Mehta"
+    assert captured["role"] == "tenant"
     otp = captured["otp"]
 
     # 4. Registering with unverified OTP is rejected even when OTP matches

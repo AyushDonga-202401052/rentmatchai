@@ -220,13 +220,20 @@ export const AuthService = {
     });
   },
 
-  async sendEmailVerificationOtp(email: string, firstName?: string): Promise<{ message: string }> {
+  async sendEmailVerificationOtp(
+    email: string,
+    firstName?: string,
+    lastName?: string,
+    role?: UserRole,
+  ): Promise<{ message: string }> {
     const normalizedEmail = email.trim().toLowerCase();
     return apiRequest<{ message: string }>('/send-email-otp', {
       method: 'POST',
       ...jsonBody({
         email: normalizedEmail,
         first_name: firstName?.trim() || undefined,
+        last_name: lastName?.trim() || undefined,
+        role: role === USER_ROLES.PROPERTY_LISTER ? 'landlord' : 'tenant',
       }),
     });
   },

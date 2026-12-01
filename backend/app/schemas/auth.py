@@ -1,5 +1,5 @@
 from pydantic import BaseModel, EmailStr, Field
-from typing import Optional
+from typing import Literal, Optional
 
 class Token(BaseModel):
     access_token: str
@@ -16,6 +16,8 @@ class ForgotPasswordRequest(BaseModel):
 class SendEmailOtpRequest(BaseModel):
     email: EmailStr
     first_name: Optional[str] = None
+    last_name: Optional[str] = None
+    role: Literal["tenant", "landlord"] = "tenant"
 
 
 class VerifyOtpRequest(BaseModel):

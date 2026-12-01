@@ -125,7 +125,7 @@ export function SignupForm({
     setEmail(normalizedEmail);
     setSendingOtp(true);
     try {
-      await AuthService.sendEmailVerificationOtp(normalizedEmail, trimmedFirst);
+      await AuthService.sendEmailVerificationOtp(normalizedEmail, trimmedFirst, trimmedLast, role);
       notify.success(`A 6-digit verification code has been sent to ${normalizedEmail}.`, 'Verify Your Email');
       setIsVerifyEmailOpen(true);
     } catch (err: unknown) {
@@ -496,6 +496,8 @@ export function SignupForm({
         onClose={() => setIsVerifyEmailOpen(false)}
         initialEmail={email}
         firstName={firstName}
+        lastName={lastName}
+        role={role ?? undefined}
         initialStep="otp"
         completeOnVerify
         onVerified={handleCompleteRegistration}

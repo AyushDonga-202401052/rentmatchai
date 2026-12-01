@@ -182,7 +182,7 @@ export default function AuthModal({
     setErrorMessage('');
 
     try {
-      await AuthService.sendEmailVerificationOtp(normalizedEmail, firstName.trim());
+      await AuthService.sendEmailVerificationOtp(normalizedEmail, firstName.trim(), lastName.trim(), role);
       notify.success(`A 6-digit verification code has been sent to ${normalizedEmail}.`, 'Verify Your Email');
       setAuthStatus('idle');
       setIsVerifyEmailOpen(true);
@@ -592,6 +592,8 @@ export default function AuthModal({
           onClose={() => setIsVerifyEmailOpen(false)}
           initialEmail={email}
           firstName={firstName}
+          lastName={lastName}
+          role={role ?? undefined}
           initialStep="otp"
           completeOnVerify
           onVerified={handleCompleteRegisterAfterOtp}

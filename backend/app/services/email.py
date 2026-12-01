@@ -143,19 +143,21 @@ def send_email_verification_otp_email(
     otp: str,
     expires_minutes: int,
     user_name: str = "there",
+    role: str | None = "tenant",
 ) -> None:
     """Send 6-digit signup email verification OTP via Resend template or dev-log fallback."""
+    account_type = format_account_type(role)
     _send_otp_email(
         to_email=to_email,
         otp=otp,
         expires_minutes=expires_minutes,
         user_name=user_name,
         template_id=settings.RESEND_EMAIL_OTP_TEMPLATE_ID,
-        variables={"USER_NAME": user_name, "EMAIL_OTP": otp},
+        variables={"USER_NAME": user_name, "OTP": otp, "ACCOUNT_TYPE": account_type},
         fallback_subject=f"Verify your {settings.PROJECT_NAME} email",
         fallback_text=(
             f"Hi {user_name},\n\n"
-            f"Your {settings.PROJECT_NAME} email verification code is: {otp}\n\n"
+            f"Your {settings.PROJECT_NAME} {account_type} email verification code is: {otp}\n\n"
             f"This code expires in {expires_minutes} minutes."
         ),
         dev_label="DEV EMAIL OTP",

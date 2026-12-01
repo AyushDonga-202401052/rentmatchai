@@ -110,15 +110,6 @@ export default function HomePage() {
         </div>
 
         <div className="relative z-10 max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center my-auto -translate-y-2 sm:-translate-y-6">
-          {/* Eyebrow Kicker with Magic UI AnimatedShinyText */}
-          <BlurFade delay={0.1} inView>
-            <div className="inline-flex items-center justify-center gap-2 px-3.5 py-1 rounded-full border border-border/80 bg-card/80 backdrop-blur-md mb-6 shadow-2xs hover:border-[#E8510E]/40 dark:hover:border-[#F06A32]/40 transition-colors">
-              <span className="h-1.5 w-1.5 rounded-full bg-[#E8510E] dark:bg-[#F06A32] animate-pulse" />
-              <AnimatedShinyText className="text-[11px] font-bold uppercase tracking-[0.2em] text-zinc-700 dark:text-zinc-300">
-                Direct Rental Platform · Gandhinagar &amp; Ahmedabad
-              </AnimatedShinyText>
-            </div>
-          </BlurFade>
 
           {/* Monumental Headline featuring LineShadowText */}
           <BlurFade delay={0.2} inView>

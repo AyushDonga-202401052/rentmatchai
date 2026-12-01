@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { useToast } from '@/src/components/ui/notifications';
 import { AuthService } from '@/src/services/authService';
+import type { UserRole } from '@/src/constants/initialData';
 import { OtpInput } from './OtpInput';
 
 type VerifyEmailStep = 'email' | 'otp' | 'verified';
@@ -23,6 +24,8 @@ interface VerifyEmailOtpModalProps {
   onClose: () => void;
   initialEmail?: string;
   firstName?: string;
+  lastName?: string;
+  role?: UserRole;
   initialStep?: VerifyEmailStep;
   completeOnVerify?: boolean;
   onVerified?: (email: string, otp: string) => void;
@@ -33,6 +36,8 @@ export default function VerifyEmailOtpModal({
   onClose,
   initialEmail = '',
   firstName,
+  lastName,
+  role,
   initialStep,
   completeOnVerify = false,
   onVerified,
@@ -118,7 +123,7 @@ export default function VerifyEmailOtpModal({
     setEmail(trimmed);
     setLoading(true);
     try {
-      await AuthService.sendEmailVerificationOtp(trimmed, firstName);
+      await AuthService.sendEmailVerificationOtp(trimmed, firstName, lastName, role);
       notify.success(
         `A 6-digit verification code has been sent to ${trimmed}.`,
         'OTP Sent'
@@ -141,7 +146,7 @@ export default function VerifyEmailOtpModal({
 
     setResending(true);
     try {
-      await AuthService.sendEmailVerificationOtp(trimmed, firstName);
+      await AuthService.sendEmailVerificationOtp(trimmed, firstName, lastName, role);
       notify.success(
         `A new 6-digit verification code has been sent to ${trimmed}.`,
         'OTP Resent'
