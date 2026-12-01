@@ -453,3 +453,19 @@ def test_ai_search_requires_authentication(test_env):
     assert client.post("/api/v1/ai-search/query", json={"query": "2 BHK"}).status_code == 401
     assert client.get("/api/v1/ai-search/history").status_code == 401
     assert client.delete("/api/v1/ai-search/history").status_code == 401
+
+
+def test_ai_search_cors_preflight_allows_frontend_origins(test_env):
+    client, *_ = test_env
+    for origin in ("http://localhost:3000", "http://127.0.0.1:3000", "https://rentmatch.vercel.app"):
+        resp = client.options(
+            "/api/v1/ai-search/query",
+            headers={
+                "Origin": origin,
+                "Access-Control-Request-Method": "POST",
+                "Access-Control-Request-Headers": "authorization,content-type",
+            },
+        )
+        assert resp.status_code == 200
+        assert resp.headers.get("access-control-allow-origin") == origin
+        assert "authorization" in resp.headers.get("access-control-allow-headers", "").lower()

@@ -18,6 +18,10 @@ load_dotenv(Path(__file__).resolve().parents[1] / ".env")
 database_url = os.getenv("DATABASE_URL")
 if not database_url:
     raise RuntimeError("DATABASE_URL is missing. Create backend/.env from .env.example.")
+if database_url.startswith("postgres://"):
+    database_url = "postgresql+psycopg2://" + database_url[len("postgres://"):]
+elif database_url.startswith("postgresql://"):
+    database_url = "postgresql+psycopg2://" + database_url[len("postgresql://"):]
 config.set_main_option("sqlalchemy.url", database_url.replace("%", "%%"))
 
 target_metadata = Base.metadata

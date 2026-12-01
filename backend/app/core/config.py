@@ -20,7 +20,13 @@ class Settings(BaseSettings):
     PROJECT_NAME: str = "RentMatch AI"
     API_V1_PREFIX: str = "/api/v1"
     ENVIRONMENT: str = "development"
-    CORS_ORIGINS: Annotated[list[str], NoDecode] = ["http://localhost:5173", "http://localhost:3000"]
+    CORS_ORIGINS: Annotated[list[str], NoDecode] = [
+        "http://localhost:5173",
+        "http://localhost:3000",
+        "http://127.0.0.1:5173",
+        "http://127.0.0.1:3000",
+        "https://rentmatch.vercel.app",
+    ]
 
     DATABASE_URL: str = "postgresql+psycopg2://rentmatch:rentmatch@localhost:5432/rentmatch"
     TEST_DATABASE_URL: str = "postgresql+psycopg2://rentmatch:rentmatch@localhost:5432/rentmatch_test"

@@ -2,12 +2,13 @@ from datetime import datetime, timedelta
 from typing import Optional
 from passlib.context import CryptContext
 from jose import jwt
-import os
 
-# Read the security settings from your .env file (or use defaults if missing)
-SECRET_KEY = os.getenv("SECRET_KEY", "change-me-in-production-use-a-long-random-string")
-ALGORITHM = os.getenv("JWT_ALGORITHM", "HS256")
-ACCESS_TOKEN_EXPIRE_MINUTES = int(os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", "60"))
+from app.core.config import settings
+
+# Read security settings from Pydantic Settings (which loads backend/.env)
+SECRET_KEY = settings.SECRET_KEY
+ALGORITHM = settings.JWT_ALGORITHM
+ACCESS_TOKEN_EXPIRE_MINUTES = settings.ACCESS_TOKEN_EXPIRE_MINUTES
 
 # Tell Passlib to use the industry-standard bcrypt hashing algorithm
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
