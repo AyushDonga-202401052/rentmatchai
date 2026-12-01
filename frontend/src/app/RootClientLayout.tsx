@@ -7,6 +7,7 @@ import { Navbar, BrandLogo } from '../components/layout';
 import { AuthModal } from '../components/auth';
 import { PropertyFormModal, DeleteConfirmModal, EnquiryModal } from '../components/property';
 import { ToastNotification } from '../components/feedback';
+import { DevToolbar } from '../components/dev/DevToolbar';
 import { useProperty } from '../context/PropertyContext';
 import { useAuth } from '../context/AuthContext';
 import { BlurFade } from '@/src/components/ui/blur-fade';
@@ -147,6 +148,9 @@ export default function RootClientLayout({ children }: { children: React.ReactNo
 
       {/* Floating Toast Notification */}
       <ToastNotification toast={toast} onClose={clearToast} />
+
+      {/* Local Development Shortcuts Drawer (stripped automatically in production builds) */}
+      {process.env.NODE_ENV === 'development' && <DevToolbar />}
     </div>
   );
 }

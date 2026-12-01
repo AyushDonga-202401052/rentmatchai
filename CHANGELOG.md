@@ -5,6 +5,13 @@ All notable changes to RentMatch AI will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.4.1] - 2026-12-01
+
+### Added
+- Added development-only floating Dev Playground (`frontend/src/components/dev/DevToolbar.tsx`, toggled via bottom-right `DEV` pill or `⌘⇧D` / `Ctrl+Shift+D`, compiled only when `NODE_ENV === 'development'`):
+  - Jump directly into any step of `ForgotPasswordModal` (`email`, `otp`, `reset`, `completed`) and `VerifyEmailOtpModal` (`email`, `otp`, `verified`) without needing to send real OTP emails first.
+  - Quick triggers for `AuthModal` (Login / Signup), `PropertyFormModal`, theme toggle, session clear, and one-click route navigation.
+
 ## [0.4.0] - 2026-12-01
 
 ### Added

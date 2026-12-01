@@ -16,24 +16,27 @@ import { useToast } from '@/src/components/ui/notifications';
 import { AuthService } from '@/src/services/authService';
 import { OtpInput } from './OtpInput';
 
+type VerifyEmailStep = 'email' | 'otp' | 'verified';
+
 interface VerifyEmailOtpModalProps {
   isOpen: boolean;
   onClose: () => void;
   initialEmail?: string;
+  initialStep?: VerifyEmailStep;
   onVerified?: (email: string) => void;
 }
-
-type Step = 'email' | 'otp' | 'verified';
 
 export default function VerifyEmailOtpModal({
   isOpen,
   onClose,
   initialEmail = '',
+  initialStep,
   onVerified,
 }: VerifyEmailOtpModalProps) {
   const { notify } = useToast();
 
-  const [step, setStep] = useState<Step>(initialEmail ? 'otp' : 'email');
+  const resolvedStep: VerifyEmailStep = initialStep ?? (initialEmail ? 'otp' : 'email');
+  const [step, setStep] = useState<VerifyEmailStep>(resolvedStep);
   const [email, setEmail] = useState(initialEmail);
   const [otp, setOtp] = useState('');
   const [loading, setLoading] = useState(false);
@@ -45,20 +48,21 @@ export default function VerifyEmailOtpModal({
 
   useEffect(() => {
     if (isOpen) {
+      const nextStep: VerifyEmailStep = initialStep ?? (initialEmail ? 'otp' : 'email');
       setEmail(initialEmail || '');
       setOtp('');
-      setStep(initialEmail ? 'otp' : 'email');
+      setStep(nextStep);
       setLoading(false);
       setResending(false);
       setOtpError(false);
-      if (initialEmail) {
+      if (nextStep === 'otp') {
         setCooldown(60);
       }
     } else {
       if (cooldownTimerRef.current) clearInterval(cooldownTimerRef.current);
       setCooldown(0);
     }
-  }, [isOpen, initialEmail]);
+  }, [isOpen, initialEmail, initialStep]);
 
   useEffect(() => {
     if (cooldown <= 0) return;

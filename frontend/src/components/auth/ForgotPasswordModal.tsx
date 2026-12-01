@@ -20,22 +20,24 @@ import { useToast } from '@/src/components/ui/notifications';
 import { AuthService } from '@/src/services/authService';
 import { OtpInput } from './OtpInput';
 
+type ForgotPasswordStep = 'email' | 'otp' | 'reset' | 'completed';
+
 interface ForgotPasswordModalProps {
   isOpen: boolean;
   onClose: () => void;
   initialEmail?: string;
+  initialStep?: ForgotPasswordStep;
 }
-
-type Step = 'email' | 'otp' | 'reset' | 'completed';
 
 export default function ForgotPasswordModal({
   isOpen,
   onClose,
   initialEmail = '',
+  initialStep = 'email',
 }: ForgotPasswordModalProps) {
   const { notify } = useToast();
 
-  const [step, setStep] = useState<Step>('email');
+  const [step, setStep] = useState<ForgotPasswordStep>(initialStep);
   const [email, setEmail] = useState(initialEmail);
   const [otp, setOtp] = useState('');
   const [newPassword, setNewPassword] = useState('');
@@ -52,9 +54,9 @@ export default function ForgotPasswordModal({
   // Sync initial email and reset state on open
   useEffect(() => {
     if (isOpen) {
-      setStep('email');
+      setStep(initialStep);
       setEmail(initialEmail || '');
-      setOtp('');
+      setOtp(initialStep === 'reset' ? '123456' : '');
       setNewPassword('');
       setConfirmPassword('');
       setLoading(false);
@@ -64,7 +66,7 @@ export default function ForgotPasswordModal({
       if (cooldownTimerRef.current) clearInterval(cooldownTimerRef.current);
       setCooldown(0);
     }
-  }, [isOpen, initialEmail]);
+  }, [isOpen, initialEmail, initialStep]);
 
   // Handle cooldown countdown
   useEffect(() => {
