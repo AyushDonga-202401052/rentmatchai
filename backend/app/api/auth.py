@@ -8,7 +8,7 @@ import urllib3.util.connection as urllib3_conn
 # Force IPv4 socket connection to prevent IPv6 DNS/connect timeouts when validating Google tokens
 urllib3_conn.allowed_gai_family = lambda: socket.AF_INET
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordRequestForm
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
@@ -47,7 +47,12 @@ from app.schemas.auth import (
     VerifyOtpResponse,
 )
 from app.schemas.profile import MessageResponse
-from app.services.email import EmailDeliveryError, send_password_reset_otp_email
+from app.services.email import (
+    EmailDeliveryError,
+    format_user_name,
+    send_password_reset_otp_email,
+    send_welcome_email,
+)
 
 router = APIRouter()
 logger = logging.getLogger(__name__)
@@ -59,7 +64,11 @@ class GoogleAuthRequest(BaseModel):
 
 
 @router.post("/register", response_model=UserResponse, status_code=status.HTTP_201_CREATED)
-def register(user_in: UserCreate, db: Session = Depends(get_db)):
+def register(
+    user_in: UserCreate,
+    background_tasks: BackgroundTasks,
+    db: Session = Depends(get_db),
+):
     # 1. Check if email already exists using the lowercase index your partner built
     stmt = select(User).where(func.lower(User.email) == user_in.email.lower())
     existing_user = db.execute(stmt).scalar_one_or_none()
@@ -90,7 +99,14 @@ def register(user_in: UserCreate, db: Session = Depends(get_db)):
     # 4. Save both to Supabase safely
     db.commit()
     db.refresh(db_user)
-    
+
+    background_tasks.add_task(
+        send_welcome_email,
+        db_user.email,
+        format_user_name(db_user.first_name, db_user.last_name),
+        user_in.role,
+    )
+
     return db_user
 
 
@@ -122,7 +138,11 @@ def logout():
     return {"message": "Successfully logged out. The frontend client must now delete the JWT token from local storage."}
 
 @router.post("/google", response_model=Token)
-def google_auth(auth_in: GoogleAuthRequest, db: Session = Depends(get_db)):
+def google_auth(
+    auth_in: GoogleAuthRequest,
+    background_tasks: BackgroundTasks,
+    db: Session = Depends(get_db),
+):
     client_id = settings.GOOGLE_CLIENT_ID
     if not client_id:
         raise HTTPException(status_code=500, detail="Server OAuth configuration missing")
@@ -211,6 +231,12 @@ def google_auth(auth_in: GoogleAuthRequest, db: Session = Depends(get_db)):
         db.add(UserRole(user_id=user.id, role=auth_in.role))
         db.commit()
         db.refresh(user)
+        background_tasks.add_task(
+            send_welcome_email,
+            user.email,
+            format_user_name(user.first_name, user.last_name),
+            auth_in.role,
+        )
     else:
         changed = False
         if not user.google_sub:
@@ -327,7 +353,12 @@ def forgot_password(payload: ForgotPasswordRequest, db: Session = Depends(get_db
     db.flush()
 
     try:
-        send_password_reset_otp_email(normalized_email, otp, settings.OTP_EXPIRE_MINUTES)
+        send_password_reset_otp_email(
+            normalized_email,
+            otp,
+            settings.OTP_EXPIRE_MINUTES,
+            user_name=format_user_name(user.first_name, user.last_name),
+        )
     except EmailDeliveryError as exc:
         db.rollback()
         raise HTTPException(

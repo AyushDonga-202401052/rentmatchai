@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
 import uuid
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 from fastapi.testclient import TestClient
 import pytest
@@ -18,6 +18,7 @@ from app.core.database import get_db
 from app.core.security import get_password_hash
 from app.db.models import PasswordResetOtp, User, UserRole
 from app.main import app
+from app.services.email import send_password_reset_otp_email, send_welcome_email
 
 
 @compiles(UUID, "sqlite")
@@ -155,10 +156,11 @@ def test_full_forgot_password_flow_verify_reset_and_login(test_env):
     client, db, active_user, _ = test_env
     captured = {}
 
-    def _fake_send(to_email: str, otp: str, expires_minutes: int) -> None:
+    def _fake_send(to_email: str, otp: str, expires_minutes: int, user_name: str = "there") -> None:
         captured["email"] = to_email
         captured["otp"] = otp
         captured["expires"] = expires_minutes
+        captured["user_name"] = user_name
 
     with patch("app.api.auth.send_password_reset_otp_email", side_effect=_fake_send):
         res_send = client.post("/api/v1/forgot-password", json={"email": "  ASHA@Example.com "})
@@ -166,6 +168,7 @@ def test_full_forgot_password_flow_verify_reset_and_login(test_env):
     assert res_send.status_code == 200
     otp = captured["otp"]
     assert captured["email"] == "asha@example.com"
+    assert captured["user_name"] == "Asha Rao"
     assert len(otp) == 6 and otp.isdigit()
 
     # OTP is hashed in DB, never stored in plaintext
@@ -202,7 +205,7 @@ def test_wrong_otp_locks_after_max_attempts(test_env):
 
     with patch(
         "app.api.auth.send_password_reset_otp_email",
-        side_effect=lambda _email, otp, _exp: captured.update({"otp": otp}),
+        side_effect=lambda _email, otp, _exp, **_kw: captured.update({"otp": otp}),
     ):
         assert client.post("/api/v1/forgot-password", json={"email": "asha@example.com"}).status_code == 200
 
@@ -223,7 +226,7 @@ def test_expired_otp_is_rejected(test_env):
 
     with patch(
         "app.api.auth.send_password_reset_otp_email",
-        side_effect=lambda _email, otp, _exp: captured.update({"otp": otp}),
+        side_effect=lambda _email, otp, _exp, **_kw: captured.update({"otp": otp}),
     ):
         assert client.post("/api/v1/forgot-password", json={"email": "asha@example.com"}).status_code == 200
 
@@ -241,7 +244,7 @@ def test_resend_cooldown_and_previous_otp_invalidation(test_env):
 
     with patch(
         "app.api.auth.send_password_reset_otp_email",
-        side_effect=lambda _email, otp, _exp: otps.append(otp),
+        side_effect=lambda _email, otp, _exp, **_kw: otps.append(otp),
     ):
         assert client.post("/api/v1/forgot-password", json={"email": "asha@example.com"}).status_code == 200
         # Immediate resend triggers 429 cooldown
@@ -269,7 +272,7 @@ def test_reset_password_policy_and_google_account_support(test_env):
 
     with patch(
         "app.api.auth.send_password_reset_otp_email",
-        side_effect=lambda _email, otp, _exp: captured.update({"otp": otp}),
+        side_effect=lambda _email, otp, _exp, **_kw: captured.update({"otp": otp}),
     ):
         assert client.post("/api/v1/forgot-password", json={"email": "vikram@example.com"}).status_code == 200
 
@@ -290,4 +293,50 @@ def test_reset_password_policy_and_google_account_support(test_env):
 
     login_res = client.post("/api/v1/login", data={"username": "vikram@example.com", "password": "GoogleUserPass99"})
     assert login_res.status_code == 200
+
+
+def test_resend_template_payloads_for_forget_otp_and_welcome():
+    ok_resp = MagicMock()
+    ok_resp.raise_for_status = MagicMock()
+
+    with (
+        patch.object(settings, "RESEND_API_KEY", "re_test_123"),
+        patch.object(settings, "RESEND_FROM_EMAIL", "RentMatch AI <noreply@rentmatch.ai>"),
+        patch.object(settings, "RESEND_FORGET_OTP_TEMPLATE_ID", "tpl_forget_otp"),
+        patch.object(settings, "RESEND_WELCOME_TEMPLATE_ID", "tpl_welcome"),
+        patch("app.services.email.httpx.post", return_value=ok_resp) as post_mock,
+    ):
+        send_password_reset_otp_email("asha@example.com", "654321", 10, user_name="Asha Rao")
+        send_welcome_email("asha@example.com", "Asha Rao", "tenant")
+        send_welcome_email("owner@example.com", "Vikram Shah", "landlord")
+
+    assert post_mock.call_count == 3
+
+    otp_payload = post_mock.call_args_list[0].kwargs["json"]
+    assert otp_payload["template"] == {
+        "id": "tpl_forget_otp",
+        "variables": {"USER_NAME": "Asha Rao", "FORGET_OTP": "654321"},
+    }
+    assert "html" not in otp_payload and "text" not in otp_payload
+
+    tenant_payload = post_mock.call_args_list[1].kwargs["json"]
+    assert tenant_payload["template"] == {
+        "id": "tpl_welcome",
+        "variables": {"USER_NAME": "Asha Rao", "ACCOUNT_TYPE": "tenant"},
+    }
+
+    owner_payload = post_mock.call_args_list[2].kwargs["json"]
+    assert owner_payload["template"] == {
+        "id": "tpl_welcome",
+        "variables": {"USER_NAME": "Vikram Shah", "ACCOUNT_TYPE": "property owner"},
+    }
+
+
+def test_welcome_email_is_best_effort_and_never_raises():
+    with (
+        patch.object(settings, "RESEND_API_KEY", "re_test_123"),
+        patch.object(settings, "RESEND_WELCOME_TEMPLATE_ID", "tpl_welcome"),
+        patch("app.services.email.httpx.post", side_effect=RuntimeError("network down")),
+    ):
+        send_welcome_email("asha@example.com", "Asha Rao", "tenant")
 

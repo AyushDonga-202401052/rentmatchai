@@ -5,6 +5,14 @@ All notable changes to RentMatch AI will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.5.0] - 2026-12-01
+
+### Added
+- Integrated Resend Templates API (`POST https://api.resend.com/emails`) in `backend/app/services/email.py`:
+  - Forget OTP email sends template `RESEND_FORGET_OTP_TEMPLATE_ID` with variables `{{{USER_NAME}}}` and `{{{FORGET_OTP}}}`.
+  - Welcome Email sends asynchronously on `/register` and first-time `/google` sign-up via `BackgroundTasks`, using template `RESEND_WELCOME_TEMPLATE_ID` with variables `{{{USER_NAME}}}` and `{{{ACCOUNT_TYPE}}}` (`"tenant"` or `"property owner"`).
+  - Updated `backend/app/core/config.py` and `backend/alembic/env.py` to support both `backend/.env` and `backend/.env.local`.
+
 ## [0.4.1] - 2026-12-01
 
 ### Added
