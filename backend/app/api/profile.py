@@ -2,17 +2,17 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 from app.core.database import get_db
-from app.core.security import get_password_hash, verify_password
+from app.core.security import (
+    get_password_hash,
+    validate_password_policy,
+    verify_password,
+)
 from app.api.deps import get_current_user
 from app.db.models import User, UserRole, RentalPreference
 from app.schemas.user import UserResponse
 from app.schemas.profile import ProfileUpdate, PreferenceBase, PreferenceResponse, PasswordChange, MessageResponse
 
 router = APIRouter()
-
-# Same minimum as registration (UserCreate); bcrypt only uses the first 72 bytes of a password
-MIN_PASSWORD_LENGTH = 8
-MAX_PASSWORD_BYTES = 72
 
 @router.get("/", response_model=UserResponse)
 def get_profile(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
@@ -41,15 +41,11 @@ def change_password(data: PasswordChange, db: Session = Depends(get_db), current
         )
     if not verify_password(data.current_password, current_user.password_hash):
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Current password is incorrect.")
-    if len(data.new_password) < MIN_PASSWORD_LENGTH:
+    policy_error = validate_password_policy(data.new_password)
+    if policy_error:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            detail=f"New password must be at least {MIN_PASSWORD_LENGTH} characters.",
-        )
-    if len(data.new_password.encode("utf-8")) > MAX_PASSWORD_BYTES:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            detail="New password is too long (maximum 72 characters).",
+            detail=policy_error,
         )
     if data.new_password == data.current_password:
         raise HTTPException(

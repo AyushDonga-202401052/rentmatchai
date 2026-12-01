@@ -5,6 +5,43 @@ All notable changes to RentMatch AI will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.5.1] - 2026-12-01
+
+### Changed
+- Removed all SMTP email logic and `SMTP_*` environment/config fields in favor of Resend exclusively.
+- Configured Resend template requests in `backend/app/services/email.py` to omit `from` by default so each template's own configured sender address in Resend is used automatically.
+- Capitalized Welcome email `{{{ACCOUNT_TYPE}}}` display labels to `"Tenant"` and `"Property Owner"`.
+
+## [0.5.0] - 2026-12-01
+
+### Added
+- Integrated Resend Templates API (`POST https://api.resend.com/emails`) in `backend/app/services/email.py`:
+  - Forget OTP email sends template `RESEND_FORGET_OTP_TEMPLATE_ID` with variables `{{{USER_NAME}}}` and `{{{FORGET_OTP}}}`.
+  - Welcome Email sends asynchronously on `/register` and first-time `/google` sign-up via `BackgroundTasks`, using template `RESEND_WELCOME_TEMPLATE_ID` with variables `{{{USER_NAME}}}` and `{{{ACCOUNT_TYPE}}}` (`"tenant"` or `"property owner"`).
+  - Updated `backend/app/core/config.py` and `backend/alembic/env.py` to support both `backend/.env` and `backend/.env.local`.
+
+## [0.4.1] - 2026-12-01
+
+### Added
+- Added development-only floating Dev Playground (`frontend/src/components/dev/DevToolbar.tsx`, toggled via bottom-right `DEV` pill or `⌘⇧D` / `Ctrl+Shift+D`, compiled only when `NODE_ENV === 'development'`):
+  - Jump directly into any step of `ForgotPasswordModal` (`email`, `otp`, `reset`, `completed`) and `VerifyEmailOtpModal` (`email`, `otp`, `verified`) without needing to send real OTP emails first.
+  - Quick triggers for `AuthModal` (Login / Signup), `PropertyFormModal`, theme toggle, session clear, and one-click route navigation.
+
+## [0.4.0] - 2026-12-01
+
+### Added
+- Implemented backend Forgot Password & 6-digit OTP reset endpoints (`POST /api/v1/forgot-password`, `POST /api/v1/verify-otp`, `POST /api/v1/reset-password`) in `backend/app/api/auth.py`:
+  - Added `password_reset_otps` SQLAlchemy model and Alembic migration (`0004_add_password_reset_otps`).
+  - Stored HMAC-SHA256 OTP digests with expiry (`OTP_EXPIRE_MINUTES`), max failed verification attempt lockout (`OTP_MAX_ATTEMPTS`), resend cooldown (`OTP_RESEND_COOLDOWN_SECONDS`), and anti-enumeration responses.
+  - Added `backend/app/services/email.py` for SMTP delivery with non-production dev-log fallback when `SMTP_HOST` is unconfigured.
+  - Extracted shared `validate_password_policy`, `hash_otp`, and `verify_otp_hash` helpers into `backend/app/core/security.py`.
+  - Added unit and API integration tests in `backend/tests/test_forgot_password.py`.
+
+### Fixed
+- Fixed `ForgotPasswordModal.tsx` and `OtpInput.tsx`:
+  - Enforced strict `res.valid === true` OTP check, 72-byte max password check, normalized email state sync, Escape-to-close, a recovery Back button on the reset-password step, and valid Tailwind hover stops.
+  - Added mobile `one-time-code` multi-digit autofill distribution and prevented post-error focus hijacking in `OtpInput.tsx`.
+
 ## [0.3.0] - 2026-11-23
 
 ### Added

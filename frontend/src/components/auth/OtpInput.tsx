@@ -24,17 +24,33 @@ export function OtpInput({
 }: OtpInputProps) {
   const digits = Array.from({ length: 6 }, (_, i) => value[i] || '');
   const inputRefs = useRef<(HTMLInputElement | null)[]>([]);
+  const hasAutoFocusedRef = useRef(false);
 
   useEffect(() => {
-    if (autoFocus && inputRefs.current[0] && !disabled) {
+    if (autoFocus && !disabled && !hasAutoFocusedRef.current && inputRefs.current[0]) {
       inputRefs.current[0].focus();
+      hasAutoFocusedRef.current = true;
     }
   }, [autoFocus, disabled]);
 
   const handleChange = (index: number, e: React.ChangeEvent<HTMLInputElement>) => {
-    const rawVal = e.target.value;
-    const digit = rawVal.replace(/\D/g, '').slice(-1);
+    const clean = e.target.value.replace(/\D/g, '');
 
+    // Handle mobile SMS/email autofill or multi-character input into a slot
+    if (clean.length > 1) {
+      const pasted = clean.slice(0, 6);
+      const nextDigits = [...digits];
+      for (let offset = 0; offset < pasted.length && index + offset < 6; offset += 1) {
+        nextDigits[index + offset] = pasted[offset];
+      }
+      const combined = index === 0 ? pasted : nextDigits.join('').slice(0, 6);
+      onChange(combined);
+      const targetIdx = Math.min(index === 0 ? pasted.length - 1 : index + pasted.length, 5);
+      inputRefs.current[targetIdx]?.focus();
+      return;
+    }
+
+    const digit = clean;
     const newDigits = [...digits];
     newDigits[index] = digit;
     const combined = newDigits.join('').slice(0, 6);
@@ -88,7 +104,7 @@ export function OtpInput({
           type="text"
           inputMode="numeric"
           pattern="[0-9]*"
-          maxLength={1}
+          maxLength={idx === 0 ? 6 : 1}
           autoComplete={idx === 0 ? 'one-time-code' : 'off'}
           value={digit}
           disabled={disabled}

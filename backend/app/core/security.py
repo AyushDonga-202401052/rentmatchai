@@ -1,4 +1,6 @@
 from datetime import datetime, timedelta
+import hashlib
+import hmac
 from typing import Optional
 from passlib.context import CryptContext
 from jose import jwt
@@ -10,8 +12,32 @@ SECRET_KEY = settings.SECRET_KEY
 ALGORITHM = settings.JWT_ALGORITHM
 ACCESS_TOKEN_EXPIRE_MINUTES = settings.ACCESS_TOKEN_EXPIRE_MINUTES
 
+# Same minimum as registration (UserCreate); bcrypt only uses the first 72 bytes of a password
+MIN_PASSWORD_LENGTH = 8
+MAX_PASSWORD_BYTES = 72
+
 # Tell Passlib to use the industry-standard bcrypt hashing algorithm
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
+
+
+def validate_password_policy(password: str) -> Optional[str]:
+    """Returns a user-facing error message if password violates length limits, else None."""
+    if len(password) < MIN_PASSWORD_LENGTH:
+        return f"New password must be at least {MIN_PASSWORD_LENGTH} characters."
+    if len(password.encode("utf-8")) > MAX_PASSWORD_BYTES:
+        return "New password is too long (maximum 72 characters)."
+    return None
+
+
+def hash_otp(email: str, otp: str) -> str:
+    """Computes an HMAC-SHA256 digest bound to the normalized email and OTP."""
+    payload = f"{email.strip().lower()}:{otp.strip()}".encode("utf-8")
+    return hmac.new(SECRET_KEY.encode("utf-8"), payload, hashlib.sha256).hexdigest()
+
+
+def verify_otp_hash(email: str, otp: str, expected_hash: str) -> bool:
+    """Constant-time verification of a submitted OTP against its stored HMAC digest."""
+    return hmac.compare_digest(hash_otp(email, otp), expected_hash)
 
 def get_password_hash(password: str) -> str:
     """Hashes a plain text password."""

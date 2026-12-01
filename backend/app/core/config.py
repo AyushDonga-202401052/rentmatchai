@@ -11,7 +11,7 @@ BACKEND_DIR = Path(__file__).resolve().parents[2]
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
-        env_file=str(BACKEND_DIR / ".env"),
+        env_file=(str(BACKEND_DIR / ".env"), str(BACKEND_DIR / ".env.local")),
         env_file_encoding="utf-8",
         extra="ignore",
         case_sensitive=False,
@@ -45,6 +45,15 @@ class Settings(BaseSettings):
     OPENAI_MODEL: str = "gpt-4o-mini"
     LLM_TIMEOUT_SECONDS: float = 8.0
     GOOGLE_MAPS_API_KEY: str | None = None
+
+    # Email / Resend & OTP (Password Reset + Welcome)
+    RESEND_API_KEY: str | None = None
+    RESEND_FROM_EMAIL: str | None = None
+    RESEND_FORGET_OTP_TEMPLATE_ID: str | None = None
+    RESEND_WELCOME_TEMPLATE_ID: str | None = None
+    OTP_EXPIRE_MINUTES: int = 10
+    OTP_MAX_ATTEMPTS: int = 5
+    OTP_RESEND_COOLDOWN_SECONDS: int = 60
 
     @field_validator("CORS_ORIGINS", mode="before")
     @classmethod

@@ -13,8 +13,10 @@ config = context.config
 if config.config_file_name is not None:
     fileConfig(config.config_file_name)
 
-# Load backend/.env regardless of current working directory.
-load_dotenv(Path(__file__).resolve().parents[1] / ".env")
+# Load backend/.env and backend/.env.local regardless of current working directory.
+_backend_dir = Path(__file__).resolve().parents[1]
+load_dotenv(_backend_dir / ".env")
+load_dotenv(_backend_dir / ".env.local", override=True)
 database_url = os.getenv("DATABASE_URL")
 if not database_url:
     raise RuntimeError("DATABASE_URL is missing. Create backend/.env from .env.example.")
