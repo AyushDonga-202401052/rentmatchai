@@ -84,6 +84,18 @@ export default function ForgotPasswordModal({
     };
   }, [cooldown]);
 
+  // Allow closing with Escape unless an operation is in progress
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !loading && !resending) {
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isOpen, loading, resending, onClose]);
+
   if (!isOpen) return null;
 
   const validateEmail = (val: string) => {
@@ -104,6 +116,7 @@ export default function ForgotPasswordModal({
       return;
     }
 
+    setEmail(trimmed);
     setLoading(true);
     try {
       await AuthService.sendPasswordResetOtp(trimmed);
@@ -159,7 +172,7 @@ export default function ForgotPasswordModal({
     setOtpError(false);
     try {
       const res = await AuthService.verifyPasswordResetOtp(email, otp);
-      if (res.valid !== false) {
+      if (res.valid === true) {
         notify.success('Verification code verified successfully!', 'Code Verified');
         setStep('reset');
       } else {
@@ -181,6 +194,11 @@ export default function ForgotPasswordModal({
 
     if (!newPassword || newPassword.length < 8) {
       notify.error('New password must contain at least 8 characters.', 'Password Too Short');
+      return;
+    }
+
+    if (new TextEncoder().encode(newPassword).length > 72) {
+      notify.error('New password must be 72 characters or fewer.', 'Password Too Long');
       return;
     }
 
@@ -225,12 +243,6 @@ export default function ForgotPasswordModal({
           <X size={16} />
         </button>
 
-        {/* Modal Header Tag */}
-        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider bg-orange-50 dark:bg-orange-950/40 text-[#E8510E] dark:text-[#F06A32] border border-orange-200 dark:border-orange-800/60 mb-3">
-          <KeyRound size={12} />
-          <span>Password Recovery</span>
-        </div>
-
         {/* STEP 1: ENTER EMAIL */}
         {step === 'email' && (
           <div>
@@ -265,7 +277,7 @@ export default function ForgotPasswordModal({
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full inline-flex items-center justify-center gap-2 py-3 px-6 rounded-full bg-zinc-950 hover:bg-zinc-850 dark:bg-white dark:hover:bg-zinc-150 text-white dark:text-zinc-950 text-xs font-bold tracking-tight shadow-md transition-all active:scale-95 disabled:opacity-50 cursor-pointer"
+                className="w-full inline-flex items-center justify-center gap-2 py-3 px-6 rounded-full bg-zinc-950 hover:bg-zinc-800 dark:bg-white dark:hover:bg-zinc-200 text-white dark:text-zinc-950 text-xs font-bold tracking-tight shadow-md transition-all active:scale-95 disabled:opacity-50 cursor-pointer"
               >
                 {loading ? (
                   <>
@@ -340,7 +352,7 @@ export default function ForgotPasswordModal({
               <button
                 type="submit"
                 disabled={loading || otp.length !== 6}
-                className="w-full inline-flex items-center justify-center gap-2 py-3 px-6 rounded-full bg-zinc-950 hover:bg-zinc-850 dark:bg-white dark:hover:bg-zinc-150 text-white dark:text-zinc-950 text-xs font-bold tracking-tight shadow-md transition-all active:scale-95 disabled:opacity-50 cursor-pointer"
+                className="w-full inline-flex items-center justify-center gap-2 py-3 px-6 rounded-full bg-zinc-950 hover:bg-zinc-800 dark:bg-white dark:hover:bg-zinc-200 text-white dark:text-zinc-950 text-xs font-bold tracking-tight shadow-md transition-all active:scale-95 disabled:opacity-50 cursor-pointer"
               >
                 {loading ? (
                   <>
@@ -361,6 +373,16 @@ export default function ForgotPasswordModal({
         {/* STEP 3: RESET PASSWORD */}
         {step === 'reset' && (
           <div>
+            <button
+              type="button"
+              onClick={() => setStep('otp')}
+              disabled={loading}
+              className="inline-flex items-center gap-1 text-xs text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100 font-semibold mb-3 cursor-pointer disabled:opacity-50"
+            >
+              <ArrowLeft size={13} />
+              <span>Back to verification code</span>
+            </button>
+
             <h2 className="text-xl sm:text-2xl font-black text-zinc-950 dark:text-white tracking-tight mb-1.5">
               Reset Your Password
             </h2>
@@ -419,7 +441,7 @@ export default function ForgotPasswordModal({
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full inline-flex items-center justify-center gap-2 py-3 px-6 rounded-full bg-zinc-950 hover:bg-zinc-850 dark:bg-white dark:hover:bg-zinc-150 text-white dark:text-zinc-950 text-xs font-bold tracking-tight shadow-md transition-all active:scale-95 disabled:opacity-50 cursor-pointer"
+                className="w-full inline-flex items-center justify-center gap-2 py-3 px-6 rounded-full bg-zinc-950 hover:bg-zinc-800 dark:bg-white dark:hover:bg-zinc-200 text-white dark:text-zinc-950 text-xs font-bold tracking-tight shadow-md transition-all active:scale-95 disabled:opacity-50 cursor-pointer"
               >
                 {loading ? (
                   <>
@@ -452,7 +474,7 @@ export default function ForgotPasswordModal({
             <button
               type="button"
               onClick={onClose}
-              className="w-full inline-flex items-center justify-center py-3 px-6 rounded-full bg-zinc-950 hover:bg-zinc-850 dark:bg-white dark:hover:bg-zinc-150 text-white dark:text-zinc-950 text-xs font-bold tracking-tight shadow-md transition-all active:scale-95 cursor-pointer"
+              className="w-full inline-flex items-center justify-center py-3 px-6 rounded-full bg-zinc-950 hover:bg-zinc-800 dark:bg-white dark:hover:bg-zinc-200 text-white dark:text-zinc-950 text-xs font-bold tracking-tight shadow-md transition-all active:scale-95 cursor-pointer"
             >
               Back to Sign In
             </button>

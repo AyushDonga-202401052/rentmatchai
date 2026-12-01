@@ -1,4 +1,6 @@
+from datetime import datetime, timedelta, timezone
 import logging
+import secrets
 from typing import Literal
 import socket
 import urllib3.util.connection as urllib3_conn
@@ -10,7 +12,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordRequestForm
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
-from sqlalchemy import select, func
+from sqlalchemy import select, func, update
 
 from requests.adapters import HTTPAdapter
 from google.auth.exceptions import GoogleAuthError, TransportError
@@ -25,12 +27,27 @@ class TimeoutHTTPAdapter(HTTPAdapter):
 # Import your database connection and security logic
 from app.core.config import settings
 from app.core.database import get_db
-from app.core.security import get_password_hash, verify_password, create_access_token
+from app.core.security import (
+    create_access_token,
+    get_password_hash,
+    hash_otp,
+    validate_password_policy,
+    verify_otp_hash,
+    verify_password,
+)
 
 # Import your partner's models and your schemas
-from app.db.models import User, UserRole
+from app.db.models import PasswordResetOtp, User, UserRole
 from app.schemas.user import UserCreate, UserResponse
-from app.schemas.auth import Token
+from app.schemas.auth import (
+    ForgotPasswordRequest,
+    ResetPasswordRequest,
+    Token,
+    VerifyOtpRequest,
+    VerifyOtpResponse,
+)
+from app.schemas.profile import MessageResponse
+from app.services.email import EmailDeliveryError, send_password_reset_otp_email
 
 router = APIRouter()
 logger = logging.getLogger(__name__)
@@ -209,3 +226,163 @@ def google_auth(auth_in: GoogleAuthRequest, db: Session = Depends(get_db)):
 
     access_token = create_access_token(subject=str(user.id))
     return {"access_token": access_token, "token_type": "bearer"}
+
+
+def _as_utc(dt: datetime) -> datetime:
+    return dt if dt.tzinfo is not None else dt.replace(tzinfo=timezone.utc)
+
+
+def _get_latest_active_otp(db: Session, normalized_email: str) -> PasswordResetOtp | None:
+    stmt = (
+        select(PasswordResetOtp)
+        .where(
+            PasswordResetOtp.email == normalized_email,
+            PasswordResetOtp.used_at.is_(None),
+        )
+        .order_by(PasswordResetOtp.created_at.desc())
+        .limit(1)
+    )
+    return db.execute(stmt).scalar_one_or_none()
+
+
+def _verify_active_otp_or_raise(
+    db: Session,
+    normalized_email: str,
+    otp: str,
+    now: datetime,
+) -> PasswordResetOtp:
+    record = _get_latest_active_otp(db, normalized_email)
+    if record is None or _as_utc(record.expires_at) <= now:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid or expired verification code.",
+        )
+
+    if record.attempts >= settings.OTP_MAX_ATTEMPTS:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Too many failed verification attempts. Please request a new code.",
+        )
+
+    if not verify_otp_hash(normalized_email, otp, record.otp_hash):
+        record.attempts += 1
+        db.commit()
+        if record.attempts >= settings.OTP_MAX_ATTEMPTS:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Too many failed verification attempts. Please request a new code.",
+            )
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid or expired verification code.",
+        )
+
+    return record
+
+
+@router.post("/forgot-password", response_model=MessageResponse)
+def forgot_password(payload: ForgotPasswordRequest, db: Session = Depends(get_db)):
+    """Generate and email a 6-digit password reset OTP for an active account."""
+    normalized_email = payload.email.strip().lower()
+    user = db.execute(
+        select(User).where(func.lower(User.email) == normalized_email)
+    ).scalar_one_or_none()
+
+    generic_response = {
+        "message": "If an account exists for this email, a 6-digit verification code has been sent."
+    }
+    if not user or not user.is_active:
+        return generic_response
+
+    now = datetime.now(timezone.utc)
+    latest = _get_latest_active_otp(db, normalized_email)
+    if latest is not None and _as_utc(latest.expires_at) > now:
+        elapsed = (now - _as_utc(latest.created_at)).total_seconds()
+        remaining = int(settings.OTP_RESEND_COOLDOWN_SECONDS - elapsed)
+        if remaining > 0:
+            raise HTTPException(
+                status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                detail=f"Please wait {remaining}s before requesting a new verification code.",
+            )
+
+    otp = f"{secrets.randbelow(1_000_000):06d}"
+
+    # Retire prior unused OTPs so only the latest code remains active.
+    db.execute(
+        update(PasswordResetOtp)
+        .where(
+            PasswordResetOtp.user_id == user.id,
+            PasswordResetOtp.used_at.is_(None),
+        )
+        .values(used_at=now)
+    )
+    record = PasswordResetOtp(
+        user_id=user.id,
+        email=normalized_email,
+        otp_hash=hash_otp(normalized_email, otp),
+        expires_at=now + timedelta(minutes=settings.OTP_EXPIRE_MINUTES),
+        created_at=now,
+    )
+    db.add(record)
+    db.flush()
+
+    try:
+        send_password_reset_otp_email(normalized_email, otp, settings.OTP_EXPIRE_MINUTES)
+    except EmailDeliveryError as exc:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=str(exc),
+        ) from exc
+
+    db.commit()
+    return generic_response
+
+
+@router.post("/verify-otp", response_model=VerifyOtpResponse)
+def verify_password_reset_otp(payload: VerifyOtpRequest, db: Session = Depends(get_db)):
+    """Verify that the submitted 6-digit OTP matches the active reset request."""
+    normalized_email = payload.email.strip().lower()
+    now = datetime.now(timezone.utc)
+    record = _verify_active_otp_or_raise(db, normalized_email, payload.otp.strip(), now)
+
+    if not record.is_verified:
+        record.is_verified = True
+        db.commit()
+
+    return {"valid": True, "message": "Verification code verified."}
+
+
+@router.post("/reset-password", response_model=MessageResponse)
+def reset_password(payload: ResetPasswordRequest, db: Session = Depends(get_db)):
+    """Reset the user's password after verifying the active 6-digit OTP."""
+    policy_error = validate_password_policy(payload.new_password)
+    if policy_error:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail=policy_error,
+        )
+
+    normalized_email = payload.email.strip().lower()
+    now = datetime.now(timezone.utc)
+    record = _verify_active_otp_or_raise(db, normalized_email, payload.otp.strip(), now)
+
+    user = db.get(User, record.user_id)
+    if not user or not user.is_active:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Account is unavailable for password reset.",
+        )
+
+    user.password_hash = get_password_hash(payload.new_password)
+    user.updated_at = now
+    db.execute(
+        update(PasswordResetOtp)
+        .where(
+            PasswordResetOtp.user_id == user.id,
+            PasswordResetOtp.used_at.is_(None),
+        )
+        .values(used_at=now)
+    )
+    db.commit()
+    return {"message": "Password has been reset successfully."}
