@@ -37,11 +37,12 @@ from app.core.security import (
 )
 
 # Import your partner's models and your schemas
-from app.db.models import PasswordResetOtp, User, UserRole
+from app.db.models import EmailVerificationOtp, PasswordResetOtp, User, UserRole
 from app.schemas.user import UserCreate, UserResponse
 from app.schemas.auth import (
     ForgotPasswordRequest,
     ResetPasswordRequest,
+    SendEmailOtpRequest,
     Token,
     VerifyOtpRequest,
     VerifyOtpResponse,
@@ -50,6 +51,7 @@ from app.schemas.profile import MessageResponse
 from app.services.email import (
     EmailDeliveryError,
     format_user_name,
+    send_email_verification_otp_email,
     send_password_reset_otp_email,
     send_welcome_email,
 )
@@ -69,34 +71,67 @@ def register(
     background_tasks: BackgroundTasks,
     db: Session = Depends(get_db),
 ):
-    # 1. Check if email already exists using the lowercase index your partner built
-    stmt = select(User).where(func.lower(User.email) == user_in.email.lower())
+    policy_error = validate_password_policy(user_in.password)
+    if policy_error:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail=policy_error,
+        )
+
+    normalized_email = user_in.email.strip().lower()
+
+    # 1. Check if email already exists using the lowercase index
+    stmt = select(User).where(func.lower(User.email) == normalized_email)
     existing_user = db.execute(stmt).scalar_one_or_none()
     if existing_user:
         raise HTTPException(
             status_code=400,
             detail="A user with this email already exists.",
         )
-    
-    # 2. Create the User record matching his columns
+
+    # 2. Require a verified, unexpired email OTP before allowing account creation
+    now = datetime.now(timezone.utc)
+    otp_record = _verify_active_otp_or_raise(
+        db,
+        EmailVerificationOtp,
+        normalized_email,
+        user_in.otp.strip(),
+        now,
+        purpose="signup",
+    )
+    if not otp_record.is_verified:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Please verify your email OTP before creating an account.",
+        )
+
+    # 3. Create the User record matching schema columns
     db_user = User(
-        email=user_in.email,
+        email=normalized_email,
         password_hash=get_password_hash(user_in.password),
-        first_name=user_in.first_name,
-        last_name=user_in.last_name,
-        phone=user_in.phone
+        first_name=user_in.first_name.strip(),
+        last_name=user_in.last_name.strip(),
+        phone=user_in.phone.strip() if user_in.phone else None,
     )
     db.add(db_user)
-    db.flush() # Flushes to Supabase to generate the UUID without fully committing yet
-    
-    # 3. Create the Role record in his secondary table
+    db.flush() # Flushes to generate the UUID without fully committing yet
+
+    # 4. Create the Role record in secondary table & consume all open signup OTPs
     db_role = UserRole(
         user_id=db_user.id,
         role=user_in.role
     )
     db.add(db_role)
-    
-    # 4. Save both to Supabase safely
+    db.execute(
+        update(EmailVerificationOtp)
+        .where(
+            EmailVerificationOtp.email == normalized_email,
+            EmailVerificationOtp.used_at.is_(None),
+        )
+        .values(used_at=now)
+    )
+
+    # 5. Save atomically
     db.commit()
     db.refresh(db_user)
 
@@ -258,14 +293,14 @@ def _as_utc(dt: datetime) -> datetime:
     return dt if dt.tzinfo is not None else dt.replace(tzinfo=timezone.utc)
 
 
-def _get_latest_active_otp(db: Session, normalized_email: str) -> PasswordResetOtp | None:
+def _get_latest_active_otp(db: Session, model, normalized_email: str):
     stmt = (
-        select(PasswordResetOtp)
+        select(model)
         .where(
-            PasswordResetOtp.email == normalized_email,
-            PasswordResetOtp.used_at.is_(None),
+            model.email == normalized_email,
+            model.used_at.is_(None),
         )
-        .order_by(PasswordResetOtp.created_at.desc())
+        .order_by(model.created_at.desc())
         .limit(1)
     )
     return db.execute(stmt).scalar_one_or_none()
@@ -273,11 +308,14 @@ def _get_latest_active_otp(db: Session, normalized_email: str) -> PasswordResetO
 
 def _verify_active_otp_or_raise(
     db: Session,
+    model,
     normalized_email: str,
     otp: str,
     now: datetime,
-) -> PasswordResetOtp:
-    record = _get_latest_active_otp(db, normalized_email)
+    *,
+    purpose: str = "",
+):
+    record = _get_latest_active_otp(db, model, normalized_email)
     if record is None or _as_utc(record.expires_at) <= now:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -290,7 +328,7 @@ def _verify_active_otp_or_raise(
             detail="Too many failed verification attempts. Please request a new code.",
         )
 
-    if not verify_otp_hash(normalized_email, otp, record.otp_hash):
+    if not verify_otp_hash(normalized_email, otp, record.otp_hash, purpose=purpose):
         record.attempts += 1
         db.commit()
         if record.attempts >= settings.OTP_MAX_ATTEMPTS:
@@ -304,6 +342,91 @@ def _verify_active_otp_or_raise(
         )
 
     return record
+
+
+def _enforce_otp_resend_cooldown(latest, now: datetime) -> None:
+    if latest is not None and _as_utc(latest.expires_at) > now:
+        elapsed = (now - _as_utc(latest.created_at)).total_seconds()
+        remaining = int(settings.OTP_RESEND_COOLDOWN_SECONDS - elapsed)
+        if remaining > 0:
+            raise HTTPException(
+                status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                detail=f"Please wait {remaining}s before requesting a new verification code.",
+            )
+
+
+@router.post("/send-email-otp", response_model=MessageResponse)
+def send_signup_email_otp(payload: SendEmailOtpRequest, db: Session = Depends(get_db)):
+    """Generate and email a 6-digit verification OTP before creating a new account."""
+    normalized_email = payload.email.strip().lower()
+    existing_user = db.execute(
+        select(User).where(func.lower(User.email) == normalized_email)
+    ).scalar_one_or_none()
+    if existing_user:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="A user with this email already exists.",
+        )
+
+    now = datetime.now(timezone.utc)
+    latest = _get_latest_active_otp(db, EmailVerificationOtp, normalized_email)
+    _enforce_otp_resend_cooldown(latest, now)
+
+    otp = f"{secrets.randbelow(1_000_000):06d}"
+    db.execute(
+        update(EmailVerificationOtp)
+        .where(
+            EmailVerificationOtp.email == normalized_email,
+            EmailVerificationOtp.used_at.is_(None),
+        )
+        .values(used_at=now)
+    )
+    record = EmailVerificationOtp(
+        email=normalized_email,
+        otp_hash=hash_otp(normalized_email, otp, purpose="signup"),
+        expires_at=now + timedelta(minutes=settings.OTP_EXPIRE_MINUTES),
+        created_at=now,
+    )
+    db.add(record)
+    db.flush()
+
+    try:
+        send_email_verification_otp_email(
+            normalized_email,
+            otp,
+            settings.OTP_EXPIRE_MINUTES,
+            user_name=format_user_name(payload.first_name),
+        )
+    except EmailDeliveryError as exc:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=str(exc),
+        ) from exc
+
+    db.commit()
+    return {"message": "A 6-digit verification code has been sent to your email."}
+
+
+@router.post("/verify-email-otp", response_model=VerifyOtpResponse)
+def verify_signup_email_otp(payload: VerifyOtpRequest, db: Session = Depends(get_db)):
+    """Verify the 6-digit signup email OTP before completing registration."""
+    normalized_email = payload.email.strip().lower()
+    now = datetime.now(timezone.utc)
+    record = _verify_active_otp_or_raise(
+        db,
+        EmailVerificationOtp,
+        normalized_email,
+        payload.otp.strip(),
+        now,
+        purpose="signup",
+    )
+
+    if not record.is_verified:
+        record.is_verified = True
+        db.commit()
+
+    return {"valid": True, "message": "Email address verified successfully."}
 
 
 @router.post("/forgot-password", response_model=MessageResponse)
@@ -321,15 +444,8 @@ def forgot_password(payload: ForgotPasswordRequest, db: Session = Depends(get_db
         return generic_response
 
     now = datetime.now(timezone.utc)
-    latest = _get_latest_active_otp(db, normalized_email)
-    if latest is not None and _as_utc(latest.expires_at) > now:
-        elapsed = (now - _as_utc(latest.created_at)).total_seconds()
-        remaining = int(settings.OTP_RESEND_COOLDOWN_SECONDS - elapsed)
-        if remaining > 0:
-            raise HTTPException(
-                status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-                detail=f"Please wait {remaining}s before requesting a new verification code.",
-            )
+    latest = _get_latest_active_otp(db, PasswordResetOtp, normalized_email)
+    _enforce_otp_resend_cooldown(latest, now)
 
     otp = f"{secrets.randbelow(1_000_000):06d}"
 
@@ -375,7 +491,7 @@ def verify_password_reset_otp(payload: VerifyOtpRequest, db: Session = Depends(g
     """Verify that the submitted 6-digit OTP matches the active reset request."""
     normalized_email = payload.email.strip().lower()
     now = datetime.now(timezone.utc)
-    record = _verify_active_otp_or_raise(db, normalized_email, payload.otp.strip(), now)
+    record = _verify_active_otp_or_raise(db, PasswordResetOtp, normalized_email, payload.otp.strip(), now)
 
     if not record.is_verified:
         record.is_verified = True
@@ -396,7 +512,7 @@ def reset_password(payload: ResetPasswordRequest, db: Session = Depends(get_db))
 
     normalized_email = payload.email.strip().lower()
     now = datetime.now(timezone.utc)
-    record = _verify_active_otp_or_raise(db, normalized_email, payload.otp.strip(), now)
+    record = _verify_active_otp_or_raise(db, PasswordResetOtp, normalized_email, payload.otp.strip(), now)
 
     user = db.get(User, record.user_id)
     if not user or not user.is_active:

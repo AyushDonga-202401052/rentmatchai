@@ -13,6 +13,11 @@ class ForgotPasswordRequest(BaseModel):
     email: EmailStr
 
 
+class SendEmailOtpRequest(BaseModel):
+    email: EmailStr
+    first_name: Optional[str] = None
+
+
 class VerifyOtpRequest(BaseModel):
     email: EmailStr
     otp: str = Field(min_length=6, max_length=6, pattern=r"^\d{6}$")

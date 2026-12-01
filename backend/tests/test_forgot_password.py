@@ -62,6 +62,18 @@ def _setup_sqlite_schema(conn) -> None:
             created_at DATETIME NOT NULL
         )
     """))
+    conn.execute(text("""
+        CREATE TABLE email_verification_otps (
+            id CHAR(36) PRIMARY KEY,
+            email VARCHAR(255) NOT NULL,
+            otp_hash VARCHAR(64) NOT NULL,
+            attempts INTEGER NOT NULL DEFAULT 0,
+            is_verified BOOLEAN NOT NULL DEFAULT 0,
+            used_at DATETIME,
+            expires_at DATETIME NOT NULL,
+            created_at DATETIME NOT NULL
+        )
+    """))
 
 
 @pytest.fixture()
@@ -342,4 +354,82 @@ def test_welcome_email_is_best_effort_and_never_raises():
         patch("app.services.email.httpx.post", side_effect=RuntimeError("network down")),
     ):
         send_welcome_email("asha@example.com", "Asha Rao", "tenant")
+
+
+def test_register_requires_verified_email_otp(test_env):
+    client, *_ = test_env
+    captured = {}
+
+    # 1. Existing user email is rejected upfront before sending OTP
+    assert client.post("/api/v1/send-email-otp", json={"email": "asha@example.com"}).status_code == 400
+
+    # 2. Registering without OTP fails (422)
+    no_otp_res = client.post(
+        "/api/v1/register",
+        json={
+            "first_name": "Rohan",
+            "last_name": "Mehta",
+            "email": "rohan@example.com",
+            "password": "Password123!",
+            "role": "tenant",
+        },
+    )
+    assert no_otp_res.status_code == 422
+
+    # 3. Send signup OTP
+    with patch(
+        "app.api.auth.send_email_verification_otp_email",
+        side_effect=lambda to_email, otp, _exp, user_name="there": captured.update(
+            {"email": to_email, "otp": otp, "user_name": user_name}
+        ),
+    ):
+        send_res = client.post(
+            "/api/v1/send-email-otp",
+            json={"email": "  Rohan@Example.com ", "first_name": "Rohan"},
+        )
+    assert send_res.status_code == 200
+    assert captured["email"] == "rohan@example.com"
+    assert captured["user_name"] == "Rohan"
+    otp = captured["otp"]
+
+    # 4. Registering with unverified OTP is rejected even when OTP matches
+    unverified_res = client.post(
+        "/api/v1/register",
+        json={
+            "first_name": "Rohan",
+            "last_name": "Mehta",
+            "email": "rohan@example.com",
+            "password": "Password123!",
+            "role": "tenant",
+            "otp": otp,
+        },
+    )
+    assert unverified_res.status_code == 400
+    assert "verify your email" in unverified_res.json()["detail"].lower()
+
+    # 5. Verify OTP, then register succeeds and consumes OTP
+    verify_res = client.post("/api/v1/verify-email-otp", json={"email": "rohan@example.com", "otp": otp})
+    assert verify_res.status_code == 200
+    assert verify_res.json()["valid"] is True
+
+    with patch("app.api.auth.send_welcome_email") as welcome_mock:
+        reg_res = client.post(
+            "/api/v1/register",
+            json={
+                "first_name": "Rohan",
+                "last_name": "Mehta",
+                "email": "rohan@example.com",
+                "password": "Password123!",
+                "role": "tenant",
+                "otp": otp,
+            },
+        )
+    assert reg_res.status_code == 201
+    assert reg_res.json()["email"] == "rohan@example.com"
+    welcome_mock.assert_called_once_with("rohan@example.com", "Rohan Mehta", "tenant")
+
+    # 6. Replaying same OTP fails and new user can log in
+    assert client.post("/api/v1/verify-email-otp", json={"email": "rohan@example.com", "otp": otp}).status_code == 400
+    login_res = client.post("/api/v1/login", data={"username": "rohan@example.com", "password": "Password123!"})
+    assert login_res.status_code == 200
 

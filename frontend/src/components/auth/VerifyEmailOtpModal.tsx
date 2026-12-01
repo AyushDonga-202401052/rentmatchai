@@ -22,15 +22,19 @@ interface VerifyEmailOtpModalProps {
   isOpen: boolean;
   onClose: () => void;
   initialEmail?: string;
+  firstName?: string;
   initialStep?: VerifyEmailStep;
-  onVerified?: (email: string) => void;
+  completeOnVerify?: boolean;
+  onVerified?: (email: string, otp: string) => void;
 }
 
 export default function VerifyEmailOtpModal({
   isOpen,
   onClose,
   initialEmail = '',
+  firstName,
   initialStep,
+  completeOnVerify = false,
   onVerified,
 }: VerifyEmailOtpModalProps) {
   const { notify } = useToast();
@@ -81,6 +85,17 @@ export default function VerifyEmailOtpModal({
     };
   }, [cooldown]);
 
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !loading && !resending) {
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isOpen, loading, resending, onClose]);
+
   if (!isOpen) return null;
 
   const validateEmail = (val: string) => {
@@ -100,9 +115,10 @@ export default function VerifyEmailOtpModal({
       return;
     }
 
+    setEmail(trimmed);
     setLoading(true);
     try {
-      await AuthService.sendEmailVerificationOtp(trimmed);
+      await AuthService.sendEmailVerificationOtp(trimmed, firstName);
       notify.success(
         `A 6-digit verification code has been sent to ${trimmed}.`,
         'OTP Sent'
@@ -125,7 +141,7 @@ export default function VerifyEmailOtpModal({
 
     setResending(true);
     try {
-      await AuthService.sendEmailVerificationOtp(trimmed);
+      await AuthService.sendEmailVerificationOtp(trimmed, firstName);
       notify.success(
         `A new 6-digit verification code has been sent to ${trimmed}.`,
         'OTP Resent'
@@ -149,14 +165,20 @@ export default function VerifyEmailOtpModal({
       return;
     }
 
+    const normalizedEmail = email.trim().toLowerCase();
     setLoading(true);
     setOtpError(false);
     try {
-      const res = await AuthService.verifyEmailOtp(email, otp);
-      if (res.valid !== false) {
+      const res = await AuthService.verifyEmailOtp(normalizedEmail, otp);
+      if (res.valid === true) {
         notify.success('Your email address has been successfully verified!', 'Email Verified');
-        setStep('verified');
-        onVerified?.(email);
+        if (completeOnVerify) {
+          onClose();
+          onVerified?.(normalizedEmail, otp);
+        } else {
+          setStep('verified');
+          onVerified?.(normalizedEmail, otp);
+        }
       } else {
         setOtpError(true);
         notify.error('The verification code is invalid or has expired.', 'Verification Failed');
@@ -233,7 +255,7 @@ export default function VerifyEmailOtpModal({
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full inline-flex items-center justify-center gap-2 py-3 px-6 rounded-full bg-zinc-950 hover:bg-zinc-850 dark:bg-white dark:hover:bg-zinc-150 text-white dark:text-zinc-950 text-xs font-bold tracking-tight shadow-md transition-all active:scale-95 disabled:opacity-50 cursor-pointer"
+                className="w-full inline-flex items-center justify-center gap-2 py-3 px-6 rounded-full bg-zinc-950 hover:bg-zinc-800 dark:bg-white dark:hover:bg-zinc-200 text-white dark:text-zinc-950 text-xs font-bold tracking-tight shadow-md transition-all active:scale-95 disabled:opacity-50 cursor-pointer"
               >
                 {loading ? (
                   <>
@@ -308,7 +330,7 @@ export default function VerifyEmailOtpModal({
               <button
                 type="submit"
                 disabled={loading || otp.length !== 6}
-                className="w-full inline-flex items-center justify-center gap-2 py-3 px-6 rounded-full bg-zinc-950 hover:bg-zinc-850 dark:bg-white dark:hover:bg-zinc-150 text-white dark:text-zinc-950 text-xs font-bold tracking-tight shadow-md transition-all active:scale-95 disabled:opacity-50 cursor-pointer"
+                className="w-full inline-flex items-center justify-center gap-2 py-3 px-6 rounded-full bg-zinc-950 hover:bg-zinc-800 dark:bg-white dark:hover:bg-zinc-200 text-white dark:text-zinc-950 text-xs font-bold tracking-tight shadow-md transition-all active:scale-95 disabled:opacity-50 cursor-pointer"
               >
                 {loading ? (
                   <>
@@ -341,7 +363,7 @@ export default function VerifyEmailOtpModal({
             <button
               type="button"
               onClick={onClose}
-              className="w-full inline-flex items-center justify-center py-3 px-6 rounded-full bg-zinc-950 hover:bg-zinc-850 dark:bg-white dark:hover:bg-zinc-150 text-white dark:text-zinc-950 text-xs font-bold tracking-tight shadow-md transition-all active:scale-95 cursor-pointer"
+              className="w-full inline-flex items-center justify-center py-3 px-6 rounded-full bg-zinc-950 hover:bg-zinc-800 dark:bg-white dark:hover:bg-zinc-200 text-white dark:text-zinc-950 text-xs font-bold tracking-tight shadow-md transition-all active:scale-95 cursor-pointer"
             >
               Continue
             </button>

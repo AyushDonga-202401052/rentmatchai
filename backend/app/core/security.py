@@ -29,15 +29,16 @@ def validate_password_policy(password: str) -> Optional[str]:
     return None
 
 
-def hash_otp(email: str, otp: str) -> str:
-    """Computes an HMAC-SHA256 digest bound to the normalized email and OTP."""
-    payload = f"{email.strip().lower()}:{otp.strip()}".encode("utf-8")
+def hash_otp(email: str, otp: str, purpose: str = "") -> str:
+    """Computes an HMAC-SHA256 digest bound to the normalized email, purpose, and OTP."""
+    prefix = f"{purpose}:" if purpose else ""
+    payload = f"{prefix}{email.strip().lower()}:{otp.strip()}".encode("utf-8")
     return hmac.new(SECRET_KEY.encode("utf-8"), payload, hashlib.sha256).hexdigest()
 
 
-def verify_otp_hash(email: str, otp: str, expected_hash: str) -> bool:
+def verify_otp_hash(email: str, otp: str, expected_hash: str, purpose: str = "") -> bool:
     """Constant-time verification of a submitted OTP against its stored HMAC digest."""
-    return hmac.compare_digest(hash_otp(email, otp), expected_hash)
+    return hmac.compare_digest(hash_otp(email, otp, purpose=purpose), expected_hash)
 
 def get_password_hash(password: str) -> str:
     """Hashes a plain text password."""

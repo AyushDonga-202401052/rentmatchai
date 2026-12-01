@@ -10,6 +10,7 @@ class UserCreate(BaseModel):
     last_name: str = Field(min_length=1)
     phone: Optional[str] = None
     role: str = Field(default="tenant", pattern="^(tenant|landlord)$")
+    otp: str = Field(min_length=6, max_length=6, pattern=r"^\d{6}$")
 
 class UserResponse(BaseModel):
     id: uuid.UUID
