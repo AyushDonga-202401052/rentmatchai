@@ -44,7 +44,7 @@ export function DashboardLayout({
 
   // Compute dynamic title based on sub-route if not explicitly specified
   const displayTitle = React.useMemo(() => {
-    if (pathname === '/dashboard/ai-search') return 'AI Search';
+    if (pathname === '/dashboard/ai-search') return 'RentmatchAI';
     if (pathname === '/dashboard/explore') return 'Find Properties';
     if (pathname === '/dashboard/shortlist') return 'My Shortlist';
     if (pathname === '/dashboard/compare') return 'Compare Properties';

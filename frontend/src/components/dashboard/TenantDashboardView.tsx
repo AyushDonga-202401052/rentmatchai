@@ -69,11 +69,11 @@ export default function TenantDashboardView() {
 
           <div className="flex flex-wrap sm:flex-nowrap items-center gap-2.5 shrink-0">
             <Button
-              onClick={() => navigateWithCurtains('/dashboard/ai-search', 'AI Search')}
+              onClick={() => navigateWithCurtains('/dashboard/ai-search', 'RentmatchAI')}
               className="h-10 text-xs px-5 rounded-lg bg-zinc-950 hover:bg-zinc-850 text-white dark:bg-white dark:hover:bg-zinc-150 dark:text-zinc-950 font-bold gap-2 shadow-sm cursor-pointer active:scale-95 transition-all"
             >
               <Sparkles size={14} />
-              <span>AI Search</span>
+              <span>RentmatchAI</span>
             </Button>
             <Button
               variant="outline"

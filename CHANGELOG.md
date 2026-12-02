@@ -5,6 +5,12 @@ All notable changes to RentMatch AI will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.8.3] - 2026-12-03
+
+### Changed
+- Renamed **AI Search** to **RentmatchAI** across the dashboard sidebar, dashboard header, tenant dashboard CTA, property details visit-questions card, dev toolbar, and `/dashboard/ai-search` notifications.
+- Removed the **RentmatchAI** navigation item from the landlord sidebar, redirected landlord accounts away from `/dashboard/ai-search` to `/dashboard`, and hid the AI visit-questions card for landlords on `/properties/[id]`.
+
 ## [0.8.2] - 2026-12-03
 
 ### Added

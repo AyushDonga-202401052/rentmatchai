@@ -17,7 +17,7 @@ const DEV_ROUTES = [
   { label: 'Signup', path: '/signup' },
   { label: 'Dashboard', path: '/dashboard' },
   { label: 'Explore', path: '/dashboard/explore' },
-  { label: 'AI Search', path: '/dashboard/ai-search' },
+  { label: 'RentmatchAI', path: '/dashboard/ai-search' },
   { label: 'Shortlist', path: '/dashboard/shortlist' },
   { label: 'Compare', path: '/dashboard/compare' },
   { label: 'Properties', path: '/dashboard/properties' },

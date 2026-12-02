@@ -96,7 +96,7 @@ function formatFilterChips(filters?: ParsedSearchFilters | null): string[] {
 
 export default function AISearchPage() {
   const router = useRouter();
-  const { user, token } = useAuth();
+  const { user, token, isLister, loading: authLoading } = useAuth();
   const { properties, isSaved, toggleSave } = useProperty();
   const { notify } = useToast();
 
@@ -115,6 +115,12 @@ export default function AISearchPage() {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const loadedQuestionPropsRef = useRef<Set<string>>(new Set());
   const localMsgSeqRef = useRef(0);
+
+  useEffect(() => {
+    if (!authLoading && isLister) {
+      router.replace('/dashboard');
+    }
+  }, [authLoading, isLister, router]);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -154,7 +160,7 @@ export default function AISearchPage() {
   }, [messages, token]);
 
   const loadHistory = useCallback(async () => {
-    if (!token) return;
+    if (!token || isLister) return;
     setHistoryLoading(true);
     try {
       const items = await AISearchService.listHistory(token);
@@ -175,7 +181,7 @@ export default function AISearchPage() {
     const text = (textToSend ?? inputValue).trim();
     if (!text || isTyping) return;
     if (!token) {
-      notify.error('Please sign in to use RentMatch AI search.', 'Authentication Required');
+      notify.error('Please sign in to use RentmatchAI.', 'Authentication Required');
       return;
     }
 
@@ -213,8 +219,8 @@ export default function AISearchPage() {
         ...prev.filter((item) => item.id !== result.session.id),
       ]);
     } catch (error: unknown) {
-      const errMsg = error instanceof Error ? error.message : 'Failed to process AI search query.';
-      notify.error(errMsg, 'AI Search Error');
+      const errMsg = error instanceof Error ? error.message : 'Failed to process RentmatchAI query.';
+      notify.error(errMsg, 'RentmatchAI Error');
       setMessages((prev) => [
         ...prev,
         {
@@ -331,6 +337,10 @@ export default function AISearchPage() {
     'Previous 7 Days',
     'Older',
   ];
+
+  if (authLoading || isLister) {
+    return null;
+  }
 
   return (
     <div className="h-full w-full flex overflow-hidden bg-background text-foreground select-none transition-colors duration-200">

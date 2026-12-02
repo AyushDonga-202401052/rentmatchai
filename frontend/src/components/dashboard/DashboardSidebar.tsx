@@ -213,12 +213,12 @@ export function DashboardSidebar({
                 isExpanded={isExpanded}
               />
 
-              {/* AI Search */}
+              {/* RentmatchAI */}
               <SidebarButton
                 icon={Sparkles}
-                label="AI Search"
+                label="RentmatchAI"
                 active={pathname === '/dashboard/ai-search'}
-                onClick={() => handleNavClick('/dashboard/ai-search', 'AI Search')}
+                onClick={() => handleNavClick('/dashboard/ai-search', 'RentmatchAI')}
                 isExpanded={isExpanded}
                 badge={
                   <span
@@ -292,26 +292,6 @@ export function DashboardSidebar({
                 active={isItemActive('/dashboard')}
                 onClick={() => handleNavClick('/dashboard', 'Dashboard')}
                 isExpanded={isExpanded}
-              />
-
-              {/* AI Search */}
-              <SidebarButton
-                icon={Sparkles}
-                label="AI Search"
-                active={pathname === '/dashboard/ai-search'}
-                onClick={() => handleNavClick('/dashboard/ai-search', 'AI Search')}
-                isExpanded={isExpanded}
-                badge={
-                  <span
-                    className={`text-[9px] font-bold tracking-wider uppercase px-1.5 py-0.5 rounded ${
-                      pathname === '/dashboard/ai-search'
-                        ? 'bg-zinc-800 text-zinc-200 dark:bg-zinc-200 dark:text-zinc-800'
-                        : 'bg-zinc-100 text-zinc-600 border border-zinc-200 dark:bg-zinc-800 dark:text-zinc-300 dark:border-zinc-700/60'
-                    }`}
-                  >
-                    AI
-                  </span>
-                }
               />
 
               {/* My Properties */}
