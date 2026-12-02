@@ -16,7 +16,7 @@ from sqlalchemy.pool import StaticPool
 
 from app.api.deps import get_current_user
 from app.core.database import get_db
-from app.db.models import Property, PropertyImage, UploadedImage, User
+from app.db.models import Property, PropertyImage, UploadedImage, User, UserRole
 from app.main import app
 
 
@@ -56,6 +56,14 @@ def _setup_sqlite_schema(conn) -> None:
             is_active BOOLEAN NOT NULL DEFAULT 1,
             created_at DATETIME NOT NULL,
             updated_at DATETIME NOT NULL
+        )
+    """))
+    conn.execute(text("""
+        CREATE TABLE user_roles (
+            user_id CHAR(36) NOT NULL,
+            role VARCHAR(20) NOT NULL,
+            created_at DATETIME NOT NULL,
+            PRIMARY KEY (user_id, role)
         )
     """))
     conn.execute(text("""
@@ -137,6 +145,8 @@ def image_env():
         is_active=True,
     )
     db.add(user)
+    db.commit()
+    db.add(UserRole(user_id=user.id, role="landlord"))
     db.commit()
 
     def override_get_db():
@@ -237,3 +247,38 @@ def test_upload_thumbnail_converts_compresses_webp_and_persists_with_property(im
     assert ext_res.status_code == 201, ext_res.text
     assert ext_res.json()["image_url"] == "https://imgur.com/a/onlyLink"
     assert ext_res.json()["external_image_url"] == "https://imgur.com/a/onlyLink"
+
+
+def test_tenant_cannot_create_listing(image_env):
+    client, db, _landlord = image_env
+    tenant = User(
+        id=uuid.uuid4(),
+        first_name="Tenant",
+        last_name="Tester",
+        email="tenant@rentmatch.ai",
+        password_hash="hashed",
+        is_active=True,
+    )
+    db.add(tenant)
+    db.flush()
+    db.add(UserRole(user_id=tenant.id, role="tenant"))
+    db.commit()
+    app.dependency_overrides[get_current_user] = lambda: tenant
+
+    response = client.post(
+        "/api/v1/properties/",
+        json={
+            "title": "Tenant listing attempt",
+            "description": "A valid property description for authorization testing.",
+            "property_type": "apartment",
+            "monthly_rent": 18500,
+            "bedrooms": 2,
+            "bathrooms": 1,
+            "city": "Gandhinagar",
+            "state": "Gujarat",
+        },
+    )
+
+    assert response.status_code == 403
+    assert response.json()["detail"] == "Only landlords can create property listings."
+    assert db.query(Property).count() == 0

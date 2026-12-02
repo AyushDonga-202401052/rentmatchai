@@ -16,6 +16,7 @@ from app.db.models import (
     SavedVisitQuestion,
     UploadedImage,
     User,
+    UserRole,
 )
 from app.schemas.property import (
     PropertyCreate,
@@ -467,7 +468,22 @@ def create_property(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
-    """Create a new property listing. Requires login."""
+    """Create a new property listing. Requires the landlord role."""
+    is_landlord = (
+        db.query(UserRole)
+        .filter(
+            UserRole.user_id == current_user.id,
+            UserRole.role == "landlord",
+        )
+        .first()
+        is not None
+    )
+    if not is_landlord:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Only landlords can create property listings.",
+        )
+
     data = property_in.model_dump()
     uploaded_image_id = data.pop("uploaded_image_id", None)
     image_url = data.pop("image_url", None)
