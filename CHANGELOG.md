@@ -5,6 +5,11 @@ All notable changes to RentMatch AI will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.8.4] - 2026-12-03
+
+### Fixed
+- Re-encoded `backend/requirements.txt` from malformed UTF-16LE (missing leading BOM with an embedded `0xff 0xfe` sequence before `alembic==1.20.1`) to clean UTF-8/ASCII LF text, resolving `UnicodeDecodeError` (`exited with status 2`) during `pip install -r requirements.txt`.
+
 ## [0.8.3] - 2026-12-03
 
 ### Changed
