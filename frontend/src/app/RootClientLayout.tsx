@@ -37,7 +37,7 @@ function FooterSlot() {
             <div className="space-y-3 max-w-md">
               <BrandLogo size="md" />
               <p className="text-xs text-zinc-500 dark:text-zinc-400 leading-relaxed">
-                RentMatch AI connects verified tenants directly with authentic property owners across Gandhinagar and Ahmedabad with zero brokerage fees.
+                RentMatch AI connects verified tenants directly with authentic property owners across India with zero brokerage fees.
               </p>
             </div>
 

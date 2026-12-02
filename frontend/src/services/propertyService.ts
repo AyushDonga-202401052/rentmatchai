@@ -126,11 +126,16 @@ function mapProperty(apiProperty: ApiProperty, user?: User | null): Property {
   };
 }
 
-function getLocationFields(location = ''): { city: string; locality: string | null } {
+function getLocationFields(location = ''): { locality: string | null; city: string; state: string } {
   const parts = location.split(',').map((part) => part.trim()).filter(Boolean);
-  if (parts.length === 0) return { city: 'Gandhinagar', locality: null };
-  if (parts.length === 1) return { city: 'Gandhinagar', locality: parts[0] };
-  return { city: parts[parts.length - 1], locality: parts.slice(0, -1).join(', ') };
+  if (parts.length === 0) return { locality: null, city: 'India', state: 'India' };
+  if (parts.length === 1) return { locality: null, city: parts[0], state: 'India' };
+  if (parts.length === 2) return { locality: parts[0], city: parts[1], state: 'India' };
+  return {
+    locality: parts.slice(0, -2).join(', '),
+    city: parts[parts.length - 2],
+    state: parts[parts.length - 1],
+  };
 }
 
 function mapPropertyInput(data: PropertyFormData, partial = false): Record<string, unknown> {
@@ -155,8 +160,8 @@ function mapPropertyInput(data: PropertyFormData, partial = false): Record<strin
   add('addressLine', 'address_line', data.addressLine?.trim() || null);
   add('location', 'city', location.city);
   add('location', 'locality', location.locality);
-  if (!partial) result.state = 'Gujarat';
-  else if (data.location !== undefined) result.state = 'Gujarat';
+  if (!partial) result.state = location.state;
+  else if (data.location !== undefined) result.state = location.state;
   add('availableFrom', 'available_from', availableDate);
   if (data.status !== undefined) {
     result.status = data.status === PROPERTY_STATUS.ACTIVE ? 'published' : 'archived';

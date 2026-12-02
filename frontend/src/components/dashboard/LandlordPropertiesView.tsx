@@ -117,7 +117,7 @@ export default function LandlordPropertiesView() {
               My Listed Properties
             </h1>
             <p className="text-xs sm:text-sm text-zinc-600 dark:text-zinc-400 leading-relaxed">
-              Manage your Gandhinagar rental inventory, update tenancy vacancy status, and edit listing details.
+              Manage your rental inventory across India, update tenancy vacancy status, and edit listing details.
             </p>
           </div>
 

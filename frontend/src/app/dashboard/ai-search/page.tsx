@@ -69,15 +69,15 @@ const WELCOME_MESSAGE: ChatMessage = {
   id: 'msg-welcome',
   role: 'assistant',
   content:
-    "Hello! I'm your RentMatch AI assistant. Describe your ideal home in Gandhinagar—such as preferred locality (Kudasan, Infocity, Raysan), monthly budget, bedrooms, or commute to DA-IICT/Infocity—and I'll surface verified direct listings with zero brokerage.",
+    "Hello! I'm your RentMatch AI assistant. Describe your ideal home anywhere in India—such as your preferred city or locality, monthly budget, bedrooms, or workplace commute—and I'll surface verified direct listings with zero brokerage.",
   timestamp: 'Now',
 };
 
 const SUGGESTIONS = [
-  '2 BHK furnished near Infocity under ₹22,000',
+  '2 BHK furnished in Bengaluru under ₹28,000',
   'What questions should I ask the landlord during my visit?',
-  'Family gated societies in Kudasan with security',
-  '3 BHK flats with EV charging and parking',
+  'Family gated apartments in Pune or Hyderabad with security',
+  '3 BHK flats in Mumbai or Delhi NCR with parking',
 ];
 
 function formatFilterChips(filters?: ParsedSearchFilters | null): string[] {
@@ -284,7 +284,7 @@ export default function AISearchPage() {
         ...WELCOME_MESSAGE,
         id: `new-${localMsgSeqRef.current}`,
         content:
-          "Ready for a new search! Tell me your target area in Gandhinagar, budget, preferred bedrooms, or specific requirements.",
+          "Ready for a new search! Tell me your target city or locality in India, budget, preferred bedrooms, or specific requirements.",
         timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
       },
     ]);
@@ -345,7 +345,7 @@ export default function AISearchPage() {
             </span>
             <span className="text-zinc-400 dark:text-zinc-500 hidden sm:inline">•</span>
             <span className="text-zinc-500 dark:text-zinc-400 hidden sm:inline text-[11px]">
-              Natural language rental search · Gandhinagar
+              Natural language rental search · Pan-India
             </span>
           </div>
 
@@ -760,7 +760,7 @@ export default function AISearchPage() {
             <InputGroup className="bg-white dark:bg-zinc-900/90 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-2 transition-all shadow-lg outline-none focus:outline-none focus:ring-0 focus-within:ring-0 focus-within:border-zinc-300 dark:focus-within:border-zinc-700 focus-visible:ring-0 focus-visible:outline-none has-[[data-slot=input-group-control]:focus-visible]:ring-0 has-[[data-slot=input-group-control]:focus-visible]:border-zinc-300 dark:has-[[data-slot=input-group-control]:focus-visible]:border-zinc-700">
               <InputGroupTextarea
                 ref={textareaRef}
-                placeholder="Ask RentMatch AI to find homes, compare areas, or get landlord visit questions for shortlisted properties..."
+                placeholder="Ask RentMatch AI to find homes across India, compare neighborhoods, or get landlord visit questions for shortlisted properties..."
                 value={inputValue}
                 onChange={(e) => setInputValue(e.target.value)}
                 onKeyDown={handleKeyDown}

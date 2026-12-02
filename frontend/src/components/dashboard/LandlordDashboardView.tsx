@@ -78,7 +78,7 @@ export default function LandlordDashboardView() {
               Welcome, {displayName}
             </h1>
             <p className="text-xs sm:text-sm text-zinc-600 dark:text-zinc-400 leading-relaxed text-pretty">
-              Manage your Gandhinagar rental inventory, track prospective tenant enquiries, and publish verified direct listings.
+              Manage your rental inventory across India, track prospective tenant enquiries, and publish verified direct listings.
             </p>
           </div>
         </div>
@@ -321,7 +321,7 @@ export default function LandlordDashboardView() {
               No properties listed yet
             </h3>
             <p className="text-xs text-zinc-500 dark:text-zinc-400 max-w-sm mx-auto mt-1 mb-4 leading-relaxed">
-              Publish your first Gandhinagar rental property to start receiving verified tenant enquiries.
+              Publish your first rental property anywhere in India to start receiving verified tenant enquiries.
             </p>
           </div>
         )}

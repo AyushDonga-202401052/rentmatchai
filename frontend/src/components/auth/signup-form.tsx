@@ -183,7 +183,7 @@ export function SignupForm({
               Create Account
             </h1>
             <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-1">
-              Zero brokerage rental platform for Gandhinagar &amp; Ahmedabad
+              Zero brokerage rental platform across India
             </p>
           </div>
 

@@ -244,7 +244,7 @@ export default function PropertyFormModal({
       setPropertyType('Apartment');
       setRent('');
       setDeposit('');
-      setLocation('Kudasan, Gandhinagar');
+      setLocation('');
       setAddressLine('');
       setBedrooms('2');
       setBathrooms('2');
@@ -499,15 +499,15 @@ export default function PropertyFormModal({
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="space-y-1.5">
-                  <label htmlFor="prop-location" className="text-xs font-semibold text-zinc-800 dark:text-zinc-200">
-                    Locality / Area <span className="text-red-500">*</span>
+                    <label htmlFor="prop-location" className="text-xs font-semibold text-zinc-800 dark:text-zinc-200">
+                    Locality &amp; City <span className="text-red-500">*</span>
                   </label>
                   <div className="relative flex items-center">
                     <MapPin size={15} className="absolute left-3.5 text-zinc-400 pointer-events-none" />
                     <input
                       id="prop-location"
                       type="text"
-                      placeholder="e.g. Kudasan, Gandhinagar"
+                      placeholder="e.g. Koramangala, Bengaluru or Bandra, Mumbai"
                       value={location}
                       onChange={(e) => setLocation(e.target.value)}
                       className={`w-full pl-10 pr-4 py-2.5 rounded-xl border bg-zinc-50 dark:bg-zinc-900 text-xs sm:text-sm text-zinc-950 dark:text-white placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-zinc-950 dark:focus:ring-white transition-all ${

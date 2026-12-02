@@ -21,7 +21,7 @@ const fontNunito = Nunito({
 
 export const metadata: Metadata = {
   title: "RentMatchAI",
-  description: "Find verified apartments, flats, and student rentals directly from trusted landlords in Gandhinagar & Ahmedabad with zero brokerage.",
+  description: "Find verified apartments, flats, and rentals directly from trusted landlords across India with zero brokerage.",
   icons: {
     icon: [
       { url: "/favicon.ico" },

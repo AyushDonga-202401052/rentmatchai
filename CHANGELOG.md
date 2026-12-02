@@ -5,6 +5,16 @@ All notable changes to RentMatch AI will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.8.1] - 2026-12-03
+
+### Changed
+- Updated all frontend copy, metadata, search suggestions, empty states, dashboard headlines, signup text, and privacy descriptions across `frontend/src/` from Gandhinagar/Ahmedabad-only framing to Pan-India coverage.
+- Updated `getLocationFields` in `frontend/src/services/propertyService.ts` and `PropertyFormModal` defaults to accept any city/locality/state across India rather than defaulting to `Gandhinagar` / `Gujarat`.
+- Updated `Explore` (`/dashboard/explore`) city filter chips to compute dynamically from active listings with Pan-India fallback cities.
+
+### Removed
+- Removed the **Explore Homes** navigation button from `Navbar.tsx` (desktop header and mobile menu).
+
 ## [0.8.0] - 2026-12-03
 
 ### Added

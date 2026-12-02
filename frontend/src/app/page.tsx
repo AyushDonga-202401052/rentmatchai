@@ -34,13 +34,13 @@ import { BorderBeam } from '../components/ui/border-beam';
 import { BlurFade } from '../components/ui/blur-fade';
 
 const CORRIDOR_BADGES = [
-  { label: 'Gandhinagar Direct Rentals', icon: Building2 },
+  { label: 'Pan-India Direct Rentals', icon: Building2 },
   { label: 'Zero Brokerage Protocol', icon: Coins },
-  { label: 'Infocity IT Park Corridor', icon: MapPin },
+  { label: 'Metro & IT Tech Hubs', icon: MapPin },
   { label: '100% Deed-Verified Landlords', icon: ShieldCheck },
-  { label: 'PDEU / Raysan Student Hub', icon: Compass },
+  { label: 'University & Student Hubs', icon: Compass },
   { label: 'Instant WhatsApp Dialogue', icon: MessageCircle },
-  { label: 'Sargasan SG Highway', icon: MapPin },
+  { label: 'Connected Residential Neighborhoods', icon: MapPin },
   { label: '24-Hour Digital Agreements', icon: FileCheck2 },
 ];
 
@@ -75,7 +75,7 @@ export default function HomePage() {
     },
     {
       q: 'How does the AI Precision Matching work?',
-      a: 'Our matching model calculates compatibility based on your commute distance to PDEU, Infocity, or SG Highway, furnishing quality, ambient noise profile, and budget elasticity. This helps renters find the exact right home without endless searching.',
+      a: 'Our matching model calculates compatibility based on your commute distance to offices, campuses, or transit hubs across India, furnishing quality, ambient noise profile, and budget elasticity. This helps renters find the exact right home without endless searching.',
     },
     {
       q: 'Can I schedule physical site visits and chat over WhatsApp?',
@@ -128,7 +128,7 @@ export default function HomePage() {
           {/* Editorial Lead Paragraph */}
           <BlurFade delay={0.3} inView>
             <p className="text-sm sm:text-base md:text-lg text-zinc-600 dark:text-zinc-400 max-w-2xl mx-auto leading-relaxed mb-10 text-pretty">
-              RentMatch AI connects verified tenants directly with authentic property owners across PDEU, Infocity, Kudasan, and SG Highway. No mediator calls, no 1-month broker commissions, and 100% direct WhatsApp communication.
+              RentMatch AI connects verified tenants directly with authentic property owners across major cities and neighborhoods in India. No mediator calls, no 1-month broker commissions, and 100% direct WhatsApp communication.
             </p>
           </BlurFade>
 
@@ -181,7 +181,7 @@ export default function HomePage() {
                 Why We Built RentMatch AI
               </h2>
               <p className="text-xs sm:text-sm text-zinc-600 dark:text-zinc-400 mt-2 leading-relaxed">
-                Renting a home in Gandhinagar and Ahmedabad has been dominated by opaque middlemen, inflated commission fees, and bait-and-switch listings. We redesigned the process from first principles.
+                Renting a home across India has been dominated by opaque middlemen, inflated commission fees, and bait-and-switch listings. We redesigned the process from first principles.
               </p>
             </div>
           </BlurFade>
@@ -329,7 +329,7 @@ export default function HomePage() {
                     AI Precision Matching
                   </h3>
                   <p className="text-xs text-zinc-600 dark:text-zinc-400 leading-relaxed">
-                    Tenants specify transit hubs (PDEU, Infocity, SG Highway), preferred floor height, furnishing quality, and budget. Our model ranks ideal matches.
+                    Tenants specify preferred cities, workplaces or campuses across India, floor height, furnishing quality, and budget. Our model ranks ideal matches.
                   </p>
                 </div>
                 <div className="mt-8 pt-4 border-t border-zinc-200/60 dark:border-zinc-800/60 flex items-center gap-2 text-[11px] font-bold text-zinc-900 dark:text-white">
@@ -443,10 +443,10 @@ export default function HomePage() {
                   <Compass size={20} />
                 </div>
                 <h3 className="text-base font-bold text-zinc-950 dark:text-white mb-1.5">
-                  Gandhinagar Prime Corridors
+                  Pan-India City Coverage
                 </h3>
                 <p className="text-xs text-zinc-600 dark:text-zinc-400 leading-relaxed">
-                  Focused micro-market coverage across Raysan (PDEU), Infocity (TCS Park), Kudasan, and SG Highway.
+                  Direct-owner listings across Indian metro cities, tech corridors, university towns, and growing residential neighborhoods.
                 </p>
               </div>
             </BlurFade>
@@ -483,7 +483,7 @@ export default function HomePage() {
                     Find Your Home Without Broker Fees
                   </h3>
                   <p className="text-xs sm:text-sm text-zinc-600 dark:text-zinc-400 leading-relaxed mb-6">
-                    Whether you are studying at PDEU or working in Infocity, avoid losing thousands to mediators. Browse verified apartments, compare commute routes, and deal directly with genuine landlords.
+                    Whether you are relocating for work or studying anywhere in India, avoid losing thousands to mediators. Browse verified apartments, compare commute routes, and deal directly with genuine landlords.
                   </p>
                   <ul className="space-y-2.5 text-xs text-zinc-700 dark:text-zinc-300 mb-8">
                     <li className="flex items-center gap-2">
@@ -521,7 +521,7 @@ export default function HomePage() {
                     List Your Property in 2 Minutes
                   </h3>
                   <p className="text-xs sm:text-sm text-zinc-600 dark:text-zinc-400 leading-relaxed mb-6">
-                    Own an apartment or flat in Gandhinagar? Connect directly with verified corporate professionals and university students. Zero listing charges, zero commissions, and complete control over inquiries.
+                    Own an apartment or house anywhere in India? Connect directly with verified corporate professionals and university students. Zero listing charges, zero commissions, and complete control over inquiries.
                   </p>
                   <ul className="space-y-2.5 text-xs text-zinc-700 dark:text-zinc-300 mb-8">
                     <li className="flex items-center gap-2">
@@ -611,7 +611,7 @@ export default function HomePage() {
       {/* Platform Legal & Info Footer */}
       <footer className="border-t border-zinc-200/80 dark:border-zinc-800/80 py-8 px-4 sm:px-6">
         <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-zinc-500">
-          <p>© 2026 RentMatchAI. Direct &amp; Zero-Brokerage Rentals in Gandhinagar.</p>
+          <p>© 2026 RentMatchAI. Direct &amp; Zero-Brokerage Rentals Across India.</p>
           <div className="flex items-center gap-4">
             <Link href="/terms" className="hover:text-zinc-950 dark:hover:text-white underline">
               Terms of Service

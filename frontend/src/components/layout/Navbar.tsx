@@ -15,7 +15,6 @@ import {
   ShieldCheck,
   Menu,
   X,
-  Compass,
 } from 'lucide-react';
 import { useAuth } from '@/src/context/AuthContext';
 import { useProperty } from '@/src/context/PropertyContext';
@@ -152,13 +151,6 @@ export default function Navbar({
 
         {/* Desktop Middle Navigation Links (Apple-style minimalism) */}
         <nav className="hidden md:flex items-center gap-1.5 text-xs font-medium text-zinc-600 dark:text-zinc-400">
-          <button
-            type="button"
-            onClick={() => handleNav('results')}
-            className="px-3.5 py-1.5 rounded-full hover:text-zinc-950 dark:hover:text-white hover:bg-zinc-100/80 dark:hover:bg-zinc-800/80 transition-all active:scale-95 cursor-pointer"
-          >
-            Explore Homes
-          </button>
           <button
             type="button"
             onClick={() => scrollToSection('how-it-works')}
@@ -318,14 +310,6 @@ export default function Navbar({
             className="md:hidden overflow-hidden border-t border-border bg-card/95 backdrop-blur-2xl px-6 py-5 space-y-3"
           >
             <div className="flex flex-col space-y-2">
-              <button
-                type="button"
-                onClick={() => handleNav('results')}
-                className="flex items-center justify-between w-full py-2.5 px-3 text-sm font-semibold text-zinc-900 dark:text-zinc-100 hover:bg-zinc-100 dark:hover:bg-zinc-900 rounded-xl text-left cursor-pointer active:scale-[0.98]"
-              >
-                <span>Explore Homes</span>
-                <Compass size={16} className="text-zinc-400" />
-              </button>
               <button
                 type="button"
                 onClick={() => scrollToSection('how-it-works')}

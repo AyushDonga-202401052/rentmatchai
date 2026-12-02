@@ -21,15 +21,16 @@ import { Button } from '@/src/components/ui/button';
 
 const money = (n: number | string) => '₹' + Number(n).toLocaleString('en-IN');
 
-const POPULAR_AREAS = [
-  'All Areas',
-  'Kudasan',
-  'Infocity',
-  'Sargasan',
-  'Raysan',
-  'Vavol',
-  'Randesan',
-  'Bhaijipura',
+const DEFAULT_CITIES = [
+  'All Cities',
+  'Bengaluru',
+  'Mumbai',
+  'Delhi NCR',
+  'Hyderabad',
+  'Pune',
+  'Chennai',
+  'Ahmedabad',
+  'Jaipur',
 ];
 
 const BHK_OPTIONS = ['Any', '1', '2', '3+'];
@@ -59,13 +60,25 @@ function DashboardExploreContent() {
   const initialBudget = searchParams.get('budget') || '50000';
 
   const [query, setQuery] = useState(initialQuery);
-  const [selectedArea, setSelectedArea] = useState(initialLocation ? initialLocation : 'All Areas');
+  const [selectedArea, setSelectedArea] = useState(initialLocation ? initialLocation : 'All Cities');
   const [budget, setBudget] = useState(initialBudget);
   const [bedrooms, setBedrooms] = useState('Any');
   const [furnishing, setFurnishing] = useState('Any');
   const [verifiedOnly, setVerifiedOnly] = useState(false);
   const [sort, setSort] = useState('Best match');
   const [showFilters, setShowFilters] = useState(true);
+
+  const areaChips = useMemo(() => {
+    const cities = new Set<string>();
+    for (const p of activeProperties) {
+      const parts = (p.location || '').split(',').map((s) => s.trim()).filter(Boolean);
+      const city = parts[parts.length - 1];
+      if (city) cities.add(city);
+    }
+    if (cities.size === 0) return DEFAULT_CITIES;
+    if (selectedArea !== 'All Cities') cities.add(selectedArea);
+    return ['All Cities', ...Array.from(cities)];
+  }, [activeProperties, selectedArea]);
 
   useEffect(() => {
     setMounted(true);
@@ -76,7 +89,7 @@ function DashboardExploreContent() {
     const list = activeProperties.filter((p) => {
       // 1. Location match
       const locMatch =
-        selectedArea === 'All Areas' ||
+        selectedArea === 'All Cities' ||
         p.location.toLowerCase().includes(selectedArea.toLowerCase());
 
       // 2. Budget match
@@ -119,7 +132,7 @@ function DashboardExploreContent() {
 
   const activeFilterCount = useMemo(() => {
     let count = 0;
-    if (selectedArea !== 'All Areas') count++;
+    if (selectedArea !== 'All Cities') count++;
     if (Number(budget) < 50000) count++;
     if (bedrooms !== 'Any') count++;
     if (furnishing !== 'Any') count++;
@@ -130,7 +143,7 @@ function DashboardExploreContent() {
 
   const resetFilters = () => {
     setQuery('');
-    setSelectedArea('All Areas');
+    setSelectedArea('All Cities');
     setBudget('50000');
     setBedrooms('Any');
     setFurnishing('Any');
@@ -156,7 +169,7 @@ function DashboardExploreContent() {
               Find Properties
             </h2>
             <p className="text-xs sm:text-sm text-zinc-500 dark:text-zinc-400 mt-0.5">
-              Explore verified direct-owner listings across Gandhinagar with zero brokerage.
+              Explore verified direct-owner listings across India with zero brokerage.
             </p>
           </div>
 
@@ -195,7 +208,7 @@ function DashboardExploreContent() {
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search by area, landmark, or amenities (e.g. Balcony, Infocity, Furnished)..."
+              placeholder="Search by city, locality, landmark, or amenities (e.g. Bengaluru, Balcony, Furnished)..."
               className="w-full h-10 pl-9 pr-9 bg-white dark:bg-zinc-900 border border-zinc-200/90 dark:border-zinc-800 rounded-xl text-base sm:text-sm text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 dark:placeholder-zinc-500 focus:outline-hidden focus:border-zinc-400 dark:focus:border-zinc-600 shadow-2xs transition-colors"
             />
             {query && (
@@ -241,20 +254,20 @@ function DashboardExploreContent() {
             <div className="flex items-center justify-between mb-2">
               <label className="text-[11px] font-bold uppercase tracking-wider text-zinc-500 dark:text-zinc-400 flex items-center gap-1.5">
                 <MapPin size={13} />
-                <span>Locality / Sector</span>
+                <span>City / Area</span>
               </label>
-              {selectedArea !== 'All Areas' && (
+              {selectedArea !== 'All Cities' && (
                 <button
                   type="button"
-                  onClick={() => setSelectedArea('All Areas')}
+                  onClick={() => setSelectedArea('All Cities')}
                   className="text-[11px] text-zinc-600 dark:text-zinc-400 hover:underline cursor-pointer font-medium"
                 >
-                  Clear Area
+                  Clear City
                 </button>
               )}
             </div>
             <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
-              {POPULAR_AREAS.map((area) => (
+              {areaChips.map((area) => (
                 <button
                   key={area}
                   type="button"

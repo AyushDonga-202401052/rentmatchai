@@ -41,7 +41,7 @@ export default function TenantDashboardView() {
   }, [activeProperties]);
 
   const displayName = user?.firstName || 'Renter';
-  const targetLocation = user?.preferences?.targetLocation || 'Gandhinagar';
+  const targetLocation = user?.preferences?.targetLocation || 'India';
   const preferredBhk = user?.preferences?.preferredBhk || '2 BHK';
   const budgetMax = user?.preferences?.budgetMax ? money(user.preferences.budgetMax) : '₹25,000';
 
@@ -63,7 +63,7 @@ export default function TenantDashboardView() {
               Welcome back, {displayName}
             </h1>
             <p className="text-xs sm:text-sm text-zinc-600 dark:text-zinc-400 leading-relaxed text-pretty">
-              Track your saved Gandhinagar properties, chat directly with verified homeowners, and discover new verified rental matches.
+              Track your saved properties across India, chat directly with verified homeowners, and discover new verified rental matches.
             </p>
           </div>
 
@@ -154,7 +154,7 @@ export default function TenantDashboardView() {
             <span className="text-xs text-emerald-600 dark:text-emerald-400 font-bold">Verified direct</span>
           </div>
           <p className="mt-1 text-[11px] text-zinc-500 dark:text-zinc-400 truncate">
-            Browse Gandhinagar listings
+            Browse listings across India
           </p>
         </div>
 
@@ -247,7 +247,7 @@ export default function TenantDashboardView() {
               No saved homes yet
             </h3>
             <p className="text-xs text-zinc-500 dark:text-zinc-400 max-w-sm mx-auto mt-1 mb-4 leading-relaxed">
-              Explore verified Gandhinagar listings and tap the heart icon to shortlist homes you love.
+              Explore verified listings across India and tap the heart icon to shortlist homes you love.
             </p>
             <Button
               size="sm"
@@ -268,7 +268,7 @@ export default function TenantDashboardView() {
               Top Matches for Your Profile
             </h2>
             <p className="text-xs text-zinc-500 dark:text-zinc-400">
-              Ranked by commute time, budget compatibility, and amenity matches in Gandhinagar
+              Ranked by commute time, budget compatibility, and amenity matches
             </p>
           </div>
 

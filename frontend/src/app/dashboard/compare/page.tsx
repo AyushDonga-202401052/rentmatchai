@@ -54,7 +54,7 @@ export default function ComparePropertiesPage() {
           Compare Verified Homes
         </h2>
         <p className="text-xs sm:text-sm text-zinc-500 dark:text-zinc-400 max-w-md mx-auto mt-1 mb-6 leading-relaxed">
-          Shortlist at least 2 rental properties in Gandhinagar to compare pricing, deposits, commute times, and amenities side-by-side.
+          Shortlist at least 2 rental properties to compare pricing, deposits, commute times, and amenities side-by-side.
         </p>
         <Button
           onClick={() => navigateWithCurtains('/dashboard/explore', 'Find Properties')}
@@ -80,7 +80,7 @@ export default function ComparePropertiesPage() {
             Compare Properties
           </h1>
           <p className="text-xs sm:text-sm text-zinc-500 dark:text-zinc-400">
-            Side-by-side breakdown of your shortlisted homes in Gandhinagar
+            Side-by-side breakdown of your shortlisted homes
           </p>
         </div>
 
@@ -197,7 +197,7 @@ export default function ComparePropertiesPage() {
               <td className="py-3.5 px-6 font-medium text-zinc-500 dark:text-zinc-400">Transit & Commute</td>
               {comparedProperties.map((p) => (
                 <td key={p.id} className="py-3.5 px-6 text-zinc-700 dark:text-zinc-300">
-                  {p.commute || '15 min to Infocity'}
+                  {p.commute || 'Convenient commute'}
                 </td>
               ))}
             </tr>

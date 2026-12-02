@@ -473,7 +473,7 @@ function PropertyDetailsContent() {
                   Why this home could fit
                 </h2>
                 <p className="text-xs sm:text-sm text-zinc-600 dark:text-zinc-400 leading-relaxed mb-4">
-                  Calculated weighted fit based on rent within budget, location in Gandhinagar, and specified amenities.
+                  Calculated weighted fit based on rent within budget, preferred location, and specified amenities.
                 </p>
                 <div className="flex flex-wrap gap-2">
                   <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-white dark:bg-zinc-900 border border-zinc-200/80 dark:border-zinc-800 text-zinc-800 dark:text-zinc-200">
@@ -486,7 +486,7 @@ function PropertyDetailsContent() {
                   </span>
                   <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-white dark:bg-zinc-900 border border-zinc-200/80 dark:border-zinc-800 text-zinc-800 dark:text-zinc-200">
                     <Check size={12} className="text-zinc-950 dark:text-white" />
-                    <span>{property.commute || '15 min to campus'}</span>
+                    <span>{property.commute || 'Convenient transit access'}</span>
                   </span>
                 </div>
               </div>

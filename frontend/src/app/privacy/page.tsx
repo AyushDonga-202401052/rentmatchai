@@ -82,7 +82,7 @@ export default function PrivacyPolicyPage() {
               <h3 className="font-semibold text-zinc-900 dark:text-zinc-100">A. Information Provided by Users</h3>
               <ul className="list-disc pl-5 space-y-1.5 marker:text-zinc-400">
                 <li><strong>Account Credentials:</strong> Name, email address, phone number, and password created during registration as a Tenant or Property Lister.</li>
-                <li><strong>Tenant Search Preferences:</strong> Budget constraints (maximum/minimum rent), preferred localities (e.g., Kudasan, Infocity, Sargasan, Raysan, Vavol), desired BHK type, furnishing preference, and commute parameters.</li>
+                <li><strong>Tenant Search Preferences:</strong> Budget constraints (maximum/minimum rent), preferred cities and localities across India, desired BHK type, furnishing preference, and commute parameters.</li>
                 <li><strong>Landlord &amp; Property Data:</strong> Property address, monthly rent, security deposit terms, room specifications, carpet area, photographs, and ownership verification documents (e.g., electricity bills, tax receipts, or property deed proofs).</li>
                 <li><strong>Direct Inquiries:</strong> Contact information shared when scheduling property visits or initiating conversations with landlords via WhatsApp.</li>
               </ul>

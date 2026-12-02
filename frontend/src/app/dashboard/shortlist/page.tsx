@@ -228,7 +228,7 @@ function DashboardShortlistContent() {
             Your shortlist is empty
           </h3>
           <p className="text-xs sm:text-sm text-zinc-500 dark:text-zinc-400 max-w-md mx-auto mt-1 mb-6 leading-relaxed">
-            Explore verified direct rental listings across Gandhinagar and tap the heart icon on any home to save it for easy comparison and direct inquiries.
+            Explore verified direct rental listings across India and tap the heart icon on any home to save it for easy comparison and direct inquiries.
           </p>
           <Button
             onClick={() => navigateWithCurtains('/dashboard/explore', 'Find Properties')}
