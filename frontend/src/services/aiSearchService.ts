@@ -1,7 +1,7 @@
 import { apiRequest, jsonBody } from './apiClient';
 
 export interface ParsedSearchFilters {
-  intent: 'search' | 'compare' | 'rent_trends';
+  intent: 'search' | 'compare' | 'rent_trends' | 'visit_questions';
   localities: string[];
   city?: string | null;
   bedrooms?: number | null;
@@ -10,7 +10,23 @@ export interface ParsedSearchFilters {
   furnishing_status?: 'furnished' | 'semi-furnished' | 'unfurnished' | null;
   property_type?: 'apartment' | 'house' | 'studio' | 'pg' | 'room' | 'other' | null;
   landmark?: string | null;
+  property_name?: string | null;
   keywords: string[];
+}
+
+export interface VisitQuestionCandidate {
+  id: string;
+  title: string;
+  location: string;
+  price: string;
+}
+
+export interface VisitQuestionsBlock {
+  property_id?: string | null;
+  property_title?: string | null;
+  shortlisted: boolean;
+  questions: string[];
+  candidates?: VisitQuestionCandidate[];
 }
 
 export interface PropertyMatchCard {
@@ -38,6 +54,7 @@ export interface ChatMessage {
   created_at?: string;
   parsed_filters?: ParsedSearchFilters | null;
   properties?: PropertyMatchCard[];
+  visit_questions?: VisitQuestionsBlock | null;
 }
 
 export type HistoryCategory = 'Today' | 'Yesterday' | 'Previous 7 Days' | 'Older';
@@ -67,6 +84,7 @@ export const AISearchService = {
     token: string,
     query: string,
     sessionId?: string | null,
+    propertyId?: string | null,
   ): Promise<AISearchQueryResponse> {
     return apiRequest<AISearchQueryResponse>('/ai-search/query', {
       method: 'POST',
@@ -74,6 +92,7 @@ export const AISearchService = {
       ...jsonBody({
         query,
         session_id: sessionId || null,
+        property_id: propertyId || null,
       }),
     });
   },

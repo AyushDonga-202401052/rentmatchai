@@ -7,8 +7,8 @@ from decimal import Decimal
 
 from app.core.database import get_db
 from app.api.deps import get_current_user
-from app.db.models import Amenity, Property, PropertyAmenity, SavedVisitQuestion, User
-from app.schemas.property import PropertyCreate, PropertyUpdate, PropertyResponse
+from app.db.models import Amenity, Property, PropertyAmenity, SavedProperty, SavedVisitQuestion, User
+from app.schemas.property import PropertyCreate, PropertyUpdate, PropertyResponse, ShortlistSyncRequest
 from app.schemas.visit_questions import (
     SaveVisitQuestionsRequest,
     SavedVisitQuestionResponse,
@@ -25,13 +25,129 @@ def _get_property_or_404(property_id: UUID, db: Session) -> Property:
     return prop
 
 
+def _is_property_shortlisted(db: Session, user_id: UUID, property_id: UUID) -> bool:
+    return (
+        db.query(SavedProperty)
+        .filter(
+            SavedProperty.user_id == user_id,
+            SavedProperty.property_id == property_id,
+        )
+        .first()
+        is not None
+    )
+
+
+def _get_shortlist_ids(db: Session, user_id: UUID) -> List[UUID]:
+    rows = (
+        db.query(SavedProperty.property_id)
+        .filter(SavedProperty.user_id == user_id)
+        .order_by(SavedProperty.created_at.desc())
+        .all()
+    )
+    return [row[0] for row in rows]
+
+
+def _require_shortlisted_property(db: Session, user_id: UUID, property_id: UUID) -> Property:
+    prop = _get_property_or_404(property_id, db)
+    if not _is_property_shortlisted(db, user_id, property_id):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="You can only generate and save visit questions for properties you have shortlisted.",
+        )
+    return prop
+
+
+def _insert_ignore_shortlist(db: Session, user_id: UUID, property_ids: List[UUID]) -> None:
+    unique_ids = list(dict.fromkeys(property_ids))
+    if not unique_ids:
+        return
+    valid_ids = [
+        row[0]
+        for row in db.query(Property.id).filter(Property.id.in_(unique_ids)).all()
+    ]
+    if not valid_ids:
+        return
+    if db.bind and db.bind.dialect.name == "postgresql":
+        db.execute(
+            insert(SavedProperty)
+            .values([{"user_id": user_id, "property_id": pid} for pid in valid_ids])
+            .on_conflict_do_nothing(index_elements=["user_id", "property_id"])
+        )
+    else:
+        existing = {
+            row[0]
+            for row in db.query(SavedProperty.property_id)
+            .filter(
+                SavedProperty.user_id == user_id,
+                SavedProperty.property_id.in_(valid_ids),
+            )
+            .all()
+        }
+        for pid in valid_ids:
+            if pid not in existing:
+                db.add(SavedProperty(user_id=user_id, property_id=pid))
+
+
+@router.get("/shortlist", response_model=List[UUID])
+def list_shortlisted_properties(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Return property IDs shortlisted by the authenticated user."""
+    return _get_shortlist_ids(db, current_user.id)
+
+
+@router.post("/shortlist/sync", response_model=List[UUID])
+def sync_shortlisted_properties(
+    payload: ShortlistSyncRequest,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Merge locally shortlisted property IDs into the user's persisted shortlist."""
+    _insert_ignore_shortlist(db, current_user.id, payload.property_ids)
+    db.commit()
+    return _get_shortlist_ids(db, current_user.id)
+
+
+@router.post("/{property_id}/shortlist", response_model=List[UUID])
+def add_to_shortlist(
+    property_id: UUID,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Save a property to the authenticated user's shortlist."""
+    _get_property_or_404(property_id, db)
+    _insert_ignore_shortlist(db, current_user.id, [property_id])
+    db.commit()
+    return _get_shortlist_ids(db, current_user.id)
+
+
+@router.delete("/{property_id}/shortlist", response_model=List[UUID])
+def remove_from_shortlist(
+    property_id: UUID,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Remove a property from the authenticated user's shortlist."""
+    db.query(SavedProperty).filter(
+        SavedProperty.user_id == current_user.id,
+        SavedProperty.property_id == property_id,
+    ).delete(synchronize_session=False)
+    db.commit()
+    return _get_shortlist_ids(db, current_user.id)
+
+
 @router.post(
     "/{property_id}/visit-questions/generate",
     response_model=VisitQuestionGenerationResponse,
 )
-def generate_property_visit_questions(property_id: UUID, db: Session = Depends(get_db)):
-    """Generate questions from a public listing without saving them."""
-    prop = _get_property_or_404(property_id, db)
+def generate_property_visit_questions(
+    property_id: UUID,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Generate landlord visit questions for a property shortlisted by the authenticated user."""
+    prop = _require_shortlisted_property(db, current_user.id, property_id)
     amenities = [
         row[0]
         for row in db.query(Amenity.name)
@@ -73,24 +189,44 @@ def save_visit_questions(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    _get_property_or_404(property_id, db)
+    _require_shortlisted_property(db, current_user.id, property_id)
     unique_questions = list(dict.fromkeys(question.strip() for question in request.questions))
-    db.execute(
-        insert(SavedVisitQuestion)
-        .values(
-            [
-                {
-                    "user_id": current_user.id,
-                    "property_id": property_id,
-                    "question_text": question,
-                }
-                for question in unique_questions
-            ]
+    if db.bind and db.bind.dialect.name == "postgresql":
+        db.execute(
+            insert(SavedVisitQuestion)
+            .values(
+                [
+                    {
+                        "user_id": current_user.id,
+                        "property_id": property_id,
+                        "question_text": question,
+                    }
+                    for question in unique_questions
+                ]
+            )
+            .on_conflict_do_nothing(
+                constraint="uq_saved_visit_questions_user_property_text",
+            )
         )
-        .on_conflict_do_nothing(
-            constraint="uq_saved_visit_questions_user_property_text",
-        )
-    )
+    else:
+        existing = {
+            row[0]
+            for row in db.query(SavedVisitQuestion.question_text)
+            .filter(
+                SavedVisitQuestion.user_id == current_user.id,
+                SavedVisitQuestion.property_id == property_id,
+            )
+            .all()
+        }
+        for question in unique_questions:
+            if question not in existing:
+                db.add(
+                    SavedVisitQuestion(
+                        user_id=current_user.id,
+                        property_id=property_id,
+                        question_text=question,
+                    )
+                )
     db.commit()
     return (
         db.query(SavedVisitQuestion)

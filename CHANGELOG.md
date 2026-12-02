@@ -5,6 +5,18 @@ All notable changes to RentMatch AI will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.7.0] - 2026-12-03
+
+### Added
+- Prompt-driven Landlord Visit Questions in the AI Search tab (`/dashboard/ai-search`):
+  - Extended AI Search intent parsing (`visit_questions`) and `POST /api/v1/ai-search/query` to distinguish property search queries from requests asking for landlord visit questions for a specific property, while keeping property search listings working normally.
+  - Added Alembic migration `0007_search_visit_questions` (`visit_questions` JSONB column on `search_messages`) so AI-generated visit questions persist across search history reloads.
+  - Enforced shortlist-only generation and saving across both AI Search and `POST /api/v1/properties/{property_id}/visit-questions/generate|saved` using PostgreSQL-backed shortlist endpoints (`GET /properties/shortlist`, `POST /properties/shortlist/sync`, `POST/DELETE /properties/{property_id}/shortlist`).
+  - Added individual **Save** buttons next to each generated visit question in AI Search plus shortlist toggles on AI Search property cards, persisting `PropertyContext` shortlist state to the backend.
+
+### Changed
+- Updated Property Info page (`/properties/[id]`) Landlord Visit Questions card with shadcn/ui components so un-shortlisted listings show **"Save the property to generate the questions"** by default and shortlisted listings display the user's saved visit questions.
+
 ## [0.6.1] - 2026-12-02
 
 ### Changed

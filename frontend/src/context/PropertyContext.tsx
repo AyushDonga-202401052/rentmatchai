@@ -52,12 +52,21 @@ interface PropertyContextValue {
 
 const PropertyContext = createContext<PropertyContextValue | null>(null);
 
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 const getInitialSaved = (): string[] => {
   if (typeof window === 'undefined') return [];
   try {
-    return JSON.parse(localStorage.getItem('rentmatch-saved') || '[]');
+    const parsed = JSON.parse(localStorage.getItem('rentmatch-saved') || '[]');
+    return Array.isArray(parsed) ? parsed.map(String) : [];
   } catch {
     return [];
+  }
+};
+
+const writeSavedLocal = (ids: string[]) => {
+  if (typeof window !== 'undefined') {
+    localStorage.setItem('rentmatch-saved', JSON.stringify(ids));
   }
 };
 
@@ -124,24 +133,76 @@ export function PropertyProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     void refreshProperties();
-    setSaved(getInitialSaved());
   }, [refreshProperties]);
 
-  // Sync shortlist with localStorage
-  const toggleSave = useCallback((propertyId: string) => {
-    setSaved((prev) => {
-      const exists = prev.includes(propertyId);
-      const next = exists ? prev.filter((id) => id !== propertyId) : [...prev, propertyId];
-      if (typeof window !== 'undefined') {
-        localStorage.setItem('rentmatch-saved', JSON.stringify(next));
+  useEffect(() => {
+    if (authLoading) return;
+    if (!token || !user) {
+      setSaved(getInitialSaved());
+      return;
+    }
+
+    let active = true;
+    const syncKey = `rentmatch-shortlist-synced-${user.id}`;
+    const localIds = getInitialSaved().filter((pid) => UUID_REGEX.test(pid));
+    const alreadySynced = typeof window !== 'undefined' && localStorage.getItem(syncKey) === '1';
+
+    const loadShortlist = async () => {
+      try {
+        const remoteIds = !alreadySynced && localIds.length > 0
+          ? await PropertyService.syncShortlist(token, localIds)
+          : await PropertyService.getShortlist(token);
+        if (!active) return;
+        if (typeof window !== 'undefined') {
+          localStorage.setItem(syncKey, '1');
+        }
+        setSaved(remoteIds);
+        writeSavedLocal(remoteIds);
+      } catch {
+        if (active) setSaved(getInitialSaved());
       }
-      showToast(
-        exists ? 'Property removed from your shortlist' : 'Property saved to your shortlist!',
-        exists ? 'info' : 'success'
-      );
-      return next;
-    });
-  }, [showToast]);
+    };
+
+    void loadShortlist();
+    return () => {
+      active = false;
+    };
+  }, [authLoading, token, user]);
+
+  // Sync shortlist with backend DB when logged in (and localStorage cache)
+  const toggleSave = useCallback((propertyId: string) => {
+    const exists = saved.includes(propertyId);
+    const optimistic = exists ? saved.filter((id) => id !== propertyId) : [...saved, propertyId];
+    setSaved(optimistic);
+    writeSavedLocal(optimistic);
+
+    if (token && user && UUID_REGEX.test(propertyId)) {
+      const request = exists
+        ? PropertyService.removeFromShortlist(token, propertyId)
+        : PropertyService.addToShortlist(token, propertyId);
+      void request
+        .then((remoteIds) => {
+          setSaved(remoteIds);
+          writeSavedLocal(remoteIds);
+          showToast(
+            exists ? 'Property removed from your shortlist' : 'Property saved to your shortlist!',
+            exists ? 'info' : 'success'
+          );
+        })
+        .catch((error: unknown) => {
+          setSaved(saved);
+          writeSavedLocal(saved);
+          const msg = error instanceof Error ? error.message : 'Failed to update shortlist.';
+          showToast(msg, 'error', 'Shortlist Error');
+        });
+      return;
+    }
+
+    showToast(
+      exists ? 'Property removed from your shortlist' : 'Property saved to your shortlist!',
+      exists ? 'info' : 'success'
+    );
+  }, [saved, token, user, showToast]);
 
   const isSaved = useCallback((propertyId: string) => {
     return saved.includes(propertyId);

@@ -8,7 +8,7 @@ from pydantic import BaseModel, Field, field_validator, model_validator
 
 
 class ParsedSearchFilters(BaseModel):
-    intent: Literal["search", "compare", "rent_trends"] = "search"
+    intent: Literal["search", "compare", "rent_trends", "visit_questions"] = "search"
     localities: list[str] = Field(default_factory=list)
     city: Optional[str] = None
     bedrooms: Optional[int] = Field(default=None, ge=0, le=10)
@@ -17,6 +17,7 @@ class ParsedSearchFilters(BaseModel):
     furnishing_status: Optional[Literal["furnished", "semi-furnished", "unfurnished"]] = None
     property_type: Optional[Literal["apartment", "house", "studio", "pg", "room", "other"]] = None
     landmark: Optional[str] = None
+    property_name: Optional[str] = None
     keywords: list[str] = Field(default_factory=list)
 
     @field_validator("localities", "keywords", mode="before")
@@ -88,6 +89,21 @@ class PropertyMatchCard(BaseModel):
     match_reasons: list[str] = Field(default_factory=list)
 
 
+class VisitQuestionCandidate(BaseModel):
+    id: str
+    title: str
+    location: str
+    price: str
+
+
+class VisitQuestionsBlock(BaseModel):
+    property_id: Optional[str] = None
+    property_title: Optional[str] = None
+    shortlisted: bool = False
+    questions: list[str] = Field(default_factory=list)
+    candidates: list[VisitQuestionCandidate] = Field(default_factory=list)
+
+
 class SearchMessageResponse(BaseModel):
     id: UUID
     role: Literal["user", "assistant"]
@@ -96,6 +112,7 @@ class SearchMessageResponse(BaseModel):
     created_at: datetime
     parsed_filters: Optional[ParsedSearchFilters] = None
     properties: list[PropertyMatchCard] = Field(default_factory=list)
+    visit_questions: Optional[VisitQuestionsBlock] = None
 
 
 class SearchHistoryItemResponse(BaseModel):
@@ -128,6 +145,7 @@ class SearchSessionCreate(BaseModel):
 class AISearchQueryRequest(BaseModel):
     query: str = Field(..., min_length=1, max_length=2000)
     session_id: Optional[UUID] = None
+    property_id: Optional[UUID] = None
     min_match_score: int = Field(default=50, ge=0, le=100)
 
     @field_validator("query")

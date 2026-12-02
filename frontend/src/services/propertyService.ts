@@ -177,10 +177,36 @@ export const PropertyService = {
     return mapProperty(result, user);
   },
 
-  async generateVisitQuestions(propertyId: string): Promise<string[]> {
+  async getShortlist(token: string): Promise<string[]> {
+    return apiRequest<string[]>('/properties/shortlist', { token });
+  },
+
+  async syncShortlist(token: string, propertyIds: string[]): Promise<string[]> {
+    return apiRequest<string[]>('/properties/shortlist/sync', {
+      method: 'POST',
+      token,
+      ...jsonBody({ property_ids: propertyIds }),
+    });
+  },
+
+  async addToShortlist(token: string, propertyId: string): Promise<string[]> {
+    return apiRequest<string[]>(`/properties/${encodeURIComponent(propertyId)}/shortlist`, {
+      method: 'POST',
+      token,
+    });
+  },
+
+  async removeFromShortlist(token: string, propertyId: string): Promise<string[]> {
+    return apiRequest<string[]>(`/properties/${encodeURIComponent(propertyId)}/shortlist`, {
+      method: 'DELETE',
+      token,
+    });
+  },
+
+  async generateVisitQuestions(token: string, propertyId: string): Promise<string[]> {
     const result = await apiRequest<{ questions: string[] }>(
       `/properties/${encodeURIComponent(propertyId)}/visit-questions/generate`,
-      { method: 'POST' },
+      { method: 'POST', token },
     );
     return result.questions;
   },

@@ -326,6 +326,7 @@ class SearchMessage(Base):
     content: Mapped[str] = mapped_column(Text, nullable=False)
     parsed_filters: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
     matched_properties: Mapped[list | None] = mapped_column(JSONB, nullable=True)
+    visit_questions: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )

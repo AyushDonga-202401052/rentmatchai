@@ -18,7 +18,7 @@ from sqlalchemy.pool import StaticPool
 
 from app.api.deps import get_current_user
 from app.core.database import get_db
-from app.db.models import Property, RentalPreference, SearchMessage, SearchSession, User
+from app.db.models import Property, RentalPreference, SavedProperty, SavedVisitQuestion, SearchMessage, SearchSession, User
 from app.main import app
 from app.schemas.ai_search import ParsedSearchFilters
 from app.services.ai_search import (
@@ -127,6 +127,24 @@ def _setup_sqlite_schema(conn) -> None:
             content TEXT NOT NULL,
             parsed_filters JSON,
             matched_properties JSON,
+            visit_questions JSON,
+            created_at DATETIME NOT NULL
+        )
+    """))
+    conn.execute(text("""
+        CREATE TABLE saved_properties (
+            user_id CHAR(36) NOT NULL,
+            property_id CHAR(36) NOT NULL,
+            created_at DATETIME NOT NULL,
+            PRIMARY KEY (user_id, property_id)
+        )
+    """))
+    conn.execute(text("""
+        CREATE TABLE saved_visit_questions (
+            id CHAR(36) PRIMARY KEY,
+            user_id CHAR(36) NOT NULL,
+            property_id CHAR(36) NOT NULL,
+            question_text VARCHAR(500) NOT NULL,
             created_at DATETIME NOT NULL
         )
     """))
@@ -136,7 +154,7 @@ def _attach_defaults(model_cls, has_updated_at: bool = True):
     @event.listens_for(model_cls, "before_insert")
     def _set_defaults(_mapper, _connection, target):
         now = datetime.now(timezone.utc)
-        if getattr(target, "id", None) is None:
+        if hasattr(model_cls, "id") and getattr(target, "id", None) is None:
             target.id = uuid.uuid4()
         if getattr(target, "created_at", None) is None:
             target.created_at = now
@@ -149,6 +167,8 @@ _attach_defaults(Property, has_updated_at=True)
 _attach_defaults(RentalPreference, has_updated_at=True)
 _attach_defaults(SearchSession, has_updated_at=True)
 _attach_defaults(SearchMessage, has_updated_at=False)
+_attach_defaults(SavedProperty, has_updated_at=False)
+_attach_defaults(SavedVisitQuestion, has_updated_at=False)
 
 
 @pytest.fixture()
@@ -651,3 +671,95 @@ def test_min_match_score_validation_rejects_out_of_range(test_env):
     client, *_ = test_env
     assert client.post("/api/v1/ai-search/query", json={"query": "2 BHK", "min_match_score": -1}).status_code == 422
     assert client.post("/api/v1/ai-search/query", json={"query": "2 BHK", "min_match_score": 101}).status_code == 422
+
+
+def test_shortlist_and_visit_questions_in_ai_search(test_env):
+    client, db, *_ = test_env
+    props = db.query(Property).filter(Property.status == "published").all()
+    assert len(props) >= 2
+    p1, p2 = props[0], props[1]
+
+    # 1. Non-shortlisted property cannot generate or save visit questions directly or via AI Search
+    gen_denied = client.post(f"/api/v1/properties/{p1.id}/visit-questions/generate")
+    assert gen_denied.status_code == 403
+
+    save_denied = client.post(
+        f"/api/v1/properties/{p1.id}/visit-questions/saved",
+        json={"questions": ["Are maintenance charges included in the rent?"]},
+    )
+    assert save_denied.status_code == 403
+
+    ai_denied = client.post(
+        "/api/v1/ai-search/query",
+        json={"query": f"What questions should I ask the landlord for {p1.title}?", "min_match_score": 50},
+    )
+    assert ai_denied.status_code == 200, ai_denied.text
+    denied_msg = ai_denied.json()["assistant_message"]
+    assert denied_msg["parsed_filters"]["intent"] == "visit_questions"
+    assert denied_msg["properties"] == []
+    assert denied_msg["visit_questions"]["shortlisted"] is False
+    assert denied_msg["visit_questions"]["property_id"] == str(p1.id)
+    assert denied_msg["visit_questions"]["questions"] == []
+
+    # 2. Shortlist p1 via API and ask AI Search for visit questions about p1 with a prompt focus
+    add_res = client.post(f"/api/v1/properties/{p1.id}/shortlist")
+    assert add_res.status_code == 200
+    assert str(p1.id) in add_res.json()
+
+    ai_ok = client.post(
+        "/api/v1/ai-search/query",
+        json={
+            "query": f"Give me questions to ask the landlord about water supply and parking for {p1.title}",
+            "session_id": ai_denied.json()["session"]["id"],
+        },
+    )
+    assert ai_ok.status_code == 200, ai_ok.text
+    ok_data = ai_ok.json()
+    ok_msg = ok_data["assistant_message"]
+    assert ok_msg["properties"] == []
+    vq = ok_msg["visit_questions"]
+    assert vq["shortlisted"] is True
+    assert vq["property_id"] == str(p1.id)
+    assert len(vq["questions"]) >= 3
+    assert any("water" in q.lower() or "parking" in q.lower() for q in vq["questions"])
+
+    # 3. Verify normal property search in same session still lists matching properties
+    search_res = client.post(
+        "/api/v1/ai-search/query",
+        json={"query": "2 BHK furnished in Kudasan", "session_id": ok_data["session"]["id"]},
+    )
+    assert search_res.status_code == 200
+    search_msg = search_res.json()["assistant_message"]
+    assert search_msg["parsed_filters"]["intent"] == "search"
+    assert len(search_msg["properties"]) >= 1
+    assert search_msg["visit_questions"] is None
+
+    # 4. Save one generated question from AI Search and confirm persisted on property & session history
+    chosen_q = vq["questions"][0]
+    save_ok = client.post(
+        f"/api/v1/properties/{p1.id}/visit-questions/saved",
+        json={"questions": [chosen_q]},
+    )
+    assert save_ok.status_code == 200
+    assert any(item["question_text"] == chosen_q for item in save_ok.json())
+
+    hist_res = client.get(f"/api/v1/ai-search/history/{ok_data['session']['id']}")
+    assert hist_res.status_code == 200
+    assistant_msgs = [m for m in hist_res.json()["messages"] if m["role"] == "assistant"]
+    assert any(m.get("visit_questions") and m["visit_questions"]["questions"] == vq["questions"] for m in assistant_msgs)
+
+    # 5. Un-shortlist p1 -> shortlist list drops p1
+    del_res = client.delete(f"/api/v1/properties/{p1.id}/shortlist")
+    assert del_res.status_code == 200
+    assert str(p1.id) not in del_res.json()
+
+    # 6. Multi-shortlist prompt without property name offers candidates
+    client.post("/api/v1/properties/shortlist/sync", json={"property_ids": [str(p1.id), str(p2.id)]})
+    multi_res = client.post(
+        "/api/v1/ai-search/query",
+        json={"query": "What questions should I ask the landlord during my visit?"},
+    )
+    assert multi_res.status_code == 200
+    multi_vq = multi_res.json()["assistant_message"]["visit_questions"]
+    assert multi_vq["shortlisted"] is False
+    assert len(multi_vq["candidates"]) == 2

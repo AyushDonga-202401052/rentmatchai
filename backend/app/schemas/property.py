@@ -1,5 +1,5 @@
-from pydantic import BaseModel, ConfigDict
-from typing import Optional
+from pydantic import BaseModel, ConfigDict, Field
+from typing import List, Optional
 from uuid import UUID
 from decimal import Decimal
 from datetime import date, datetime
@@ -56,3 +56,7 @@ class PropertyResponse(PropertyBase):
     updated_at: datetime
     
     model_config = ConfigDict(from_attributes=True)
+
+
+class ShortlistSyncRequest(BaseModel):
+    property_ids: List[UUID] = Field(default_factory=list, max_length=200)

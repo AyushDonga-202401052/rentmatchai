@@ -20,6 +20,7 @@ from app.schemas.ai_search import (
     SearchMessageResponse,
     SearchSessionCreate,
     SearchSessionDetailResponse,
+    VisitQuestionsBlock,
 )
 from app.services.ai_search import (
     derive_session_title,
@@ -29,6 +30,7 @@ from app.services.ai_search import (
     parse_query_to_filters,
     search_and_score_properties,
 )
+from app.services.visit_questions import handle_visit_questions_turn
 
 router = APIRouter()
 
@@ -63,6 +65,14 @@ def _serialize_message(msg: SearchMessage) -> SearchMessageResponse:
                 continue
         cards.sort(key=lambda c: (-c.matchScore, c.monthly_rent))
 
+    visit_questions: Optional[VisitQuestionsBlock] = None
+    raw_vq = getattr(msg, "visit_questions", None)
+    if raw_vq:
+        try:
+            visit_questions = VisitQuestionsBlock.model_validate(raw_vq)
+        except Exception:  # noqa: BLE001
+            visit_questions = None
+
     return SearchMessageResponse(
         id=msg.id,
         role=msg.role,  # type: ignore[arg-type]
@@ -71,7 +81,43 @@ def _serialize_message(msg: SearchMessage) -> SearchMessageResponse:
         created_at=msg.created_at,
         parsed_filters=parsed,
         properties=cards,
+        visit_questions=visit_questions,
     )
+
+
+def _extract_session_property_ids(db: Session, session_id: UUID) -> list[UUID]:
+    messages = (
+        db.execute(
+            select(SearchMessage)
+            .where(SearchMessage.session_id == session_id, SearchMessage.role == "assistant")
+            .order_by(SearchMessage.created_at.desc())
+            .limit(10)
+        )
+        .scalars()
+        .all()
+    )
+    seen: list[UUID] = []
+    for msg in messages:
+        if msg.visit_questions and isinstance(msg.visit_questions, dict):
+            pid_str = msg.visit_questions.get("property_id")
+            if pid_str:
+                try:
+                    pid = UUID(str(pid_str))
+                    if pid not in seen:
+                        seen.append(pid)
+                except ValueError:
+                    pass
+        if msg.matched_properties:
+            for card in msg.matched_properties:
+                pid_str = card.get("id") if isinstance(card, dict) else None
+                if pid_str:
+                    try:
+                        pid = UUID(str(pid_str))
+                        if pid not in seen:
+                            seen.append(pid)
+                    except ValueError:
+                        pass
+    return seen
 
 
 def _get_owned_session(db: Session, session_id: UUID, user_id: UUID) -> SearchSession:
@@ -93,8 +139,10 @@ def run_ai_search(
 ):
     """Parse a natural-language search query, match & score DB properties, and persist the chat turn."""
     previous_filters: Optional[ParsedSearchFilters] = None
+    session_property_ids: list[UUID] = []
     if payload.session_id is not None:
         session = _get_owned_session(db, payload.session_id, current_user.id)
+        session_property_ids = _extract_session_property_ids(db, session.id)
         last_assistant = db.execute(
             select(SearchMessage)
             .where(SearchMessage.session_id == session.id, SearchMessage.role == "assistant")
@@ -116,24 +164,45 @@ def run_ai_search(
         db.flush()
 
     filters = parse_query_to_filters(payload.query, previous_filters=previous_filters)
-    outcome = search_and_score_properties(
-        db=db,
-        filters=filters,
-        user_id=current_user.id,
-        min_match_score=payload.min_match_score,
-    )
-    cards = outcome.cards
-    assistant_text = generate_assistant_response(
-        query=payload.query,
-        filters=filters,
-        cards=cards,
-        stats=outcome.stats,
-        exact_hits_found=outcome.exact_hits_found,
-        applied_min_match_score=outcome.applied_min_match_score,
-        highest_available_score=outcome.highest_available_score,
-        suggested_threshold=outcome.suggested_threshold,
-        suggested_match_count=outcome.suggested_match_count,
-    )
+    if payload.property_id is not None or filters.intent == "visit_questions":
+        filters.intent = "visit_questions"
+        assistant_text, visit_questions_block = handle_visit_questions_turn(
+            db=db,
+            user_id=current_user.id,
+            query=payload.query,
+            property_name_hint=filters.property_name,
+            explicit_property_id=payload.property_id,
+            session_property_ids=session_property_ids,
+        )
+        cards = []
+        applied_score = payload.min_match_score
+        highest_score = None
+        suggested_thresh = None
+        suggested_count = 0
+    else:
+        outcome = search_and_score_properties(
+            db=db,
+            filters=filters,
+            user_id=current_user.id,
+            min_match_score=payload.min_match_score,
+        )
+        cards = outcome.cards
+        visit_questions_block = None
+        assistant_text = generate_assistant_response(
+            query=payload.query,
+            filters=filters,
+            cards=cards,
+            stats=outcome.stats,
+            exact_hits_found=outcome.exact_hits_found,
+            applied_min_match_score=outcome.applied_min_match_score,
+            highest_available_score=outcome.highest_available_score,
+            suggested_threshold=outcome.suggested_threshold,
+            suggested_match_count=outcome.suggested_match_count,
+        )
+        applied_score = outcome.applied_min_match_score
+        highest_score = outcome.highest_available_score
+        suggested_thresh = outcome.suggested_threshold
+        suggested_count = outcome.suggested_match_count
 
     user_msg = SearchMessage(
         session_id=session.id,
@@ -146,6 +215,7 @@ def run_ai_search(
         content=assistant_text,
         parsed_filters=filters.model_dump(),
         matched_properties=[c.model_dump() for c in cards],
+        visit_questions=visit_questions_block.model_dump() if visit_questions_block else None,
     )
     session.updated_at = datetime.now(timezone.utc)
 
@@ -160,10 +230,10 @@ def run_ai_search(
         session=_serialize_session_item(session),
         user_message=_serialize_message(user_msg),
         assistant_message=_serialize_message(assistant_msg),
-        applied_min_match_score=outcome.applied_min_match_score,
-        highest_available_score=outcome.highest_available_score,
-        suggested_threshold=outcome.suggested_threshold,
-        suggested_match_count=outcome.suggested_match_count,
+        applied_min_match_score=applied_score,
+        highest_available_score=highest_score,
+        suggested_threshold=suggested_thresh,
+        suggested_match_count=suggested_count,
     )
 
 

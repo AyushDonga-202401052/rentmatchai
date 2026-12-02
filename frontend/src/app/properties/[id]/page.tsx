@@ -22,7 +22,6 @@ import {
   ChevronLeft,
   ChevronRight,
   HelpCircle,
-  ClipboardList,
 } from 'lucide-react';
 import { useAuth } from '../../../context/AuthContext';
 import { useProperty } from '../../../context/PropertyContext';
@@ -32,6 +31,14 @@ import { usePageCurtains } from '../../../components/ui/page-curtains';
 import { PropertyDetailSkeleton } from '@/src/components/property';
 import { BlurFade } from '@/src/components/ui/blur-fade';
 import { BorderBeam } from '@/src/components/ui/border-beam';
+import { Button } from '@/src/components/ui/button';
+import {
+  Card,
+  CardHeader,
+  CardTitle,
+  CardDescription,
+  CardContent,
+} from '@/src/components/ui/card';
 
 const money = (n: number) => '₹' + Number(n).toLocaleString('en-IN');
 
@@ -58,17 +65,6 @@ function PropertyDetailsContent() {
   const [activeImageIndex, setActiveImageIndex] = useState(0);
   const [fetchedProperty, setFetchedProperty] = useState<Property | null>(null);
   const [isFetchingProperty, setIsFetchingProperty] = useState(false);
-  const [generatedQuestions, setGeneratedQuestions] = useState<{
-    propertyId: string;
-    questions: string[];
-  } | null>(null);
-  const [selectedQuestions, setSelectedQuestions] = useState<{
-    propertyId: string;
-    questions: string[];
-  } | null>(null);
-  const [generationError, setGenerationError] = useState<{ propertyId: string; message: string } | null>(null);
-  const [generatingPropertyId, setGeneratingPropertyId] = useState<string | null>(null);
-  const [savingFor, setSavingFor] = useState<{ propertyId: string; userId: string } | null>(null);
   const [savedQuestions, setSavedQuestions] = useState<{
     propertyId: string;
     userId: string;
@@ -79,30 +75,23 @@ function PropertyDetailsContent() {
     propertyId: string;
     userId: string;
   } | null>(null);
-  const generationRequestId = useRef(0);
   const currentPropertyId = useRef(id);
   const currentUserId = useRef(userId);
 
   const property = properties.find((p) => String(p.id) === String(id))
     || (String(fetchedProperty?.id) === String(id) ? fetchedProperty : null);
+  const isPropertySaved = property ? saved.includes(property.id) : saved.includes(id);
 
   useEffect(() => {
     currentPropertyId.current = id;
-    generationRequestId.current += 1;
-    setGeneratedQuestions(null);
-    setSelectedQuestions(null);
-    setGenerationError(null);
-    setGeneratingPropertyId(null);
-    setSavingFor(null);
   }, [id]);
 
   useEffect(() => {
     currentUserId.current = userId;
-    setSavingFor(null);
   }, [userId]);
 
   useEffect(() => {
-    if (!token || !userId) {
+    if (!token || !userId || !isPropertySaved) {
       setSavedQuestions(null);
       setSavedQuestionsLoadingFor(null);
       return;
@@ -127,69 +116,7 @@ function PropertyDetailsContent() {
     return () => {
       active = false;
     };
-  }, [id, token, userId]);
-
-  const handleGenerateVisitQuestions = async () => {
-    const targetPropertyId = id;
-    const requestId = generationRequestId.current + 1;
-    generationRequestId.current = requestId;
-    setGeneratingPropertyId(targetPropertyId);
-    setGenerationError(null);
-    setGeneratedQuestions(null);
-    setSelectedQuestions({ propertyId: targetPropertyId, questions: [] });
-    try {
-      const questions = await PropertyService.generateVisitQuestions(targetPropertyId);
-      if (currentPropertyId.current !== targetPropertyId || generationRequestId.current !== requestId) return;
-      setGeneratedQuestions({ propertyId: targetPropertyId, questions });
-    } catch (error: unknown) {
-      if (currentPropertyId.current !== targetPropertyId || generationRequestId.current !== requestId) return;
-      const message = error instanceof Error ? error.message : 'Failed to generate visit questions.';
-      setGenerationError({ propertyId: targetPropertyId, message });
-    } finally {
-      if (generationRequestId.current === requestId) setGeneratingPropertyId(null);
-    }
-  };
-
-  const toggleVisitQuestionSelection = (question: string) => {
-    setSelectedQuestions((current) => {
-      const selected = current?.propertyId === id ? current.questions : [];
-      return {
-        propertyId: id,
-        questions: selected.includes(question)
-          ? selected.filter((item) => item !== question)
-          : [...selected, question],
-      };
-    });
-  };
-
-  const handleSaveVisitQuestions = async () => {
-    if (authLoading) return;
-    if (!token || !user) {
-      openAuthModal('login');
-      return;
-    }
-    const questions = selectedQuestions?.propertyId === id ? selectedQuestions.questions : [];
-    if (questions.length === 0) return;
-
-    const targetPropertyId = id;
-    const activeUserId = String(user.id);
-    setSavingFor({ propertyId: targetPropertyId, userId: activeUserId });
-    try {
-      const saved = await PropertyService.saveVisitQuestions(token, targetPropertyId, questions);
-      if (currentPropertyId.current !== targetPropertyId || currentUserId.current !== activeUserId) return;
-      setSavedQuestions({ propertyId: targetPropertyId, userId: activeUserId, questions: saved });
-      setSelectedQuestions({ propertyId: targetPropertyId, questions: [] });
-      showToast('Selected visit questions saved.', 'success');
-    } catch (error: unknown) {
-      if (currentPropertyId.current !== targetPropertyId || currentUserId.current !== activeUserId) return;
-      const message = error instanceof Error ? error.message : 'Failed to save visit questions.';
-      showToast(message, 'error', 'Save Questions Error');
-    } finally {
-      if (currentPropertyId.current === targetPropertyId && currentUserId.current === activeUserId) {
-        setSavingFor(null);
-      }
-    }
-  };
+  }, [id, token, userId, isPropertySaved]);
 
   const handleRemoveSavedQuestion = async (questionId: string) => {
     if (!token || !user) return;
@@ -261,8 +188,6 @@ function PropertyDetailsContent() {
   const isSaved = saved.includes(property.id);
   const isOwner = Boolean(user && String(user.id) === String(property.listerId));
   const isInactive = property.status === PROPERTY_STATUS.INACTIVE;
-  const questionsForProperty = generatedQuestions?.propertyId === id ? generatedQuestions.questions : [];
-  const selectedForProperty = selectedQuestions?.propertyId === id ? selectedQuestions.questions : [];
   const savedUserId = user ? String(user.id) : null;
   const savedForProperty = savedQuestions?.propertyId === id && savedQuestions.userId === savedUserId
     ? savedQuestions
@@ -271,10 +196,6 @@ function PropertyDetailsContent() {
     savedUserId
     && savedQuestionsLoadingFor?.propertyId === id
     && savedQuestionsLoadingFor.userId === savedUserId,
-  );
-  const isGeneratingQuestions = generatingPropertyId === id;
-  const isSavingQuestions = Boolean(
-    savingFor?.propertyId === id && savingFor.userId === savedUserId,
   );
 
   const images = property.gallery?.length ? property.gallery : [property.image];
@@ -572,116 +493,128 @@ function PropertyDetailsContent() {
             </section>
 
             {/* Section 4: Visit Checklist Questions */}
-            <section className="p-7 sm:p-9 rounded-3xl border border-border bg-card shadow-xs">
-              <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-zinc-400 dark:text-zinc-500 block mb-1">
-                BE PREPARED FOR A VISIT
-              </span>
-              <h2 className="text-xl sm:text-2xl font-black text-zinc-950 dark:text-white tracking-tight mb-3">
-                Recommended Landlord Visit Questions
-              </h2>
-              <p className="text-xs sm:text-sm text-zinc-600 dark:text-zinc-400 mb-5">
-                Generate questions from this listing, then choose which ones to keep for your visit.
-              </p>
-              <button
-                type="button"
-                className="inline-flex items-center justify-center gap-2 rounded-full bg-zinc-950 hover:bg-zinc-800 dark:bg-white dark:hover:bg-zinc-200 text-white dark:text-zinc-950 font-bold px-5 py-2.5 text-xs transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
-                onClick={() => void handleGenerateVisitQuestions()}
-                disabled={isGeneratingQuestions}
-              >
-                <ClipboardList size={15} />
-                {isGeneratingQuestions ? 'Generating questions…' : 'Generate visit questions'}
-              </button>
-
-              {generationError?.propertyId === id && (
-                <p role="alert" className="mt-4 text-xs text-red-600 dark:text-red-400">
-                  {generationError.message}
-                </p>
-              )}
-              {generatedQuestions?.propertyId === id && questionsForProperty.length === 0 && !isGeneratingQuestions && (
-                <p className="mt-4 text-xs text-zinc-500 dark:text-zinc-400">
-                  No questions were returned. Please try generating again.
-                </p>
-              )}
-              {questionsForProperty.length > 0 && (
-                <div className="mt-5 space-y-3">
-                  <ul className="space-y-2.5">
-                    {questionsForProperty.map((question) => (
-                      <li key={question}>
-                        <label className="flex items-start gap-3 rounded-2xl border border-zinc-200/80 dark:border-zinc-800 bg-zinc-50/70 dark:bg-zinc-950/40 p-3.5 text-xs sm:text-sm text-zinc-700 dark:text-zinc-300 cursor-pointer">
-                          <input
-                            type="checkbox"
-                            className="mt-0.5 accent-zinc-900 dark:accent-white"
-                            checked={selectedForProperty.includes(question)}
-                            onChange={() => toggleVisitQuestionSelection(question)}
-                          />
-                          <span>{question}</span>
-                        </label>
-                      </li>
-                    ))}
-                  </ul>
-                  {token && user ? (
-                    <button
+            <Card className="rounded-3xl p-7 sm:p-9 shadow-xs ring-border">
+              <CardHeader className="px-0 pt-0">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div>
+                    <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-zinc-400 dark:text-zinc-500 block mb-1">
+                      BE PREPARED FOR A VISIT
+                    </span>
+                    <CardTitle className="text-xl sm:text-2xl font-black text-zinc-950 dark:text-white tracking-tight">
+                      Landlord Visit Questions
+                    </CardTitle>
+                  </div>
+                  {isSaved && (
+                    <Button
                       type="button"
-                      className="rounded-full border border-zinc-200 dark:border-zinc-700 px-5 py-2.5 text-xs font-bold text-zinc-800 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-900 disabled:opacity-50 disabled:cursor-not-allowed"
-                      onClick={() => void handleSaveVisitQuestions()}
-                      disabled={selectedForProperty.length === 0 || isSavingQuestions || authLoading}
+                      variant="outline"
+                      size="sm"
+                      onClick={() =>
+                        navigateWithCurtains(
+                          `/dashboard/ai-search?propertyId=${encodeURIComponent(property.id)}`,
+                          'AI Search',
+                        )
+                      }
+                      className="rounded-full cursor-pointer"
                     >
-                      {isSavingQuestions ? 'Saving…' : `Save selected${selectedForProperty.length ? ` (${selectedForProperty.length})` : ''}`}
-                    </button>
-                  ) : (
-                    <div className="flex flex-wrap items-center gap-3">
-                      <span className="text-xs text-zinc-500 dark:text-zinc-400">
-                        Sign in to save questions to your account.
-                      </span>
-                      <button
-                        type="button"
-                        className="text-xs font-bold text-zinc-950 dark:text-white underline underline-offset-4"
-                        onClick={() => openAuthModal('login')}
-                        disabled={authLoading}
-                      >
-                        Sign in
-                      </button>
-                    </div>
+                      <Sparkles size={14} />
+                      <span>Ask AI in AI Search</span>
+                    </Button>
                   )}
                 </div>
-              )}
+                <CardDescription className="text-xs sm:text-sm mt-1">
+                  {isSaved
+                    ? 'Questions you generated in the AI Search tab and saved for your visit.'
+                    : 'Save the property to generate the questions'}
+                </CardDescription>
+              </CardHeader>
 
-              <div className="mt-7 border-t border-zinc-100 dark:border-zinc-850 pt-6">
-                <h3 className="text-sm font-bold text-zinc-950 dark:text-white mb-3">Saved for this property</h3>
-                {!user || authLoading ? (
-                  <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                    Sign in to view your saved visit questions.
-                  </p>
+              <CardContent className="px-0 pb-0">
+                {!isSaved ? (
+                  <div className="rounded-2xl border border-dashed border-zinc-200 dark:border-zinc-800 bg-zinc-50/70 dark:bg-zinc-950/40 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div className="space-y-1">
+                      <p className="text-sm font-bold text-zinc-950 dark:text-white">
+                        Save the property to generate the questions
+                      </p>
+                      <p className="text-xs text-zinc-600 dark:text-zinc-400">
+                        Shortlist this property first, then ask RentMatch AI in the AI Search tab to generate and save landlord visit questions.
+                      </p>
+                    </div>
+                    <Button
+                      type="button"
+                      onClick={() => toggleSave(property.id)}
+                      className="rounded-full shrink-0 cursor-pointer"
+                    >
+                      <Heart size={14} />
+                      <span>Save to shortlist</span>
+                    </Button>
+                  </div>
+                ) : !user || authLoading ? (
+                  <div className="flex flex-wrap items-center gap-3 text-xs text-zinc-500 dark:text-zinc-400">
+                    <span>Sign in to view your saved visit questions.</span>
+                    <Button
+                      type="button"
+                      variant="link"
+                      size="xs"
+                      onClick={() => openAuthModal('login')}
+                      disabled={authLoading}
+                      className="px-0 cursor-pointer"
+                    >
+                      Sign in
+                    </Button>
+                  </div>
                 ) : isLoadingSavedQuestions ? (
                   <p className="text-xs text-zinc-500 dark:text-zinc-400">Loading saved questions…</p>
                 ) : savedForProperty?.error ? (
-                  <p role="alert" className="text-xs text-red-600 dark:text-red-400">{savedForProperty.error}</p>
+                  <p role="alert" className="text-xs text-red-600 dark:text-red-400">
+                    {savedForProperty.error}
+                  </p>
                 ) : savedForProperty?.questions.length ? (
                   <ul className="space-y-2.5">
                     {savedForProperty.questions.map((question) => (
                       <li
                         key={question.id}
-                        className="flex items-start gap-3 rounded-2xl border border-zinc-200/80 dark:border-zinc-800 p-3.5 text-xs sm:text-sm text-zinc-700 dark:text-zinc-300"
+                        className="flex items-start gap-3 rounded-2xl border border-zinc-200/80 dark:border-zinc-800 bg-zinc-50/50 dark:bg-zinc-950/40 p-3.5 text-xs sm:text-sm text-zinc-700 dark:text-zinc-300"
                       >
                         <HelpCircle size={15} className="mt-0.5 shrink-0 text-zinc-400" />
                         <span className="flex-1">{question.question_text}</span>
-                        <button
+                        <Button
                           type="button"
+                          variant="ghost"
+                          size="icon-xs"
                           aria-label="Remove saved question"
                           title="Remove saved question"
-                          className="shrink-0 rounded-md p-1 text-zinc-400 hover:text-red-600"
+                          className="shrink-0 text-zinc-400 hover:text-red-600 cursor-pointer"
                           onClick={() => void handleRemoveSavedQuestion(question.id)}
                         >
                           <Trash2 size={14} />
-                        </button>
+                        </Button>
                       </li>
                     ))}
                   </ul>
                 ) : (
-                  <p className="text-xs text-zinc-500 dark:text-zinc-400">No questions saved for this property yet.</p>
+                  <div className="rounded-2xl border border-zinc-200/80 dark:border-zinc-800 bg-zinc-50/50 dark:bg-zinc-950/40 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <p className="text-xs sm:text-sm text-zinc-600 dark:text-zinc-400">
+                      No questions saved for this property yet. Use the AI Search tab to ask RentMatch AI for visit questions and save them here.
+                    </p>
+                    <Button
+                      type="button"
+                      size="sm"
+                      onClick={() =>
+                        navigateWithCurtains(
+                          `/dashboard/ai-search?propertyId=${encodeURIComponent(property.id)}`,
+                          'AI Search',
+                        )
+                      }
+                      className="rounded-full shrink-0 cursor-pointer"
+                    >
+                      <Sparkles size={14} />
+                      <span>Generate in AI Search</span>
+                    </Button>
+                  </div>
                 )}
-              </div>
-            </section>
+              </CardContent>
+            </Card>
           </div>
 
           {/* Right Sticky Rent Box */}

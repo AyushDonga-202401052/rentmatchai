@@ -16,9 +16,17 @@ import {
   Compass,
   Bot,
   Loader2,
+  Heart,
+  Check,
+  BookmarkPlus,
+  ExternalLink,
+  HelpCircle,
+  X,
 } from 'lucide-react';
 import { useAuth } from '@/src/context/AuthContext';
+import { useProperty } from '@/src/context/PropertyContext';
 import { useToast } from '@/src/components/ui/notifications';
+import { PropertyService } from '@/src/services/propertyService';
 import {
   AISearchService,
   type ChatMessage,
@@ -26,6 +34,13 @@ import {
   type HistoryItem,
   type ParsedSearchFilters,
 } from '@/src/services/aiSearchService';
+import {
+  Card,
+  CardHeader,
+  CardTitle,
+  CardDescription,
+  CardContent,
+} from '@/src/components/ui/card';
 import {
   MessageScrollerProvider,
   MessageScroller,
@@ -60,8 +75,8 @@ const WELCOME_MESSAGE: ChatMessage = {
 
 const SUGGESTIONS = [
   '2 BHK furnished near Infocity under ₹22,000',
+  'What questions should I ask the landlord during my visit?',
   'Family gated societies in Kudasan with security',
-  'Bachelor-friendly 1 BHK flats near PDPU / Raysan',
   '3 BHK flats with EV charging and parking',
 ];
 
@@ -82,6 +97,7 @@ function formatFilterChips(filters?: ParsedSearchFilters | null): string[] {
 export default function AISearchPage() {
   const router = useRouter();
   const { user, token } = useAuth();
+  const { properties, isSaved, toggleSave } = useProperty();
   const { notify } = useToast();
 
   const [messages, setMessages] = useState<ChatMessage[]>([WELCOME_MESSAGE]);
@@ -92,8 +108,50 @@ export default function AISearchPage() {
   const [activeHistoryId, setActiveHistoryId] = useState<string>('');
   const [historySearch, setHistorySearch] = useState('');
   const [isHistoryOpen, setIsHistoryOpen] = useState(true);
+  const [focusedPropertyId, setFocusedPropertyId] = useState<string | null>(null);
+  const [savedQuestionMap, setSavedQuestionMap] = useState<Record<string, Record<string, true>>>({});
+  const [savingQuestionKey, setSavingQuestionKey] = useState<string | null>(null);
 
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const loadedQuestionPropsRef = useRef<Set<string>>(new Set());
+  const localMsgSeqRef = useRef(0);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const pid = new URLSearchParams(window.location.search).get('propertyId');
+    if (pid) {
+      setFocusedPropertyId(pid);
+      textareaRef.current?.focus();
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!token) {
+      loadedQuestionPropsRef.current.clear();
+      setSavedQuestionMap({});
+      return;
+    }
+    const propertyIds = Array.from(
+      new Set(
+        messages
+          .map((m) => (m.visit_questions?.shortlisted ? m.visit_questions.property_id : null))
+          .filter((pid): pid is string => Boolean(pid)),
+      ),
+    );
+    for (const pid of propertyIds) {
+      if (loadedQuestionPropsRef.current.has(pid)) continue;
+      loadedQuestionPropsRef.current.add(pid);
+      void PropertyService.getSavedVisitQuestions(token, pid)
+        .then((items) => {
+          const textMap: Record<string, true> = {};
+          for (const item of items) textMap[item.question_text] = true;
+          setSavedQuestionMap((prev) => ({ ...prev, [pid]: { ...(prev[pid] || {}), ...textMap } }));
+        })
+        .catch(() => {
+          loadedQuestionPropsRef.current.delete(pid);
+        });
+    }
+  }, [messages, token]);
 
   const loadHistory = useCallback(async () => {
     if (!token) return;
@@ -113,7 +171,7 @@ export default function AISearchPage() {
     void loadHistory();
   }, [loadHistory]);
 
-  const handleSendMessage = async (textToSend?: string) => {
+  const handleSendMessage = async (textToSend?: string, overridePropertyId?: string | null) => {
     const text = (textToSend ?? inputValue).trim();
     if (!text || isTyping) return;
     if (!token) {
@@ -121,7 +179,9 @@ export default function AISearchPage() {
       return;
     }
 
-    const tempUserId = `msg-user-${Date.now()}`;
+    const targetPropertyId = overridePropertyId !== undefined ? overridePropertyId : focusedPropertyId;
+    localMsgSeqRef.current += 1;
+    const tempUserId = `msg-user-${localMsgSeqRef.current}`;
     const currentTime = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
     const optimisticUserMsg: ChatMessage = {
@@ -133,10 +193,13 @@ export default function AISearchPage() {
 
     setMessages((prev) => [...prev, optimisticUserMsg]);
     setInputValue('');
+    if (overridePropertyId === undefined && focusedPropertyId) {
+      setFocusedPropertyId(null);
+    }
     setIsTyping(true);
 
     try {
-      const result = await AISearchService.query(token, text, activeHistoryId || null);
+      const result = await AISearchService.query(token, text, activeHistoryId || null, targetPropertyId);
       setActiveHistoryId(result.session.id);
 
       setMessages((prev) => [
@@ -166,6 +229,31 @@ export default function AISearchPage() {
     }
   };
 
+  const handleSaveQuestion = async (propertyId: string, questionText: string) => {
+    if (!token) {
+      notify.error('Please sign in to save visit questions.', 'Authentication Required');
+      return;
+    }
+    const key = `${propertyId}::${questionText}`;
+    setSavingQuestionKey(key);
+    try {
+      const savedList = await PropertyService.saveVisitQuestions(token, propertyId, [questionText]);
+      const nextMap: Record<string, true> = {};
+      for (const item of savedList) nextMap[item.question_text] = true;
+      nextMap[questionText] = true;
+      setSavedQuestionMap((prev) => ({
+        ...prev,
+        [propertyId]: { ...(prev[propertyId] || {}), ...nextMap },
+      }));
+      notify.success('Question saved! View it anytime on the property info page.', 'Question Saved');
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : 'Failed to save visit question.';
+      notify.error(message, 'Save Question Error');
+    } finally {
+      setSavingQuestionKey((current) => (current === key ? null : current));
+    }
+  };
+
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
@@ -190,10 +278,11 @@ export default function AISearchPage() {
 
   const handleNewChat = () => {
     setActiveHistoryId('');
+    localMsgSeqRef.current += 1;
     setMessages([
       {
         ...WELCOME_MESSAGE,
-        id: `new-${Date.now()}`,
+        id: `new-${localMsgSeqRef.current}`,
         content:
           "Ready for a new search! Tell me your target area in Gandhinagar, budget, preferred bedrooms, or specific requirements.",
         timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
@@ -291,12 +380,20 @@ export default function AISearchPage() {
               <MessageScrollerViewport className="p-4 sm:p-6 lg:p-8">
                 <MessageScrollerContent className="max-w-3xl mx-auto space-y-6 pb-4">
                   {messages.map((msg) => {
-                    const filterChips = msg.role === 'assistant' ? formatFilterChips(msg.parsed_filters) : [];
+                    const filterChips =
+                      msg.role === 'assistant' && msg.parsed_filters?.intent !== 'visit_questions'
+                        ? formatFilterChips(msg.parsed_filters)
+                        : [];
                     const sortedProperties = msg.properties
                       ? [...msg.properties].sort((a, b) => b.matchScore - a.matchScore || a.monthly_rent - b.monthly_rent)
                       : [];
+                    const vq = msg.role === 'assistant' ? msg.visit_questions : null;
                     const hasEmptySearchResults =
-                      msg.role === 'assistant' && Boolean(msg.parsed_filters) && sortedProperties.length === 0;
+                      msg.role === 'assistant' &&
+                      Boolean(msg.parsed_filters) &&
+                      msg.parsed_filters?.intent !== 'visit_questions' &&
+                      !vq &&
+                      sortedProperties.length === 0;
                     return (
                       <MessageScrollerItem key={msg.id} messageId={msg.id} scrollAnchor>
                         <Message align={msg.role === 'user' ? 'end' : 'start'}>
@@ -393,15 +490,161 @@ export default function AISearchPage() {
                                           </div>
                                         </div>
 
-                                        <div className="text-right shrink-0 space-y-1">
-                                          <div className="text-xs sm:text-sm font-bold text-zinc-900 dark:text-white tabular-nums">
-                                            {prop.price}
+                                        <div className="text-right shrink-0 space-y-1 flex flex-col items-end">
+                                          <div className="flex items-center gap-1.5">
+                                            <div className="text-xs sm:text-sm font-bold text-zinc-900 dark:text-white tabular-nums">
+                                              {prop.price}
+                                            </div>
+                                            {prop.id && (
+                                              <Button
+                                                type="button"
+                                                variant={isSaved(prop.id) ? 'default' : 'outline'}
+                                                size="icon-xs"
+                                                onClick={(e) => {
+                                                  e.stopPropagation();
+                                                  toggleSave(prop.id);
+                                                }}
+                                                aria-label={isSaved(prop.id) ? 'Remove from shortlist' : 'Save to shortlist'}
+                                                title={isSaved(prop.id) ? 'Saved to shortlist' : 'Save to shortlist'}
+                                                className="cursor-pointer"
+                                              >
+                                                <Heart size={12} fill={isSaved(prop.id) ? 'currentColor' : 'none'} />
+                                              </Button>
+                                            )}
                                           </div>
                                           <div className="inline-flex items-center px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20 text-[11px] font-semibold tabular-nums">
                                             Match: {prop.matchScore}%
                                           </div>
                                         </div>
                                       </div>
+                                    ))}
+                                  </div>
+                                )}
+
+                                {/* AI Visit Questions (for shortlisted properties) */}
+                                {vq && vq.shortlisted && vq.property_id && vq.questions.length > 0 && (
+                                  <Card size="sm" className="mt-3.5 bg-zinc-50/80 dark:bg-zinc-950/60">
+                                    <CardHeader className="pb-2">
+                                      <div className="flex items-center justify-between gap-2 flex-wrap">
+                                        <CardTitle className="text-xs sm:text-sm flex items-center gap-1.5">
+                                          <HelpCircle size={14} className="shrink-0" />
+                                          <span>Landlord Visit Questions</span>
+                                        </CardTitle>
+                                        <Button
+                                          type="button"
+                                          variant="link"
+                                          size="xs"
+                                          onClick={() => router.push(`/properties/${vq.property_id}`)}
+                                          className="h-auto p-0 text-[11px] cursor-pointer"
+                                        >
+                                          <span>View saved on Property Info</span>
+                                          <ExternalLink size={11} />
+                                        </Button>
+                                      </div>
+                                      {vq.property_title && (
+                                        <CardDescription className="text-[11px]">
+                                          For shortlisted property: <span className="font-medium text-foreground">{vq.property_title}</span>
+                                        </CardDescription>
+                                      )}
+                                    </CardHeader>
+                                    <CardContent className="space-y-2">
+                                      {vq.questions.map((question, qIdx) => {
+                                        const pid = vq.property_id!;
+                                        const isQuestionSaved = Boolean(savedQuestionMap[pid]?.[question]);
+                                        const isSaving = savingQuestionKey === `${pid}::${question}`;
+                                        return (
+                                          <div
+                                            key={`${pid}-${qIdx}`}
+                                            className="flex items-start justify-between gap-2.5 rounded-lg border border-border bg-background p-2.5 text-xs"
+                                          >
+                                            <span className="leading-relaxed text-foreground flex-1">
+                                              {question}
+                                            </span>
+                                            <Button
+                                              type="button"
+                                              size="xs"
+                                              variant={isQuestionSaved ? 'secondary' : 'default'}
+                                              disabled={isQuestionSaved || isSaving}
+                                              onClick={() => void handleSaveQuestion(pid, question)}
+                                              className="shrink-0 cursor-pointer"
+                                            >
+                                              {isSaving ? (
+                                                <Loader2 size={12} className="animate-spin" />
+                                              ) : isQuestionSaved ? (
+                                                <Check size={12} />
+                                              ) : (
+                                                <BookmarkPlus size={12} />
+                                              )}
+                                              <span>{isSaving ? 'Saving' : isQuestionSaved ? 'Saved' : 'Save'}</span>
+                                            </Button>
+                                          </div>
+                                        );
+                                      })}
+                                    </CardContent>
+                                  </Card>
+                                )}
+
+                                {/* Non-shortlisted Property Prompt Gate */}
+                                {vq && !vq.shortlisted && vq.property_id && (
+                                  <Card size="sm" className="mt-3.5 bg-zinc-50/80 dark:bg-zinc-950/60">
+                                    <CardContent className="flex flex-wrap items-center justify-between gap-2.5 pt-1">
+                                      <div className="min-w-0">
+                                        <p className="text-xs font-semibold text-foreground truncate">
+                                          {vq.property_title || 'Selected property'}
+                                        </p>
+                                        <p className="text-[11px] text-muted-foreground">
+                                          {isSaved(vq.property_id)
+                                            ? 'Now shortlisted! Ask again to generate landlord visit questions.'
+                                            : 'Save this property to your shortlist to generate visit questions.'}
+                                        </p>
+                                      </div>
+                                      <div className="flex items-center gap-1.5">
+                                        <Button
+                                          type="button"
+                                          size="xs"
+                                          variant={isSaved(vq.property_id) ? 'outline' : 'default'}
+                                          onClick={() => {
+                                            if (isSaved(vq.property_id!)) {
+                                              void handleSendMessage(
+                                                `What questions should I ask the landlord for ${vq.property_title || 'this property'}?`,
+                                                vq.property_id,
+                                              );
+                                            } else {
+                                              toggleSave(vq.property_id!);
+                                            }
+                                          }}
+                                          className="cursor-pointer"
+                                        >
+                                          <Heart size={12} fill={isSaved(vq.property_id) ? 'currentColor' : 'none'} />
+                                          <span>{isSaved(vq.property_id) ? 'Ask again' : 'Save to shortlist'}</span>
+                                        </Button>
+                                      </div>
+                                    </CardContent>
+                                  </Card>
+                                )}
+
+                                {/* Multiple Shortlisted Candidates Picker */}
+                                {vq && !vq.shortlisted && vq.candidates && vq.candidates.length > 0 && (
+                                  <div className="mt-3 pt-3 border-t border-zinc-100 dark:border-zinc-800/80 flex flex-wrap gap-2">
+                                    {vq.candidates.map((cand) => (
+                                      <Button
+                                        key={cand.id}
+                                        type="button"
+                                        variant="outline"
+                                        size="xs"
+                                        disabled={isTyping}
+                                        onClick={() =>
+                                          void handleSendMessage(
+                                            `What questions should I ask the landlord for ${cand.title}?`,
+                                            cand.id,
+                                          )
+                                        }
+                                        className="cursor-pointer"
+                                      >
+                                        <HelpCircle size={12} />
+                                        <span className="truncate max-w-44">{cand.title}</span>
+                                        <span className="text-muted-foreground">({cand.price})</span>
+                                      </Button>
                                     ))}
                                   </div>
                                 )}
@@ -467,6 +710,28 @@ export default function AISearchPage() {
         {/* Input & Suggestions Footer Area */}
         <div className="p-4 sm:p-6 pt-0 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] sm:pb-6 border-t border-border bg-card/90 backdrop-blur-md shrink-0 transition-colors duration-200">
           <div className="max-w-3xl mx-auto space-y-3">
+            {/* Focused Property Pill when navigated from Property Info */}
+            {focusedPropertyId && (
+              <div className="flex items-center justify-between gap-2 rounded-lg border border-border bg-muted/50 px-3 py-1.5 text-xs">
+                <span className="truncate text-muted-foreground">
+                  Asking visit questions for:{' '}
+                  <strong className="text-foreground">
+                    {properties.find((p) => String(p.id) === String(focusedPropertyId))?.title || 'Shortlisted property'}
+                  </strong>
+                </span>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-xs"
+                  onClick={() => setFocusedPropertyId(null)}
+                  aria-label="Clear selected property"
+                  className="cursor-pointer"
+                >
+                  <X size={12} />
+                </Button>
+              </div>
+            )}
+
             {/* Quick Suggestions Chips */}
             {messages.length <= 3 && (
               <ScrollArea className="w-full whitespace-nowrap py-1">
@@ -495,7 +760,7 @@ export default function AISearchPage() {
             <InputGroup className="bg-white dark:bg-zinc-900/90 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-2 transition-all shadow-lg outline-none focus:outline-none focus:ring-0 focus-within:ring-0 focus-within:border-zinc-300 dark:focus-within:border-zinc-700 focus-visible:ring-0 focus-visible:outline-none has-[[data-slot=input-group-control]:focus-visible]:ring-0 has-[[data-slot=input-group-control]:focus-visible]:border-zinc-300 dark:has-[[data-slot=input-group-control]:focus-visible]:border-zinc-700">
               <InputGroupTextarea
                 ref={textareaRef}
-                placeholder="Ask RentMatch AI to find homes, check rent trends, or compare neighborhoods in Gandhinagar..."
+                placeholder="Ask RentMatch AI to find homes, compare areas, or get landlord visit questions for shortlisted properties..."
                 value={inputValue}
                 onChange={(e) => setInputValue(e.target.value)}
                 onKeyDown={handleKeyDown}
