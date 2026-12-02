@@ -202,6 +202,37 @@ class SavedProperty(Base):
     )
 
 
+class SavedVisitQuestion(Base):
+    __tablename__ = "saved_visit_questions"
+    __table_args__ = (
+        CheckConstraint(
+            "LENGTH(TRIM(question_text)) > 0",
+            name="saved_visit_questions_text_not_empty",
+        ),
+        UniqueConstraint(
+            "user_id",
+            "property_id",
+            "question_text",
+            name="uq_saved_visit_questions_user_property_text",
+        ),
+        Index("idx_saved_visit_questions_property", "property_id"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, server_default=text("gen_random_uuid()")
+    )
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+    )
+    property_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("properties.id", ondelete="CASCADE"), nullable=False
+    )
+    question_text: Mapped[str] = mapped_column(String(500), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+
+
 class SavedQuestion(Base):
     __tablename__ = "saved_questions"
     __table_args__ = (

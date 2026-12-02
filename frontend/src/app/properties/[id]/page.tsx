@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import {
   ArrowLeft,
@@ -22,12 +22,11 @@ import {
   ChevronLeft,
   ChevronRight,
   HelpCircle,
-  Clock,
-  Compass,
+  ClipboardList,
 } from 'lucide-react';
 import { useAuth } from '../../../context/AuthContext';
 import { useProperty } from '../../../context/PropertyContext';
-import { PropertyService } from '../../../services/propertyService';
+import { PropertyService, type SavedVisitQuestion } from '../../../services/propertyService';
 import { PROPERTY_STATUS, type Property } from '../../../constants/initialData';
 import { usePageCurtains } from '../../../components/ui/page-curtains';
 import { PropertyDetailSkeleton } from '@/src/components/property';
@@ -42,7 +41,8 @@ function PropertyDetailsContent() {
   const id = params?.id as string;
   const { navigateWithCurtains } = usePageCurtains();
 
-  const { user, token } = useAuth();
+  const { user, token, loading: authLoading, openAuthModal } = useAuth();
+  const userId = user ? String(user.id) : null;
   const {
     properties,
     propertiesLoading,
@@ -58,8 +58,156 @@ function PropertyDetailsContent() {
   const [activeImageIndex, setActiveImageIndex] = useState(0);
   const [fetchedProperty, setFetchedProperty] = useState<Property | null>(null);
   const [isFetchingProperty, setIsFetchingProperty] = useState(false);
+  const [generatedQuestions, setGeneratedQuestions] = useState<{
+    propertyId: string;
+    questions: string[];
+  } | null>(null);
+  const [selectedQuestions, setSelectedQuestions] = useState<{
+    propertyId: string;
+    questions: string[];
+  } | null>(null);
+  const [generationError, setGenerationError] = useState<{ propertyId: string; message: string } | null>(null);
+  const [generatingPropertyId, setGeneratingPropertyId] = useState<string | null>(null);
+  const [savingFor, setSavingFor] = useState<{ propertyId: string; userId: string } | null>(null);
+  const [savedQuestions, setSavedQuestions] = useState<{
+    propertyId: string;
+    userId: string;
+    questions: SavedVisitQuestion[];
+    error?: string;
+  } | null>(null);
+  const [savedQuestionsLoadingFor, setSavedQuestionsLoadingFor] = useState<{
+    propertyId: string;
+    userId: string;
+  } | null>(null);
+  const generationRequestId = useRef(0);
+  const currentPropertyId = useRef(id);
+  const currentUserId = useRef(userId);
 
-  const property = properties.find((p) => String(p.id) === String(id)) || fetchedProperty;
+  const property = properties.find((p) => String(p.id) === String(id))
+    || (String(fetchedProperty?.id) === String(id) ? fetchedProperty : null);
+
+  useEffect(() => {
+    currentPropertyId.current = id;
+    generationRequestId.current += 1;
+    setGeneratedQuestions(null);
+    setSelectedQuestions(null);
+    setGenerationError(null);
+    setGeneratingPropertyId(null);
+    setSavingFor(null);
+  }, [id]);
+
+  useEffect(() => {
+    currentUserId.current = userId;
+    setSavingFor(null);
+  }, [userId]);
+
+  useEffect(() => {
+    if (!token || !userId) {
+      setSavedQuestions(null);
+      setSavedQuestionsLoadingFor(null);
+      return;
+    }
+
+    let active = true;
+    setSavedQuestions({ propertyId: id, userId, questions: [] });
+    setSavedQuestionsLoadingFor({ propertyId: id, userId });
+    void PropertyService.getSavedVisitQuestions(token, id)
+      .then((questions) => {
+        if (active) setSavedQuestions({ propertyId: id, userId, questions });
+      })
+      .catch((error: unknown) => {
+        if (!active) return;
+        const message = error instanceof Error ? error.message : 'Failed to load saved visit questions.';
+        setSavedQuestions({ propertyId: id, userId, questions: [], error: message });
+      })
+      .finally(() => {
+        if (active) setSavedQuestionsLoadingFor(null);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [id, token, userId]);
+
+  const handleGenerateVisitQuestions = async () => {
+    const targetPropertyId = id;
+    const requestId = generationRequestId.current + 1;
+    generationRequestId.current = requestId;
+    setGeneratingPropertyId(targetPropertyId);
+    setGenerationError(null);
+    setGeneratedQuestions(null);
+    setSelectedQuestions({ propertyId: targetPropertyId, questions: [] });
+    try {
+      const questions = await PropertyService.generateVisitQuestions(targetPropertyId);
+      if (currentPropertyId.current !== targetPropertyId || generationRequestId.current !== requestId) return;
+      setGeneratedQuestions({ propertyId: targetPropertyId, questions });
+    } catch (error: unknown) {
+      if (currentPropertyId.current !== targetPropertyId || generationRequestId.current !== requestId) return;
+      const message = error instanceof Error ? error.message : 'Failed to generate visit questions.';
+      setGenerationError({ propertyId: targetPropertyId, message });
+    } finally {
+      if (generationRequestId.current === requestId) setGeneratingPropertyId(null);
+    }
+  };
+
+  const toggleVisitQuestionSelection = (question: string) => {
+    setSelectedQuestions((current) => {
+      const selected = current?.propertyId === id ? current.questions : [];
+      return {
+        propertyId: id,
+        questions: selected.includes(question)
+          ? selected.filter((item) => item !== question)
+          : [...selected, question],
+      };
+    });
+  };
+
+  const handleSaveVisitQuestions = async () => {
+    if (authLoading) return;
+    if (!token || !user) {
+      openAuthModal('login');
+      return;
+    }
+    const questions = selectedQuestions?.propertyId === id ? selectedQuestions.questions : [];
+    if (questions.length === 0) return;
+
+    const targetPropertyId = id;
+    const activeUserId = String(user.id);
+    setSavingFor({ propertyId: targetPropertyId, userId: activeUserId });
+    try {
+      const saved = await PropertyService.saveVisitQuestions(token, targetPropertyId, questions);
+      if (currentPropertyId.current !== targetPropertyId || currentUserId.current !== activeUserId) return;
+      setSavedQuestions({ propertyId: targetPropertyId, userId: activeUserId, questions: saved });
+      setSelectedQuestions({ propertyId: targetPropertyId, questions: [] });
+      showToast('Selected visit questions saved.', 'success');
+    } catch (error: unknown) {
+      if (currentPropertyId.current !== targetPropertyId || currentUserId.current !== activeUserId) return;
+      const message = error instanceof Error ? error.message : 'Failed to save visit questions.';
+      showToast(message, 'error', 'Save Questions Error');
+    } finally {
+      if (currentPropertyId.current === targetPropertyId && currentUserId.current === activeUserId) {
+        setSavingFor(null);
+      }
+    }
+  };
+
+  const handleRemoveSavedQuestion = async (questionId: string) => {
+    if (!token || !user) return;
+    const targetPropertyId = id;
+    const activeUserId = String(user.id);
+    try {
+      await PropertyService.deleteSavedVisitQuestion(token, targetPropertyId, questionId);
+      if (currentPropertyId.current !== targetPropertyId || currentUserId.current !== activeUserId) return;
+      setSavedQuestions((current) => current?.propertyId === targetPropertyId && current.userId === activeUserId
+        ? { ...current, questions: current.questions.filter((question) => question.id !== questionId) }
+        : current);
+      showToast('Saved visit question removed.', 'success');
+    } catch (error: unknown) {
+      if (currentPropertyId.current !== targetPropertyId || currentUserId.current !== activeUserId) return;
+      const message = error instanceof Error ? error.message : 'Failed to remove saved visit question.';
+      showToast(message, 'error', 'Remove Question Error');
+    }
+  };
 
   useEffect(() => {
     if (propertiesLoading || properties.some((item) => String(item.id) === String(id))) return;
@@ -113,6 +261,21 @@ function PropertyDetailsContent() {
   const isSaved = saved.includes(property.id);
   const isOwner = Boolean(user && String(user.id) === String(property.listerId));
   const isInactive = property.status === PROPERTY_STATUS.INACTIVE;
+  const questionsForProperty = generatedQuestions?.propertyId === id ? generatedQuestions.questions : [];
+  const selectedForProperty = selectedQuestions?.propertyId === id ? selectedQuestions.questions : [];
+  const savedUserId = user ? String(user.id) : null;
+  const savedForProperty = savedQuestions?.propertyId === id && savedQuestions.userId === savedUserId
+    ? savedQuestions
+    : null;
+  const isLoadingSavedQuestions = Boolean(
+    savedUserId
+    && savedQuestionsLoadingFor?.propertyId === id
+    && savedQuestionsLoadingFor.userId === savedUserId,
+  );
+  const isGeneratingQuestions = generatingPropertyId === id;
+  const isSavingQuestions = Boolean(
+    savingFor?.propertyId === id && savingFor.userId === savedUserId,
+  );
 
   const images = property.gallery?.length ? property.gallery : [property.image];
 
@@ -413,30 +576,111 @@ function PropertyDetailsContent() {
               <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-zinc-400 dark:text-zinc-500 block mb-1">
                 BE PREPARED FOR A VISIT
               </span>
-              <h2 className="text-xl sm:text-2xl font-black text-zinc-950 dark:text-white tracking-tight mb-4">
+              <h2 className="text-xl sm:text-2xl font-black text-zinc-950 dark:text-white tracking-tight mb-3">
                 Recommended Landlord Visit Questions
               </h2>
-              <ul className="space-y-3 text-xs sm:text-sm text-zinc-700 dark:text-zinc-300 mb-6">
-                <li className="flex items-start gap-2.5">
-                  <HelpCircle size={15} className="text-zinc-400 shrink-0 mt-0.5" />
-                  <span>What maintenance charges are covered in the {money(property.rent)} monthly rent?</span>
-                </li>
-                <li className="flex items-start gap-2.5">
-                  <HelpCircle size={15} className="text-zinc-400 shrink-0 mt-0.5" />
-                  <span>What are the exact security deposit refund clauses and notice periods?</span>
-                </li>
-                <li className="flex items-start gap-2.5">
-                  <HelpCircle size={15} className="text-zinc-400 shrink-0 mt-0.5" />
-                  <span>Is 24/7 water supply and power backup provided?</span>
-                </li>
-                <li className="flex items-start gap-2.5">
-                  <HelpCircle size={15} className="text-zinc-400 shrink-0 mt-0.5" />
-                  <span>Are visitor restrictions or gated community guidelines applicable?</span>
-                </li>
-              </ul>
-              <small className="text-xs text-zinc-400 dark:text-zinc-500 block">
-                Visit questions assist tenants in evaluating homes thoroughly.
-              </small>
+              <p className="text-xs sm:text-sm text-zinc-600 dark:text-zinc-400 mb-5">
+                Generate questions from this listing, then choose which ones to keep for your visit.
+              </p>
+              <button
+                type="button"
+                className="inline-flex items-center justify-center gap-2 rounded-full bg-zinc-950 hover:bg-zinc-800 dark:bg-white dark:hover:bg-zinc-200 text-white dark:text-zinc-950 font-bold px-5 py-2.5 text-xs transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
+                onClick={() => void handleGenerateVisitQuestions()}
+                disabled={isGeneratingQuestions}
+              >
+                <ClipboardList size={15} />
+                {isGeneratingQuestions ? 'Generating questions…' : 'Generate visit questions'}
+              </button>
+
+              {generationError?.propertyId === id && (
+                <p role="alert" className="mt-4 text-xs text-red-600 dark:text-red-400">
+                  {generationError.message}
+                </p>
+              )}
+              {generatedQuestions?.propertyId === id && questionsForProperty.length === 0 && !isGeneratingQuestions && (
+                <p className="mt-4 text-xs text-zinc-500 dark:text-zinc-400">
+                  No questions were returned. Please try generating again.
+                </p>
+              )}
+              {questionsForProperty.length > 0 && (
+                <div className="mt-5 space-y-3">
+                  <ul className="space-y-2.5">
+                    {questionsForProperty.map((question) => (
+                      <li key={question}>
+                        <label className="flex items-start gap-3 rounded-2xl border border-zinc-200/80 dark:border-zinc-800 bg-zinc-50/70 dark:bg-zinc-950/40 p-3.5 text-xs sm:text-sm text-zinc-700 dark:text-zinc-300 cursor-pointer">
+                          <input
+                            type="checkbox"
+                            className="mt-0.5 accent-zinc-900 dark:accent-white"
+                            checked={selectedForProperty.includes(question)}
+                            onChange={() => toggleVisitQuestionSelection(question)}
+                          />
+                          <span>{question}</span>
+                        </label>
+                      </li>
+                    ))}
+                  </ul>
+                  {token && user ? (
+                    <button
+                      type="button"
+                      className="rounded-full border border-zinc-200 dark:border-zinc-700 px-5 py-2.5 text-xs font-bold text-zinc-800 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-900 disabled:opacity-50 disabled:cursor-not-allowed"
+                      onClick={() => void handleSaveVisitQuestions()}
+                      disabled={selectedForProperty.length === 0 || isSavingQuestions || authLoading}
+                    >
+                      {isSavingQuestions ? 'Saving…' : `Save selected${selectedForProperty.length ? ` (${selectedForProperty.length})` : ''}`}
+                    </button>
+                  ) : (
+                    <div className="flex flex-wrap items-center gap-3">
+                      <span className="text-xs text-zinc-500 dark:text-zinc-400">
+                        Sign in to save questions to your account.
+                      </span>
+                      <button
+                        type="button"
+                        className="text-xs font-bold text-zinc-950 dark:text-white underline underline-offset-4"
+                        onClick={() => openAuthModal('login')}
+                        disabled={authLoading}
+                      >
+                        Sign in
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              <div className="mt-7 border-t border-zinc-100 dark:border-zinc-850 pt-6">
+                <h3 className="text-sm font-bold text-zinc-950 dark:text-white mb-3">Saved for this property</h3>
+                {!user || authLoading ? (
+                  <p className="text-xs text-zinc-500 dark:text-zinc-400">
+                    Sign in to view your saved visit questions.
+                  </p>
+                ) : isLoadingSavedQuestions ? (
+                  <p className="text-xs text-zinc-500 dark:text-zinc-400">Loading saved questions…</p>
+                ) : savedForProperty?.error ? (
+                  <p role="alert" className="text-xs text-red-600 dark:text-red-400">{savedForProperty.error}</p>
+                ) : savedForProperty?.questions.length ? (
+                  <ul className="space-y-2.5">
+                    {savedForProperty.questions.map((question) => (
+                      <li
+                        key={question.id}
+                        className="flex items-start gap-3 rounded-2xl border border-zinc-200/80 dark:border-zinc-800 p-3.5 text-xs sm:text-sm text-zinc-700 dark:text-zinc-300"
+                      >
+                        <HelpCircle size={15} className="mt-0.5 shrink-0 text-zinc-400" />
+                        <span className="flex-1">{question.question_text}</span>
+                        <button
+                          type="button"
+                          aria-label="Remove saved question"
+                          title="Remove saved question"
+                          className="shrink-0 rounded-md p-1 text-zinc-400 hover:text-red-600"
+                          onClick={() => void handleRemoveSavedQuestion(question.id)}
+                        >
+                          <Trash2 size={14} />
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="text-xs text-zinc-500 dark:text-zinc-400">No questions saved for this property yet.</p>
+                )}
+              </div>
             </section>
           </div>
 
