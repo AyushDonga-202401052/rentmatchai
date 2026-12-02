@@ -550,3 +550,104 @@ def test_ai_search_returns_all_matches_above_50_strictly_sorted_no_top5_cap(test
     # TOP MATCH badge only on index 0
     assert cards[0]["badge"] == "TOP MATCH"
     assert all(c["badge"] is None for c in cards[1:])
+
+
+def test_min_match_score_defaults_to_50_and_supports_custom_threshold(test_env):
+    client, db, _tenant, other_user, _box = test_env
+
+    # Add a partial match in Kudasan that scores between 50 and 75 (over budget & semi-furnished)
+    partial_prop = Property(
+        id=uuid.uuid4(),
+        owner_id=other_user.id,
+        title="Kudasan Mid-Match Flat",
+        description="2 BHK flat in Kudasan.",
+        property_type="apartment",
+        listing_type="rent",
+        monthly_rent=Decimal("28000.00"),  # over 15% above 22000 -> 0/35 budget (scores ~62%)
+        bedrooms=2,
+        bathrooms=Decimal("2.0"),
+        furnishing_status="semi-furnished",  # 5/10 furnishing
+        locality="Kudasan",  # 25/25 locality
+        city="Gandhinagar",
+        state="Gujarat",
+        status="published",
+    )
+    db.add(partial_prop)
+    db.commit()
+
+    query = "2 BHK furnished apartment in Kudasan under ₹22,000"
+
+    # (a) Omitting min_match_score defaults to 50
+    default_res = client.post("/api/v1/ai-search/query", json={"query": query})
+    assert default_res.status_code == 200, default_res.text
+    default_data = default_res.json()
+    assert default_data["applied_min_match_score"] == 50
+    default_cards = default_data["assistant_message"]["properties"]
+    assert any(c["title"] == "Kudasan Mid-Match Flat" for c in default_cards)
+    assert all(c["matchScore"] > 50 for c in default_cards)
+
+    # (b) Custom min_match_score=75 strictly returns only listings scoring > 75
+    strict_res = client.post("/api/v1/ai-search/query", json={"query": query, "min_match_score": 75})
+    assert strict_res.status_code == 200, strict_res.text
+    strict_data = strict_res.json()
+    assert strict_data["applied_min_match_score"] == 75
+    strict_cards = strict_data["assistant_message"]["properties"]
+    assert len(strict_cards) >= 1
+    assert all(c["matchScore"] > 75 for c in strict_cards)
+    assert all(c["title"] != "Kudasan Mid-Match Flat" for c in strict_cards)
+
+
+def test_min_match_score_smart_recovery_when_zero_results(test_env):
+    client, *_ = test_env
+
+    # Query where top seeded listing ("Shivalik Parkview 2 BHK") scores < 99 (or test with 99 threshold)
+    # Using "2 BHK furnished in Raysan under ₹22,000" -> Kudasan/Infocity listings score around 60-80%, none > 95%
+    res = client.post(
+        "/api/v1/ai-search/query",
+        json={"query": "2 BHK furnished house in Raysan under ₹22,000 with pool", "min_match_score": 95},
+    )
+    assert res.status_code == 200, res.text
+    data = res.json()
+
+    assert data["applied_min_match_score"] == 95
+    assert data["assistant_message"]["properties"] == []
+
+    highest = data["highest_available_score"]
+    suggested = data["suggested_threshold"]
+    suggested_count = data["suggested_match_count"]
+
+    assert highest is not None and highest <= 95
+    assert suggested is not None and suggested % 5 == 0
+    assert suggested < highest
+    assert suggested == max(0, ((highest - 1) // 5) * 5)
+    assert suggested_count >= 1
+
+    reply = data["assistant_message"]["content"]
+    assert "95%" in reply
+    assert f"{highest}%" in reply
+    assert f"{suggested}%" in reply
+    assert str(suggested_count) in reply
+
+    # Verify querying with the suggested_threshold actually returns suggested_count properties
+    retry_res = client.post(
+        "/api/v1/ai-search/query",
+        json={"query": "2 BHK furnished house in Raysan under ₹22,000 with pool", "min_match_score": suggested},
+    )
+    assert retry_res.status_code == 200
+    assert len(retry_res.json()["assistant_message"]["properties"]) == suggested_count
+
+
+def test_smart_recovery_multiple_of_5_boundaries():
+    from app.services.ai_search import _compute_smart_recovery
+
+    assert _compute_smart_recovery([(78, 10000.0, None, [], None)]) == (78, 75, 1)  # type: ignore[arg-type]
+    assert _compute_smart_recovery([(75, 10000.0, None, [], None)]) == (75, 70, 1)  # type: ignore[arg-type]
+    assert _compute_smart_recovery([(5, 10000.0, None, [], None)]) == (5, 0, 1)  # type: ignore[arg-type]
+    assert _compute_smart_recovery([(0, 10000.0, None, [], None)]) == (0, 0, 0)  # type: ignore[arg-type]
+    assert _compute_smart_recovery([]) == (None, None, 0)
+
+
+def test_min_match_score_validation_rejects_out_of_range(test_env):
+    client, *_ = test_env
+    assert client.post("/api/v1/ai-search/query", json={"query": "2 BHK", "min_match_score": -1}).status_code == 422
+    assert client.post("/api/v1/ai-search/query", json={"query": "2 BHK", "min_match_score": 101}).status_code == 422
