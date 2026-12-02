@@ -232,7 +232,7 @@ export default function ForgotPasswordModal({
         animate={{ opacity: 1, scale: 1, y: 0 }}
         exit={{ opacity: 0, scale: 0.96, y: 10 }}
         transition={{ type: 'spring', damping: 26, stiffness: 300 }}
-        className="relative w-full max-w-md rounded-3xl border border-border bg-card p-6 sm:p-8 shadow-2xl shadow-zinc-950/20 dark:shadow-black/70 my-auto"
+        className="relative w-full max-w-md rounded-3xl border border-border bg-card p-5 sm:p-8 shadow-2xl shadow-zinc-950/20 dark:shadow-black/70 my-auto"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Dismiss Button */}

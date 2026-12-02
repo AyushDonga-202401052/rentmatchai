@@ -168,7 +168,7 @@ export function SignupForm({
 
   return (
     <div className={cn('flex flex-col gap-5', className)} {...props}>
-      <Card className="relative overflow-hidden border border-zinc-200/90 dark:border-zinc-800 bg-white dark:bg-zinc-950 shadow-xl shadow-zinc-900/5 dark:shadow-black/50 rounded-3xl p-7 sm:p-9">
+      <Card className="relative overflow-hidden border border-zinc-200/90 dark:border-zinc-800 bg-white dark:bg-zinc-950 shadow-xl shadow-zinc-900/5 dark:shadow-black/50 rounded-3xl p-5 sm:p-9">
         <BorderBeam
           size={80}
           duration={8}
@@ -198,7 +198,7 @@ export function SignupForm({
               </span>
             )}
           </div>
-          <div className="relative grid grid-cols-2 gap-2 p-1 bg-zinc-100 dark:bg-zinc-900 rounded-2xl mb-4">
+          <div className="relative grid grid-cols-1 sm:grid-cols-2 gap-1.5 sm:gap-2 p-1 bg-zinc-100 dark:bg-zinc-900 rounded-2xl mb-4">
             <button
               type="button"
               disabled={loading || isRedirecting}
@@ -324,7 +324,7 @@ export function SignupForm({
           )}
 
           <form noValidate onSubmit={handleSubmit} className="space-y-3.5">
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <FieldLabel htmlFor="firstName" className="text-xs font-semibold text-zinc-800 dark:text-zinc-200 mb-1">
                   First Name *

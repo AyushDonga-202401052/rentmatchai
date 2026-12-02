@@ -113,7 +113,7 @@ export function LoginForm({
 
   return (
     <div className={cn('flex flex-col gap-5', className)} {...props}>
-      <Card className="relative overflow-hidden border border-zinc-200/90 dark:border-zinc-800 bg-white dark:bg-zinc-950 shadow-xl shadow-zinc-900/5 dark:shadow-black/50 rounded-3xl p-7 sm:p-9">
+      <Card className="relative overflow-hidden border border-zinc-200/90 dark:border-zinc-800 bg-white dark:bg-zinc-950 shadow-xl shadow-zinc-900/5 dark:shadow-black/50 rounded-3xl p-5 sm:p-9">
         <BorderBeam
           size={70}
           duration={8}

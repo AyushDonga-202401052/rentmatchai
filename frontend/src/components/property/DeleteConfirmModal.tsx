@@ -32,7 +32,7 @@ export default function DeleteConfirmModal({
         animate={{ opacity: 1, scale: 1, y: 0 }}
         exit={{ opacity: 0, scale: 0.95, y: 8 }}
         transition={{ type: 'spring', damping: 25, stiffness: 300 }}
-        className="relative w-full max-w-md rounded-3xl border border-border bg-card p-6 sm:p-7 shadow-2xl shadow-zinc-950/20 dark:shadow-black/70 my-auto text-center"
+        className="relative w-full max-w-md rounded-3xl border border-border bg-card p-5 sm:p-7 shadow-2xl shadow-zinc-950/20 dark:shadow-black/70 my-auto text-center"
         onClick={(e) => e.stopPropagation()}
       >
         <button
@@ -60,7 +60,7 @@ export default function DeleteConfirmModal({
           <span>This will delete the row permanently from the database. This action cannot be reversed.</span>
         </div>
 
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3">
           <button
             type="button"
             className="py-3 px-4 rounded-full border border-zinc-200 dark:border-zinc-800 text-xs font-semibold text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-900 transition-colors cursor-pointer active:scale-95 disabled:opacity-50"

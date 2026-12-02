@@ -212,7 +212,7 @@ function PropertyDetailsContent() {
     <div className="min-h-screen bg-background text-foreground pb-24 sm:pb-32">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 sm:pt-8">
         {/* Back Navigation Bar */}
-        <div className="mb-6 flex items-center justify-between">
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-2.5">
           <button
             type="button"
             className="inline-flex items-center gap-2 text-xs font-semibold text-zinc-600 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white transition-colors cursor-pointer py-1.5 px-3 rounded-full hover:bg-zinc-100 dark:hover:bg-zinc-900 active:scale-95"
@@ -395,7 +395,7 @@ function PropertyDetailsContent() {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10">
           <div className="lg:col-span-8 space-y-10">
             {/* Section 1: The Space */}
-            <section className="p-7 sm:p-9 rounded-3xl border border-border bg-card shadow-xs">
+            <section className="p-5 sm:p-9 rounded-3xl border border-border bg-card shadow-xs">
               <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-zinc-400 dark:text-zinc-500 block mb-1">
                 THE SPACE
               </span>
@@ -438,7 +438,7 @@ function PropertyDetailsContent() {
             </section>
 
             {/* Section 2: Amenities */}
-            <section className="p-7 sm:p-9 rounded-3xl border border-border bg-card shadow-xs">
+            <section className="p-5 sm:p-9 rounded-3xl border border-border bg-card shadow-xs">
               <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-zinc-400 dark:text-zinc-500 block mb-1">
                 AMENITIES &amp; SPECIFICATIONS
               </span>
@@ -494,7 +494,7 @@ function PropertyDetailsContent() {
 
             {/* Section 4: Visit Checklist Questions (Tenant-only AI feature) */}
             {!isLister && (
-            <Card className="rounded-3xl p-7 sm:p-9 shadow-xs ring-border">
+            <Card className="rounded-3xl p-5 sm:p-9 shadow-xs ring-border">
               <CardHeader className="px-0 pt-0">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
@@ -639,31 +639,31 @@ function PropertyDetailsContent() {
               </div>
 
               <div className="space-y-3.5 py-4 border-y border-zinc-100 dark:border-zinc-850 text-xs mb-6">
-                <div className="flex items-center justify-between text-zinc-600 dark:text-zinc-400">
-                  <span>Security deposit</span>
-                  <b className="text-zinc-950 dark:text-white tabular-nums">
+                <div className="flex items-center justify-between gap-4 text-zinc-600 dark:text-zinc-400">
+                  <span className="shrink-0">Security deposit</span>
+                  <b className="text-zinc-950 dark:text-white tabular-nums text-right">
                     {money(property.deposit || property.rent * 2)}
                   </b>
                 </div>
 
-                <div className="flex items-center justify-between text-zinc-600 dark:text-zinc-400">
-                  <span>Furnishing</span>
-                  <b className="text-zinc-950 dark:text-white">{property.furnishing}</b>
+                <div className="flex items-center justify-between gap-4 text-zinc-600 dark:text-zinc-400">
+                  <span className="shrink-0">Furnishing</span>
+                  <b className="text-zinc-950 dark:text-white text-right">{property.furnishing}</b>
                 </div>
 
-                <div className="flex items-center justify-between text-zinc-600 dark:text-zinc-400">
-                  <span>Availability</span>
-                  <b className="text-zinc-950 dark:text-white">{property.availableFrom || 'Available now'}</b>
+                <div className="flex items-center justify-between gap-4 text-zinc-600 dark:text-zinc-400">
+                  <span className="shrink-0">Availability</span>
+                  <b className="text-zinc-950 dark:text-white text-right">{property.availableFrom || 'Available now'}</b>
                 </div>
 
-                <div className="flex items-center justify-between text-zinc-600 dark:text-zinc-400">
-                  <span>Lister Name</span>
-                  <b className="text-zinc-950 dark:text-white">{property.listerName || 'Verified Lister'}</b>
+                <div className="flex items-center justify-between gap-4 text-zinc-600 dark:text-zinc-400">
+                  <span className="shrink-0">Lister Name</span>
+                  <b className="text-zinc-950 dark:text-white text-right break-words min-w-0">{property.listerName || 'Verified Lister'}</b>
                 </div>
 
-                <div className="flex items-center justify-between text-zinc-600 dark:text-zinc-400">
-                  <span>Commute estimate</span>
-                  <b className="text-zinc-950 dark:text-white">{property.commute || '15-20 min'}</b>
+                <div className="flex items-center justify-between gap-4 text-zinc-600 dark:text-zinc-400">
+                  <span className="shrink-0">Commute estimate</span>
+                  <b className="text-zinc-950 dark:text-white text-right break-words min-w-0">{property.commute || '15-20 min'}</b>
                 </div>
               </div>
 
@@ -695,7 +695,7 @@ function PropertyDetailsContent() {
                   <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-400 block mb-2.5">
                     Lister Quick Actions
                   </span>
-                  <div className="grid grid-cols-2 gap-2">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                     <button
                       type="button"
                       className="inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl border border-zinc-200 dark:border-zinc-800 text-xs font-semibold text-zinc-800 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-900 transition-colors cursor-pointer"

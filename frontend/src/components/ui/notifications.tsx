@@ -332,7 +332,7 @@ const CSS = `
   --ntf-muted: #71717a;
   --ntf-red: #ef4444;
   position: fixed; bottom: 20px; z-index: 9999;
-  width: min(400px, calc(100vw - 32px));
+  width: min(400px, calc(100vw - 40px));
   margin: 0; padding: 0; list-style: none;
   transition: height .3s cubic-bezier(.22,1,.36,1);
   font-family: inherit;

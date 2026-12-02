@@ -7,7 +7,7 @@ export function AuthCardSkeleton({ mode = 'login' }: { mode?: 'login' | 'signup'
       {/* Title & Subtitle */}
       <div className="space-y-2 text-center flex flex-col items-center">
         <Skeleton className="h-7 w-48 rounded-lg bg-zinc-200/80 dark:bg-zinc-800/80" />
-        <Skeleton className="h-4 w-64 rounded-md bg-zinc-200/60 dark:bg-zinc-800/60" />
+        <Skeleton className="h-4 w-full max-w-64 rounded-md bg-zinc-200/60 dark:bg-zinc-800/60" />
       </div>
 
       {/* Role Selector Skeleton (if signup) */}

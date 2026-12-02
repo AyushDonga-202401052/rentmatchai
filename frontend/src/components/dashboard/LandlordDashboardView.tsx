@@ -132,8 +132,8 @@ export default function LandlordDashboardView() {
               <TrendingUp size={15} />
             </div>
           </div>
-          <div className="mt-3 flex items-baseline gap-2">
-            <span className="text-3xl font-black tracking-tight text-zinc-950 dark:text-white tabular-nums">
+          <div className="mt-3 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+            <span className="text-2xl sm:text-3xl font-black tracking-tight text-zinc-950 dark:text-white tabular-nums">
               {money(totalMonthlyRent)}
             </span>
             <span className="text-xs text-zinc-500 dark:text-zinc-400 font-medium">/mo</span>

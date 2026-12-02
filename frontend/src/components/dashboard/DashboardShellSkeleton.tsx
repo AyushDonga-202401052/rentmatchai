@@ -50,7 +50,7 @@ export function DashboardShellSkeleton() {
           {/* Welcome/Kicker Skeleton */}
           <div className="space-y-2">
             <Skeleton className="h-7 w-56 rounded-xl bg-zinc-200/80 dark:bg-zinc-800/80" />
-            <Skeleton className="h-4 w-80 rounded-md bg-zinc-200/60 dark:bg-zinc-800/60" />
+            <Skeleton className="h-4 w-full max-w-80 rounded-md bg-zinc-200/60 dark:bg-zinc-800/60" />
           </div>
 
           {/* Top Metric Cards Skeleton */}

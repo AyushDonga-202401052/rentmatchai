@@ -205,7 +205,7 @@ export default function TenantDashboardView() {
 
       {/* 3. Shortlisted Homes Spotlight */}
       <section className="space-y-4">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="text-lg sm:text-xl font-bold tracking-tight text-zinc-950 dark:text-white">
               Your Shortlist
@@ -262,7 +262,7 @@ export default function TenantDashboardView() {
 
       {/* 4. Top Recommended AI Matches */}
       <section className="space-y-4">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="text-lg sm:text-xl font-bold tracking-tight text-zinc-950 dark:text-white">
               Top Matches for Your Profile

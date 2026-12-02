@@ -14,7 +14,7 @@ export function PropertyDetailSkeleton() {
         <div className="space-y-2.5 flex-1">
           <Skeleton className="h-4 w-44 rounded-md bg-zinc-200/70 dark:bg-zinc-800/70" />
           <Skeleton className="h-8 w-3/4 max-w-lg rounded-xl bg-zinc-200/80 dark:bg-zinc-800/80" />
-          <Skeleton className="h-4 w-72 rounded-md bg-zinc-200/60 dark:bg-zinc-800/60" />
+          <Skeleton className="h-4 w-full max-w-72 rounded-md bg-zinc-200/60 dark:bg-zinc-800/60" />
         </div>
         <div className="flex items-center gap-2">
           <Skeleton className="h-9 w-28 rounded-xl bg-zinc-200/70 dark:bg-zinc-800/70" />

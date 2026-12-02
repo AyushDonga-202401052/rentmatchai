@@ -94,7 +94,7 @@ export function OtpInput({
   };
 
   return (
-    <div className={cn('flex items-center justify-center gap-2 sm:gap-2.5', className)}>
+    <div className={cn('w-full max-w-xs mx-auto flex items-center justify-center gap-1.5 sm:gap-2.5', className)}>
       {digits.map((digit, idx) => (
         <input
           key={idx}
@@ -113,7 +113,7 @@ export function OtpInput({
           onPaste={handlePaste}
           onFocus={(e) => e.target.select()}
           className={cn(
-            'w-11 h-12 sm:w-12 sm:h-14 text-center text-lg sm:text-xl font-bold font-mono rounded-xl border transition-all outline-none',
+            'flex-1 min-w-0 max-w-11 sm:max-w-12 h-11 sm:h-14 text-center text-lg sm:text-xl font-bold font-mono rounded-xl border transition-all outline-none',
             'bg-zinc-50 dark:bg-zinc-900/60 text-zinc-950 dark:text-white',
             'border-zinc-200 dark:border-zinc-800',
             'focus:border-[#E8510E] dark:focus:border-[#F06A32] focus:ring-2 focus:ring-[#E8510E]/20 dark:focus:ring-[#F06A32]/20',

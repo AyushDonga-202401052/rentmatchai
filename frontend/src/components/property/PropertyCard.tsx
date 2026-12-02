@@ -72,17 +72,18 @@ export default function PropertyCard({
         {/* Minimal Dark Gradient Vignette for Badge Contrast */}
         <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-black/20 pointer-events-none" />
 
-        {/* Property Type Badge - Editorial Minimalist */}
-        <span className="absolute top-3.5 left-3.5 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider rounded-md bg-white/90 dark:bg-zinc-950/90 text-zinc-900 dark:text-white backdrop-blur-md border border-zinc-200/50 dark:border-zinc-800 shadow-xs">
-          {p.propertyType || 'Apartment'}
-        </span>
-
-        {/* Verified Direct Landlord Pill */}
-        {p.verified && (
-          <span className="absolute top-3.5 left-24 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider rounded-md bg-zinc-950/80 dark:bg-white/90 text-white dark:text-zinc-950 backdrop-blur-md border border-white/20 dark:border-zinc-200 shadow-xs flex items-center gap-1">
-            <ShieldCheck size={11} /> Verified
+        {/* Property Type & Verified Badges */}
+        <div className="absolute top-3.5 left-3.5 right-14 flex flex-wrap items-center gap-1.5 pointer-events-none">
+          <span className="px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider rounded-md bg-white/90 dark:bg-zinc-950/90 text-zinc-900 dark:text-white backdrop-blur-md border border-zinc-200/50 dark:border-zinc-800 shadow-xs">
+            {p.propertyType || 'Apartment'}
           </span>
-        )}
+
+          {p.verified && (
+            <span className="px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider rounded-md bg-zinc-950/80 dark:bg-white/90 text-white dark:text-zinc-950 backdrop-blur-md border border-white/20 dark:border-zinc-200 shadow-xs flex items-center gap-1">
+              <ShieldCheck size={11} /> Verified
+            </span>
+          )}
+        </div>
 
         {/* Shortlist Minimalist Heart Button */}
         <button
@@ -141,13 +142,13 @@ export default function PropertyCard({
       {/* Card Content - Editorial Layout */}
       <div className="p-5 flex flex-col flex-1 bg-white dark:bg-zinc-900">
         {/* Locality Kicker */}
-        <div className="flex items-center justify-between text-[11px] font-semibold tracking-wider uppercase text-zinc-500 dark:text-zinc-400 mb-1.5">
-          <span className="flex items-center gap-1 truncate">
+        <div className="flex items-center justify-between gap-2 text-[11px] font-semibold tracking-wider uppercase text-zinc-500 dark:text-zinc-400 mb-1.5">
+          <span className="flex items-center gap-1 min-w-0 truncate">
             <MapPin size={12} className="text-zinc-400 shrink-0" />
-            {p.location}
+            <span className="truncate">{p.location}</span>
           </span>
           {p.furnishing && (
-            <span className="text-[10px] font-medium tracking-normal text-zinc-600 dark:text-zinc-400">
+            <span className="text-[10px] font-medium tracking-normal text-zinc-600 dark:text-zinc-400 shrink-0">
               {p.furnishing}
             </span>
           )}
@@ -163,7 +164,7 @@ export default function PropertyCard({
         </button>
 
         {/* Price & Deposit */}
-        <div className="flex items-baseline justify-between gap-2 mb-3">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1 mb-3">
           <div className="text-2xl font-black tracking-tight text-zinc-950 dark:text-white">
             {money(p.rent)} <span className="text-xs font-normal tracking-normal text-zinc-500 dark:text-zinc-400">/ mo</span>
           </div>
@@ -175,7 +176,7 @@ export default function PropertyCard({
         </div>
 
         {/* Specs Row: BHK, Bath, Sqft with Hairline Dividers */}
-        <div className="flex items-center gap-3 py-2.5 border-y border-zinc-100 dark:border-zinc-900 text-xs text-zinc-600 dark:text-zinc-400 mb-3.5">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 py-2.5 border-y border-zinc-100 dark:border-zinc-900 text-xs text-zinc-600 dark:text-zinc-400 mb-3.5">
           <span className="flex items-center gap-1 font-medium">
             <BedDouble size={13} className="text-zinc-500" /> {p.bedrooms} Beds
           </span>

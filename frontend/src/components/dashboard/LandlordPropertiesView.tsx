@@ -133,7 +133,7 @@ export default function LandlordPropertiesView() {
         </div>
 
         {/* 2. Portfolio Stats Cards */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-8 pt-6 border-t border-zinc-100 dark:border-zinc-800/80">
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4 mt-8 pt-6 border-t border-zinc-100 dark:border-zinc-800/80">
           <div className="p-4 sm:p-5 rounded-xl bg-zinc-50/80 dark:bg-zinc-800/40 border border-zinc-100 dark:border-zinc-800/60">
             <span className="text-[11px] font-bold uppercase tracking-wider text-zinc-400 block mb-1">
               Total Properties
@@ -174,8 +174,8 @@ export default function LandlordPropertiesView() {
             <span className="text-[11px] font-bold uppercase tracking-wider text-zinc-400 block mb-1">
               Live Rent Roll
             </span>
-            <div className="flex items-baseline gap-2">
-              <span className="text-2xl sm:text-3xl font-black text-zinc-950 dark:text-white tabular-nums">
+            <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+              <span className="text-xl sm:text-3xl font-black text-zinc-950 dark:text-white tabular-nums">
                 {money(totalMonthlyRent)}
               </span>
               <span className="text-xs text-zinc-500 font-medium">/mo</span>

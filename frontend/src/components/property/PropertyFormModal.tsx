@@ -390,7 +390,7 @@ export default function PropertyFormModal({
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header (Pinned) */}
-        <div className="flex items-start justify-between gap-4 p-6 sm:p-8 pb-4 border-b border-zinc-100 dark:border-zinc-850 shrink-0">
+        <div className="flex items-start justify-between gap-3 sm:gap-4 p-4 sm:p-8 pb-4 border-b border-zinc-100 dark:border-zinc-850 shrink-0">
           <div>
             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider bg-zinc-100 dark:bg-zinc-900 text-zinc-900 dark:text-white border border-zinc-200/60 dark:border-zinc-800 mb-2">
               <Building2 size={12} /> {isEditing ? 'Editing Mode (Owner)' : 'New Listing Draft'}
@@ -418,7 +418,7 @@ export default function PropertyFormModal({
         <form onSubmit={handleSubmit} className="flex flex-col flex-1 min-h-0 overflow-hidden">
           <MessageScrollerProvider autoScroll={false} defaultScrollPosition="start">
             <MessageScroller className="flex-1 min-h-0">
-              <MessageScrollerViewport className="px-6 sm:px-8 py-5">
+              <MessageScrollerViewport className="px-4 sm:px-8 py-5">
                 <MessageScrollerContent className="gap-6 pb-2">
             {/* Section 1: Basic Information */}
             <div className="space-y-4">
@@ -631,7 +631,7 @@ export default function PropertyFormModal({
                 <label className="text-xs font-semibold text-zinc-800 dark:text-zinc-200 block">
                   Listing Visibility (State Diagram):
                 </label>
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3">
                   <button
                     type="button"
                     className={`flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl border text-xs font-semibold transition-all cursor-pointer ${
@@ -732,7 +732,7 @@ export default function PropertyFormModal({
                         </div>
                       </div>
 
-                      <div className="flex items-center gap-2 shrink-0">
+                      <div className="flex flex-wrap items-center gap-2 shrink-0">
                         <input
                           ref={fileInputRef}
                           type="file"
@@ -823,7 +823,7 @@ export default function PropertyFormModal({
           </MessageScrollerProvider>
 
           {/* Actions Footer (Pinned) */}
-          <div className="px-6 sm:px-8 py-4 border-t border-zinc-100 dark:border-zinc-850 flex items-center justify-end gap-3 bg-card/95 backdrop-blur-xs shrink-0">
+          <div className="px-4 sm:px-8 py-3.5 sm:py-4 border-t border-zinc-100 dark:border-zinc-850 flex flex-wrap items-center justify-end gap-2.5 sm:gap-3 bg-card/95 backdrop-blur-xs shrink-0">
             <button
               type="button"
               className="py-2.5 px-5 rounded-full border border-zinc-200 dark:border-zinc-800 text-xs font-semibold text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-900 transition-colors cursor-pointer active:scale-95"

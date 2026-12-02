@@ -5,6 +5,13 @@ All notable changes to RentMatch AI will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.8.5] - 2026-12-03
+
+### Fixed
+- Converted **RentmatchAI** (`/dashboard/ai-search`) search history sidebar into a responsive slide-over drawer on mobile (`< md`), defaulted it closed below `1024px`, stacked match cards/empty states cleanly on narrow screens, and made history delete actions visible on touch devices.
+- Prevented horizontal overflow on `320px`–`360px` screens across `Navbar`, `BrandLogo`, `DashboardLayout` header, `/privacy`, `/terms`, `OtpInput` 6-digit boxes, auth forms/modals (`AuthModal`, `SignupForm`, `LoginForm`, `ForgotPasswordModal`, `VerifyEmailOtpModal`), `PropertyFormModal`, `DeleteConfirmModal`, `ToastProvider`, `BentoGrid`, and loading skeletons (`PropertiesSkeleton`, `DashboardExploreSkeleton`, `DashboardShortlistSkeleton`, `DashboardShellSkeleton`, `AuthCardSkeleton`, `PropertyDetailSkeleton`).
+- Fixed `PropertyCard` badge overlap (`PropertyType` + `Verified`) and added wrapping across locality/furnishing, price/deposit, specs rows, property detail action bars/sticky rent specs, and landlord/tenant dashboard stat metrics (`LandlordPropertiesView`, `LandlordDashboardView`, `TenantDashboardView`).
+
 ## [0.8.4] - 2026-12-03
 
 ### Fixed

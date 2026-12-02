@@ -239,7 +239,7 @@ export default function AuthModal({
         animate={{ opacity: 1, scale: 1, y: 0 }}
         exit={{ opacity: 0, scale: 0.96, y: 10 }}
         transition={{ type: 'spring', damping: 26, stiffness: 300 }}
-        className="relative w-full max-w-lg rounded-3xl border border-border bg-card p-6 sm:p-8 shadow-2xl shadow-zinc-950/20 dark:shadow-black/70 my-auto flex flex-col max-h-[92svh]"
+        className="relative w-full max-w-lg rounded-3xl border border-border bg-card p-5 sm:p-8 shadow-2xl shadow-zinc-950/20 dark:shadow-black/70 my-auto flex flex-col max-h-[92svh]"
         onClick={(e) => e.stopPropagation()}
       >
         <button
@@ -412,7 +412,7 @@ export default function AuthModal({
                 <label className="text-xs font-semibold text-zinc-800 dark:text-zinc-200 block">
                   I am joining as:
                 </label>
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3">
                   <div
                     className={`p-3.5 rounded-2xl border transition-all cursor-pointer text-left ${
                       role === USER_ROLES.TENANT
@@ -455,7 +455,7 @@ export default function AuthModal({
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="space-y-1.5">
                   <label htmlFor="reg-first-name" className="text-xs font-semibold text-zinc-800 dark:text-zinc-200">
                     First Name

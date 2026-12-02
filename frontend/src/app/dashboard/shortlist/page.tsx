@@ -25,7 +25,7 @@ export function DashboardShortlistSkeleton() {
             <Skeleton className="h-7 w-36 rounded-lg bg-zinc-200/80 dark:bg-zinc-800/80" />
             <Skeleton className="h-5 w-20 rounded-md bg-zinc-200/60 dark:bg-zinc-800/60" />
           </div>
-          <Skeleton className="h-4 w-64 sm:w-80 rounded-md bg-zinc-200/60 dark:bg-zinc-800/60" />
+          <Skeleton className="h-4 w-full max-w-64 sm:max-w-80 rounded-md bg-zinc-200/60 dark:bg-zinc-800/60" />
         </div>
         <Skeleton className="h-9 w-40 rounded-xl bg-zinc-200/70 dark:bg-zinc-800/70" />
       </div>
@@ -114,7 +114,7 @@ function DashboardShortlistContent() {
           </p>
         </div>
 
-        <div className="flex items-center gap-2 self-start sm:self-auto">
+        <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
           {savedProperties.length >= 2 && (
             <Button
               variant="outline"

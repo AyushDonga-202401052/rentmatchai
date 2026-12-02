@@ -103,34 +103,34 @@ export function DashboardLayout({
         <div className="flex-1 flex flex-col min-w-0 h-[100dvh] bg-background transition-colors duration-200 overflow-hidden">
           {/* Top Bar (Liquid frosted glass) */}
           <header
-            className="shrink-0 h-16 border-b border-border bg-background/85 dark:bg-background/90 backdrop-blur-xl px-4 sm:px-6 lg:px-8 flex items-center justify-between transition-colors duration-200 z-10"
+            className="shrink-0 h-16 border-b border-border bg-background/85 dark:bg-background/90 backdrop-blur-xl px-3 sm:px-6 lg:px-8 flex items-center justify-between gap-2 sm:gap-4 transition-colors duration-200 z-10"
             style={{ paddingTop: 'env(safe-area-inset-top, 0px)' }}
           >
             {/* Left: Mobile hamburger or Page Title */}
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
               {/* Mobile Drawer Toggle */}
               <button
                 type="button"
                 onClick={() => setMobileDrawerOpen(true)}
-                className="lg:hidden p-2 rounded-xl text-zinc-600 hover:text-zinc-950 hover:bg-zinc-100 dark:text-zinc-400 dark:hover:text-white dark:hover:bg-zinc-800/80 transition-all cursor-pointer active:scale-90"
+                className="lg:hidden p-2 rounded-xl text-zinc-600 hover:text-zinc-950 hover:bg-zinc-100 dark:text-zinc-400 dark:hover:text-white dark:hover:bg-zinc-800/80 transition-all cursor-pointer active:scale-90 shrink-0"
                 aria-label="Open navigation menu"
               >
                 <Menu size={20} />
               </button>
 
               {/* Mobile Brand Logo */}
-              <div className="lg:hidden">
+              <div className="lg:hidden shrink-0">
                 <BrandLogo size="sm" hideText={true} />
               </div>
 
               {/* Page Title */}
-              <h1 className="text-base sm:text-lg font-bold tracking-tight text-zinc-900 dark:text-white truncate">
+              <h1 className="text-base sm:text-lg font-bold tracking-tight text-zinc-900 dark:text-white truncate min-w-0">
                 {displayTitle}
               </h1>
             </div>
 
             {/* Right: Header Action & Dedicated Theme Toggle */}
-            <div className="flex items-center gap-2.5 sm:gap-3">
+            <div className="flex items-center gap-2 sm:gap-3 shrink-0">
               {headerAction}
               <ToggleTheme />
             </div>

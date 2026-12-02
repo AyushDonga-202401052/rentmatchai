@@ -107,7 +107,7 @@ export default function AISearchPage() {
   const [historyLoading, setHistoryLoading] = useState(false);
   const [activeHistoryId, setActiveHistoryId] = useState<string>('');
   const [historySearch, setHistorySearch] = useState('');
-  const [isHistoryOpen, setIsHistoryOpen] = useState(true);
+  const [isHistoryOpen, setIsHistoryOpen] = useState(false);
   const [focusedPropertyId, setFocusedPropertyId] = useState<string | null>(null);
   const [savedQuestionMap, setSavedQuestionMap] = useState<Record<string, Record<string, true>>>({});
   const [savingQuestionKey, setSavingQuestionKey] = useState<string | null>(null);
@@ -124,6 +124,9 @@ export default function AISearchPage() {
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
+    if (window.innerWidth >= 1024) {
+      setIsHistoryOpen(true);
+    }
     const pid = new URLSearchParams(window.location.search).get('propertyId');
     if (pid) {
       setFocusedPropertyId(pid);
@@ -269,6 +272,9 @@ export default function AISearchPage() {
 
   const handleSelectHistory = async (item: HistoryItem) => {
     if (!token) return;
+    if (typeof window !== 'undefined' && window.innerWidth < 768) {
+      setIsHistoryOpen(false);
+    }
     setActiveHistoryId(item.id);
     setIsTyping(true);
     try {
@@ -343,7 +349,7 @@ export default function AISearchPage() {
   }
 
   return (
-    <div className="h-full w-full flex overflow-hidden bg-background text-foreground select-none transition-colors duration-200">
+    <div className="h-full w-full flex relative overflow-hidden bg-background text-foreground select-none transition-colors duration-200">
       {/* Center Chat Thread Area */}
       <div className="flex-1 flex flex-col h-full min-w-0 relative bg-background transition-colors duration-200">
         {/* Sub-header inside Chat Pane */}
@@ -477,7 +483,7 @@ export default function AISearchPage() {
                                       <div
                                         key={prop.id || idx}
                                         onClick={() => prop.id && router.push(`/properties/${prop.id}`)}
-                                        className={`p-3 rounded-xl bg-zinc-50 dark:bg-zinc-950/70 border border-zinc-200/90 dark:border-zinc-800/90 hover:border-zinc-300 dark:hover:border-zinc-700 transition-colors flex items-center justify-between gap-3 shadow-2xs ${
+                                        className={`p-3 rounded-xl bg-zinc-50 dark:bg-zinc-950/70 border border-zinc-200/90 dark:border-zinc-800/90 hover:border-zinc-300 dark:hover:border-zinc-700 transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 shadow-2xs ${
                                           prop.id ? 'cursor-pointer' : ''
                                         }`}
                                       >
@@ -500,7 +506,7 @@ export default function AISearchPage() {
                                           </div>
                                         </div>
 
-                                        <div className="text-right shrink-0 space-y-1 flex flex-col items-end">
+                                        <div className="text-left sm:text-right shrink-0 gap-1.5 flex flex-row sm:flex-col items-center sm:items-end justify-between w-full sm:w-auto">
                                           <div className="flex items-center gap-1.5">
                                             <div className="text-xs sm:text-sm font-bold text-zinc-900 dark:text-white tabular-nums">
                                               {prop.price}
@@ -662,7 +668,7 @@ export default function AISearchPage() {
                                 {/* Empty Search Results (>50% threshold) */}
                                 {hasEmptySearchResults && (
                                   <div className="mt-3.5 pt-3 border-t border-zinc-100 dark:border-zinc-800/80">
-                                    <div className="p-3 rounded-xl bg-zinc-50 dark:bg-zinc-950/70 border border-dashed border-zinc-200 dark:border-zinc-800 flex items-center justify-between gap-3">
+                                    <div className="p-3 rounded-xl bg-zinc-50 dark:bg-zinc-950/70 border border-dashed border-zinc-200 dark:border-zinc-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                                       <div className="min-w-0">
                                         <p className="text-xs font-semibold text-zinc-800 dark:text-zinc-200">
                                           No listings scored above 50% match
@@ -810,24 +816,44 @@ export default function AISearchPage() {
         </div>
       </div>
 
-      {/* Right Side: Search History Sidebar */}
+      {/* Mobile Backdrop for History Drawer */}
       {isHistoryOpen && (
-        <aside className="w-72 xl:w-80 h-full border-l border-zinc-200 dark:border-zinc-800/80 bg-white/95 dark:bg-zinc-950/60 backdrop-blur-md flex flex-col shrink-0 animate-in slide-in-from-right duration-200 transition-colors">
+        <div
+          className="fixed inset-0 z-30 bg-black/40 backdrop-blur-[1px] md:hidden"
+          onClick={() => setIsHistoryOpen(false)}
+          aria-hidden="true"
+        />
+      )}
+
+      {/* Right Side: Search History Sidebar (Overlay drawer on < md, docked column on >= md) */}
+      {isHistoryOpen && (
+        <aside className="fixed inset-y-0 right-0 z-40 md:relative md:inset-auto md:z-auto w-72 max-w-[85vw] xl:w-80 h-full border-l border-zinc-200 dark:border-zinc-800/80 bg-white/95 dark:bg-zinc-950/95 md:dark:bg-zinc-950/60 backdrop-blur-md flex flex-col shrink-0 animate-in slide-in-from-right duration-200 transition-colors shadow-2xl md:shadow-none">
           {/* History Header */}
-          <div className="p-4 border-b border-zinc-200 dark:border-zinc-800/80 flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <History size={16} className="text-zinc-700 dark:text-zinc-300" />
-              <span className="font-semibold text-sm text-zinc-900 dark:text-white">Search History</span>
+          <div className="p-4 border-b border-zinc-200 dark:border-zinc-800/80 flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <History size={16} className="text-zinc-700 dark:text-zinc-300 shrink-0" />
+              <span className="font-semibold text-sm text-zinc-900 dark:text-white truncate">Search History</span>
             </div>
-            <Button
-              variant="outline"
-              size="xs"
-              onClick={handleNewChat}
-              className="text-[11px] h-7 gap-1 border-zinc-200 hover:bg-zinc-100 text-zinc-700 hover:text-zinc-900 dark:border-zinc-800 dark:hover:bg-zinc-800/80 dark:text-zinc-300 dark:hover:text-white cursor-pointer"
-            >
-              <Plus size={12} />
-              <span>New</span>
-            </Button>
+            <div className="flex items-center gap-1.5 shrink-0">
+              <Button
+                variant="outline"
+                size="xs"
+                onClick={handleNewChat}
+                className="text-[11px] h-7 gap-1 border-zinc-200 hover:bg-zinc-100 text-zinc-700 hover:text-zinc-900 dark:border-zinc-800 dark:hover:bg-zinc-800/80 dark:text-zinc-300 dark:hover:text-white cursor-pointer"
+              >
+                <Plus size={12} />
+                <span>New</span>
+              </Button>
+              <Button
+                variant="ghost"
+                size="icon-xs"
+                onClick={() => setIsHistoryOpen(false)}
+                className="md:hidden text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-white cursor-pointer"
+                aria-label="Close history"
+              >
+                <X size={14} />
+              </Button>
+            </div>
           </div>
 
           {/* Search filter in history */}
@@ -895,7 +921,7 @@ export default function AISearchPage() {
                               <button
                                 type="button"
                                 onClick={(e) => void handleDeleteHistory(e, item.id)}
-                                className="opacity-0 group-hover:opacity-100 p-1 rounded-md text-zinc-400 hover:text-rose-600 dark:text-zinc-500 dark:hover:text-rose-400 hover:bg-zinc-200/60 dark:hover:bg-zinc-800 transition-all cursor-pointer"
+                                className="opacity-75 md:opacity-0 md:group-hover:opacity-100 p-1 rounded-md text-zinc-400 hover:text-rose-600 dark:text-zinc-500 dark:hover:text-rose-400 hover:bg-zinc-200/60 dark:hover:bg-zinc-800 transition-all cursor-pointer"
                                 aria-label="Delete history entry"
                                 title="Delete"
                               >

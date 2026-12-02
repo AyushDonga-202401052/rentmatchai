@@ -139,11 +139,11 @@ export default function Navbar({
       }`}
       style={{ paddingTop: 'env(safe-area-inset-top, 0px)' }}
     >
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-18 sm:h-20 flex items-center justify-between gap-6">
+      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-16 sm:h-20 flex items-center justify-between gap-2 sm:gap-6">
         {/* Brand Logo */}
         <button
           type="button"
-          className="text-left border-0 bg-transparent p-0 cursor-pointer group flex items-center focus:outline-none"
+          className="text-left border-0 bg-transparent p-0 cursor-pointer group flex items-center min-w-0 focus:outline-none"
           onClick={() => handleNav('home')}
         >
           <BrandLogo size="md" />
@@ -175,7 +175,7 @@ export default function Navbar({
         </nav>
 
         {/* Right Action Cluster */}
-        <div className="flex items-center gap-2.5 sm:gap-3">
+        <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
           {/* Black & White Theme Toggle */}
           <ToggleTheme />
 
@@ -279,7 +279,7 @@ export default function Navbar({
           ) : (
             <RainbowButton
               type="button"
-              className="rounded-full px-5 py-2 text-xs font-semibold cursor-pointer active:scale-95 transition-transform"
+              className="rounded-full px-3 sm:px-5 py-1.5 sm:py-2 text-xs font-semibold cursor-pointer active:scale-95 transition-transform"
               onClick={() => handleNav('login')}
             >
               <LogIn className="h-3.5 w-3.5" />

@@ -21,29 +21,31 @@ export default function PrivacyPolicyPage() {
     >
       {/* Top Navigation Bar */}
       <header className="sticky top-0 z-40 border-b border-border bg-background/85 backdrop-blur-md">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+        <div className="max-w-5xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2">
           <button
             type="button"
             onClick={() => navigateWithCurtains('/', 'Lander')}
-            className="hover:opacity-90 transition-opacity flex items-center cursor-pointer"
+            className="hover:opacity-90 transition-opacity flex items-center min-w-0 cursor-pointer"
           >
             <BrandLogo size="md" />
           </button>
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
             <button
               type="button"
               onClick={() => navigateWithCurtains('/terms', 'Terms of Service')}
-              className="text-xs font-semibold text-zinc-600 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white px-3 py-1.5 rounded-full hover:bg-zinc-200/60 dark:hover:bg-zinc-800/60 transition-colors cursor-pointer"
+              className="text-xs font-semibold text-zinc-600 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white px-2.5 sm:px-3 py-1.5 rounded-full hover:bg-zinc-200/60 dark:hover:bg-zinc-800/60 transition-colors cursor-pointer whitespace-nowrap"
             >
-              Terms of Service
+              <span className="sm:hidden">Terms</span>
+              <span className="hidden sm:inline">Terms of Service</span>
             </button>
             <button
               type="button"
               onClick={() => navigateWithCurtains('/', 'Lander')}
-              className="inline-flex items-center gap-1.5 text-xs font-semibold px-3.5 py-1.5 rounded-full bg-zinc-950 text-white dark:bg-white dark:text-zinc-950 hover:bg-zinc-850 dark:hover:bg-zinc-150 transition-all shadow-2xs cursor-pointer"
+              className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 sm:px-3.5 py-1.5 rounded-full bg-zinc-950 text-white dark:bg-white dark:text-zinc-950 hover:bg-zinc-850 dark:hover:bg-zinc-150 transition-all shadow-2xs cursor-pointer whitespace-nowrap"
             >
               <ArrowLeft size={13} />
-              <span>Back to Home</span>
+              <span className="sm:hidden">Home</span>
+              <span className="hidden sm:inline">Back to Home</span>
             </button>
           </div>
         </div>
