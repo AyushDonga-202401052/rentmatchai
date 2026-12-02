@@ -21,7 +21,7 @@ const DEV_ROUTES = [
   { label: 'Shortlist', path: '/dashboard/shortlist' },
   { label: 'Compare', path: '/dashboard/compare' },
   { label: 'Properties', path: '/dashboard/properties' },
-  { label: 'Settings', path: '/dashboard/profile' },
+  { label: 'Settings', path: '/settings' },
   { label: 'Privacy', path: '/privacy' },
   { label: 'Terms', path: '/terms' },
 ];

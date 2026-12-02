@@ -364,8 +364,8 @@ export function DashboardSidebar({
         <SidebarButton
           icon={Settings}
           label="Settings"
-          active={pathname === '/dashboard/profile'}
-          onClick={() => handleNavClick('/dashboard/profile?tab=security', 'Settings')}
+          active={pathname === '/settings' || pathname === '/dashboard/profile'}
+          onClick={() => handleNavClick('/settings?tab=profile', 'Settings')}
           isExpanded={isExpanded}
         />
       </div>

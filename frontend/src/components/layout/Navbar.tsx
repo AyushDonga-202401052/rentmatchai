@@ -88,8 +88,9 @@ export default function Navbar({
         navigateWithCurtains('/dashboard/explore', 'Find Properties');
       } else if (targetPage === 'shortlist') {
         navigateWithCurtains('/dashboard/shortlist', 'My Shortlist');
-      } else if (targetPage === 'profile' || targetPage === 'dashboard/profile') {
-        navigateWithCurtains(extraTab ? `/dashboard/profile?tab=${extraTab}` : '/dashboard/profile', 'Profile & Settings');
+      } else if (targetPage === 'profile' || targetPage === 'dashboard/profile' || targetPage === 'settings') {
+        const mappedTab = extraTab === 'personal' ? 'my-details' : extraTab === 'security' ? 'password' : extraTab;
+        navigateWithCurtains(mappedTab ? `/settings?tab=${mappedTab}` : '/settings', 'Settings');
       } else if (targetPage === 'login') {
         navigateWithCurtains('/login', 'Login');
       } else if (targetPage === 'signup') {
