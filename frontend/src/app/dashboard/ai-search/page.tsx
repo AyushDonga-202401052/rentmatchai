@@ -292,6 +292,11 @@ export default function AISearchPage() {
                 <MessageScrollerContent className="max-w-3xl mx-auto space-y-6 pb-4">
                   {messages.map((msg) => {
                     const filterChips = msg.role === 'assistant' ? formatFilterChips(msg.parsed_filters) : [];
+                    const sortedProperties = msg.properties
+                      ? [...msg.properties].sort((a, b) => b.matchScore - a.matchScore || a.monthly_rent - b.monthly_rent)
+                      : [];
+                    const hasEmptySearchResults =
+                      msg.role === 'assistant' && Boolean(msg.parsed_filters) && sortedProperties.length === 0;
                     return (
                       <MessageScrollerItem key={msg.id} messageId={msg.id} scrollAnchor>
                         <Message align={msg.role === 'user' ? 'end' : 'start'}>
@@ -353,9 +358,15 @@ export default function AISearchPage() {
                                 )}
 
                                 {/* Property Cards */}
-                                {msg.properties && msg.properties.length > 0 && (
+                                {sortedProperties.length > 0 && (
                                   <div className="mt-3.5 pt-3 border-t border-zinc-100 dark:border-zinc-800/80 space-y-2.5">
-                                    {msg.properties.map((prop, idx) => (
+                                    <div className="flex items-center justify-between text-[10px] font-medium text-zinc-500 dark:text-zinc-400">
+                                      <span>
+                                        {sortedProperties.length} matching {sortedProperties.length === 1 ? 'property' : 'properties'} (&gt;50% match)
+                                      </span>
+                                      <span>Sorted by highest match</span>
+                                    </div>
+                                    {sortedProperties.map((prop, idx) => (
                                       <div
                                         key={prop.id || idx}
                                         onClick={() => prop.id && router.push(`/properties/${prop.id}`)}
@@ -369,7 +380,7 @@ export default function AISearchPage() {
                                               {prop.title}
                                             </span>
                                             {prop.badge && (
-                                              <span className="text-[9px] uppercase font-bold tracking-wider px-1.5 py-0.5 rounded bg-zinc-100 text-zinc-800 dark:bg-zinc-800 dark:text-zinc-200 border border-zinc-200 dark:border-zinc-700/60 shrink-0">
+                                              <span className="text-[9px] uppercase font-bold tracking-wider px-1.5 py-0.5 rounded bg-zinc-900 text-white dark:bg-white dark:text-zinc-900 shrink-0">
                                                 {prop.badge}
                                               </span>
                                             )}
@@ -382,16 +393,41 @@ export default function AISearchPage() {
                                           </div>
                                         </div>
 
-                                        <div className="text-right shrink-0">
+                                        <div className="text-right shrink-0 space-y-1">
                                           <div className="text-xs sm:text-sm font-bold text-zinc-900 dark:text-white tabular-nums">
                                             {prop.price}
                                           </div>
-                                          <div className="text-[10px] text-zinc-500 dark:text-zinc-400 mt-0.5 tabular-nums">
-                                            Match: <span className="text-zinc-900 dark:text-white font-semibold">{prop.matchScore}%</span>
+                                          <div className="inline-flex items-center px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20 text-[11px] font-semibold tabular-nums">
+                                            Match: {prop.matchScore}%
                                           </div>
                                         </div>
                                       </div>
                                     ))}
+                                  </div>
+                                )}
+
+                                {/* Empty Search Results (>50% threshold) */}
+                                {hasEmptySearchResults && (
+                                  <div className="mt-3.5 pt-3 border-t border-zinc-100 dark:border-zinc-800/80">
+                                    <div className="p-3 rounded-xl bg-zinc-50 dark:bg-zinc-950/70 border border-dashed border-zinc-200 dark:border-zinc-800 flex items-center justify-between gap-3">
+                                      <div className="min-w-0">
+                                        <p className="text-xs font-semibold text-zinc-800 dark:text-zinc-200">
+                                          No listings scored above 50% match
+                                        </p>
+                                        <p className="text-[11px] text-zinc-500 dark:text-zinc-400 mt-0.5">
+                                          Try relaxing your budget, locality, or bedroom count and search again.
+                                        </p>
+                                      </div>
+                                      <Button
+                                        type="button"
+                                        variant="outline"
+                                        size="xs"
+                                        onClick={handleNewChat}
+                                        className="shrink-0 text-[11px] h-7 cursor-pointer"
+                                      >
+                                        New Search
+                                      </Button>
+                                    </div>
                                   </div>
                                 )}
                               </BubbleContent>

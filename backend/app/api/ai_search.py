@@ -61,6 +61,7 @@ def _serialize_message(msg: SearchMessage) -> SearchMessageResponse:
                 cards.append(PropertyMatchCard.model_validate(item))
             except Exception:  # noqa: BLE001
                 continue
+        cards.sort(key=lambda c: (-c.matchScore, c.monthly_rent))
 
     return SearchMessageResponse(
         id=msg.id,
