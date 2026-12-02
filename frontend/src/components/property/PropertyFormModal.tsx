@@ -1,13 +1,12 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { motion } from 'motion/react';
 import { useAuth } from '@/src/context/AuthContext';
 import { useToast } from '@/src/components/ui/notifications';
 import { PropertyService, PropertyValidator, type PropertyFormData } from '@/src/services/propertyService';
 import {
   AVAILABLE_AMENITIES,
-  CURATED_PHOTO_PRESETS,
   PROPERTY_STATUS,
   type Property,
   type PropertyStatus,
@@ -29,7 +28,19 @@ import {
   Home,
   Layers,
   Crown,
+  Upload,
+  Link2,
+  Loader2,
+  Trash2,
 } from 'lucide-react';
+import { Button } from '@/src/components/ui/button';
+import {
+  MessageScrollerProvider,
+  MessageScroller,
+  MessageScrollerViewport,
+  MessageScrollerContent,
+  MessageScrollerButton,
+} from '@/src/components/ui/message-scroller';
 import {
   DropdownMenu,
   DropdownMenuTrigger,
@@ -192,8 +203,14 @@ export default function PropertyFormModal({
   const [availableFrom, setAvailableFrom] = useState('');
   const [amenities, setAmenities] = useState<string[]>(['Balcony', 'Parking', 'Security']);
   const [description, setDescription] = useState('');
-  const [image, setImage] = useState(CURATED_PHOTO_PRESETS[0].url);
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [uploadedImageId, setUploadedImageId] = useState<string | null>(null);
+  const [thumbnailUrl, setThumbnailUrl] = useState('');
+  const [uploadMeta, setUploadMeta] = useState<{ width: number; height: number; sizeBytes: number } | null>(null);
+  const [isUploading, setIsUploading] = useState(false);
+  const [externalImageUrl, setExternalImageUrl] = useState('');
   const [status, setStatus] = useState<PropertyStatus>(PROPERTY_STATUS.ACTIVE);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Validation & Submission States
   const [formState, setFormState] = useState<'draft' | 'validating' | 'error' | 'success'>('draft');
@@ -216,7 +233,11 @@ export default function PropertyFormModal({
       setAvailableFrom(initialProperty.availableFrom && /^\d{4}-\d{2}-\d{2}$/.test(initialProperty.availableFrom) ? initialProperty.availableFrom : '');
       setAmenities(initialProperty.amenities || []);
       setDescription(initialProperty.description || '');
-      setImage(initialProperty.image || CURATED_PHOTO_PRESETS[0].url);
+      setThumbnailUrl(initialProperty.hasSavedThumbnail ? initialProperty.image : '');
+      setExternalImageUrl(initialProperty.externalImageUrl || '');
+      setUploadedImageId(null);
+      setUploadMeta(null);
+      setSelectedFile(null);
       setStatus(initialProperty.status || PROPERTY_STATUS.ACTIVE);
     } else {
       setTitle('');
@@ -232,7 +253,11 @@ export default function PropertyFormModal({
       setAvailableFrom('');
       setAmenities(['Balcony', 'Parking', 'Security']);
       setDescription('');
-      setImage(CURATED_PHOTO_PRESETS[0].url);
+      setThumbnailUrl('');
+      setExternalImageUrl('');
+      setUploadedImageId(null);
+      setUploadMeta(null);
+      setSelectedFile(null);
       setStatus(PROPERTY_STATUS.ACTIVE);
     }
     setFormState('draft');
@@ -256,6 +281,46 @@ export default function PropertyFormModal({
     }
   };
 
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0] || null;
+    if (!file) {
+      setSelectedFile(null);
+      return;
+    }
+    if (!file.type.startsWith('image/')) {
+      notify.error('Please select a valid image file.', 'Unsupported File');
+      e.target.value = '';
+      return;
+    }
+    setSelectedFile(file);
+  };
+
+  const handleUploadThumbnail = async () => {
+    if (!selectedFile) return;
+    if (!token) {
+      notify.error('Please sign in again before uploading images.', 'Authentication Required');
+      return;
+    }
+    setIsUploading(true);
+    try {
+      const res = await PropertyService.uploadThumbnail(token, selectedFile, initialProperty?.id);
+      setUploadedImageId(res.id);
+      setThumbnailUrl(res.image_url);
+      setUploadMeta({ width: res.width, height: res.height, sizeBytes: res.size_bytes });
+      setSelectedFile(null);
+      if (fileInputRef.current) fileInputRef.current.value = '';
+      notify.success(
+        `Converted to compressed WebP (${(res.size_bytes / 1024).toFixed(1)} KB) and saved.`,
+        'Thumbnail Uploaded',
+      );
+    } catch (error: unknown) {
+      const msg = error instanceof Error ? error.message : 'Failed to upload thumbnail.';
+      notify.error(msg, 'Upload Error');
+    } finally {
+      setIsUploading(false);
+    }
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setFormState('validating');
@@ -276,7 +341,9 @@ export default function PropertyFormModal({
       availableFrom,
       amenities,
       description,
-      image,
+      uploadedImageId,
+      imageUrl: thumbnailUrl,
+      externalImageUrl,
       status,
     };
 
@@ -333,11 +400,8 @@ export default function PropertyFormModal({
             </h2>
             <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
               {isEditing
-                ? 'Update rental terms, amenities or description. Changes reflect immediately.'
-                : 'Fill in property specifications to make it available to tenants.'}
-            </p>
-            <p className="text-[11px] text-amber-700 dark:text-amber-300 mt-2">
-              The backend currently saves core listing details only; photos and amenities are not persisted yet.
+                ? 'Update rental terms, amenities, or thumbnail. Changes reflect immediately.'
+                : 'Fill in property specifications and upload a thumbnail to make it available to tenants.'}
             </p>
           </div>
           <button
@@ -350,9 +414,12 @@ export default function PropertyFormModal({
           </button>
         </div>
 
-        {/* Scrollable Form Body */}
+        {/* Scrollable Form Body (Animated Scroller from AI Search Tab) */}
         <form onSubmit={handleSubmit} className="flex flex-col flex-1 min-h-0 overflow-hidden">
-          <div className="flex-1 min-h-0 overflow-y-auto px-6 sm:px-8 py-5 space-y-6 overscroll-contain">
+          <MessageScrollerProvider autoScroll={false} defaultScrollPosition="start">
+            <MessageScroller className="flex-1 min-h-0">
+              <MessageScrollerViewport className="px-6 sm:px-8 py-5">
+                <MessageScrollerContent className="gap-6 pb-2">
             {/* Section 1: Basic Information */}
             <div className="space-y-4">
               <div className="flex items-center gap-2 text-xs font-bold text-zinc-950 dark:text-white uppercase tracking-wider">
@@ -626,54 +693,134 @@ export default function PropertyFormModal({
               </div>
             </div>
 
-            {/* Section 4: Visuals */}
+            {/* Section 4: Thumbnail Upload & External Link */}
             <div className="space-y-4 pt-4 border-t border-zinc-100 dark:border-zinc-850">
               <div className="flex items-center gap-2 text-xs font-bold text-zinc-950 dark:text-white uppercase tracking-wider">
                 <span className="w-5 h-5 rounded-full bg-zinc-950 text-white dark:bg-white dark:text-zinc-950 flex items-center justify-center text-[10px] font-mono">
                   4
                 </span>
-                <span>Listing Photos &amp; Presets</span>
+                <span>Listing Thumbnail &amp; Link</span>
               </div>
 
-              <div className="space-y-2">
-                <label className="text-xs font-semibold text-zinc-800 dark:text-zinc-200 block">
-                  Choose a Curated Photo Preset or Custom URL
-                </label>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                  {CURATED_PHOTO_PRESETS.map((preset, idx) => (
-                    <button
-                      type="button"
-                      key={idx}
-                      className={`relative aspect-[4/3] rounded-xl overflow-hidden border transition-all cursor-pointer group text-left ${
-                        image === preset.url
-                          ? 'border-zinc-950 ring-2 ring-zinc-950 dark:border-white dark:ring-white'
-                          : 'border-zinc-200 dark:border-zinc-800 opacity-75 hover:opacity-100'
-                      }`}
-                      onClick={() => setImage(preset.url)}
-                    >
-                      <img src={preset.url} alt={preset.label} className="w-full h-full object-cover" />
-                      <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent flex items-end p-2">
-                        <span className="text-[10px] font-semibold text-white truncate block">
-                          {preset.label}
-                        </span>
+              <div className="space-y-4">
+                {/* Single Thumbnail File Upload -> Compressed WebP on Backend */}
+                <div className="space-y-2">
+                  <label className="text-xs font-semibold text-zinc-800 dark:text-zinc-200 block">
+                    Upload Thumbnail Image
+                  </label>
+                  <div className="rounded-2xl border border-dashed border-zinc-300 dark:border-zinc-700 bg-zinc-50/70 dark:bg-zinc-900/60 p-4 space-y-3">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div className="size-10 rounded-xl bg-zinc-100 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 flex items-center justify-center shrink-0 text-zinc-600 dark:text-zinc-300">
+                          <ImageIcon size={18} />
+                        </div>
+                        <div className="min-w-0">
+                          <p className="text-xs font-medium text-zinc-900 dark:text-white truncate">
+                            {selectedFile
+                              ? selectedFile.name
+                              : thumbnailUrl
+                              ? 'Compressed WebP thumbnail saved'
+                              : 'Select a single property photo for thumbnail'}
+                          </p>
+                          <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
+                            {selectedFile
+                              ? `${(selectedFile.size / 1024).toFixed(1)} KB selected — press Upload to convert to WebP`
+                              : uploadMeta
+                              ? `WebP · ${uploadMeta.width}×${uploadMeta.height} · ${(uploadMeta.sizeBytes / 1024).toFixed(1)} KB`
+                              : 'Automatically converted to compressed WebP and saved to the database on upload'}
+                          </p>
+                        </div>
                       </div>
-                    </button>
-                  ))}
+
+                      <div className="flex items-center gap-2 shrink-0">
+                        <input
+                          ref={fileInputRef}
+                          type="file"
+                          accept="image/*"
+                          className="sr-only"
+                          onChange={handleFileChange}
+                        />
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={() => fileInputRef.current?.click()}
+                          disabled={isUploading}
+                          className="cursor-pointer"
+                        >
+                          <span>Choose Image</span>
+                        </Button>
+                        <Button
+                          type="button"
+                          size="sm"
+                          onClick={() => void handleUploadThumbnail()}
+                          disabled={!selectedFile || isUploading}
+                          className="cursor-pointer"
+                        >
+                          {isUploading ? <Loader2 size={14} className="animate-spin" /> : <Upload size={14} />}
+                          <span>{isUploading ? 'Uploading...' : 'Upload'}</span>
+                        </Button>
+                      </div>
+                    </div>
+
+                    {thumbnailUrl && (
+                      <div className="flex items-center justify-between gap-3 pt-2 border-t border-zinc-200/70 dark:border-zinc-800">
+                        <div className="flex items-center gap-3 min-w-0">
+                          <img
+                            src={thumbnailUrl}
+                            alt="Uploaded listing thumbnail"
+                            className="h-16 w-24 rounded-lg object-cover border border-border shrink-0"
+                          />
+                          <div className="text-[11px] text-emerald-700 dark:text-emerald-400 font-medium">
+                            WebP thumbnail ready and saved in database.
+                          </div>
+                        </div>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon-xs"
+                          onClick={() => {
+                            setThumbnailUrl('');
+                            setUploadedImageId(null);
+                            setUploadMeta(null);
+                          }}
+                          aria-label="Clear uploaded thumbnail preview"
+                          className="text-zinc-400 hover:text-red-600 cursor-pointer shrink-0"
+                        >
+                          <Trash2 size={14} />
+                        </Button>
+                      </div>
+                    )}
+                  </div>
                 </div>
 
-                <div className="relative flex items-center pt-2">
-                  <ImageIcon size={15} className="absolute left-3.5 text-zinc-400 pointer-events-none" />
-                  <input
-                    type="url"
-                    placeholder="Or paste an image URL..."
-                    value={image}
-                    onChange={(e) => setImage(e.target.value)}
-                    className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-xs sm:text-sm text-zinc-950 dark:text-white placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-zinc-950 dark:focus:ring-white transition-all"
-                  />
+                {/* External / Imgur Image Link Input (without fetching yet) */}
+                <div className="space-y-1.5">
+                  <label htmlFor="prop-external-link" className="text-xs font-semibold text-zinc-800 dark:text-zinc-200 block">
+                    Imgur / External Photo Link <span className="text-zinc-400 font-normal">(Optional)</span>
+                  </label>
+                  <div className="relative flex items-center">
+                    <Link2 size={15} className="absolute left-3.5 text-zinc-400 pointer-events-none" />
+                    <input
+                      id="prop-external-link"
+                      type="url"
+                      placeholder="https://imgur.com/..."
+                      value={externalImageUrl}
+                      onChange={(e) => setExternalImageUrl(e.target.value)}
+                      className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-xs sm:text-sm text-zinc-950 dark:text-white placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-zinc-950 dark:focus:ring-white transition-all"
+                    />
+                  </div>
+                  <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
+                    Stores your Imgur or external image link with the listing (remote fetching is not enabled yet).
+                  </p>
                 </div>
               </div>
             </div>
-          </div>
+                </MessageScrollerContent>
+              </MessageScrollerViewport>
+              <MessageScrollerButton behavior="smooth" direction="end" />
+            </MessageScroller>
+          </MessageScrollerProvider>
 
           {/* Actions Footer (Pinned) */}
           <div className="px-6 sm:px-8 py-4 border-t border-zinc-100 dark:border-zinc-850 flex items-center justify-end gap-3 bg-card/95 backdrop-blur-xs shrink-0">

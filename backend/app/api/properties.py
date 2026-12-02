@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, status, Query
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile, status
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 from typing import List, Optional
@@ -7,13 +7,29 @@ from decimal import Decimal
 
 from app.core.database import get_db
 from app.api.deps import get_current_user
-from app.db.models import Amenity, Property, PropertyAmenity, SavedProperty, SavedVisitQuestion, User
-from app.schemas.property import PropertyCreate, PropertyUpdate, PropertyResponse, ShortlistSyncRequest
+from app.db.models import (
+    Amenity,
+    Property,
+    PropertyAmenity,
+    PropertyImage,
+    SavedProperty,
+    SavedVisitQuestion,
+    UploadedImage,
+    User,
+)
+from app.schemas.property import (
+    PropertyCreate,
+    PropertyResponse,
+    PropertyUpdate,
+    ShortlistSyncRequest,
+    ThumbnailUploadResponse,
+)
 from app.schemas.visit_questions import (
     SaveVisitQuestionsRequest,
     SavedVisitQuestionResponse,
     VisitQuestionGenerationResponse,
 )
+from app.services.images import compress_image_to_webp, to_webp_data_uri
 from app.services.visit_questions import generate_visit_questions
 
 router = APIRouter()
@@ -86,6 +102,141 @@ def _insert_ignore_shortlist(db: Session, user_id: UUID, property_ids: List[UUID
         for pid in valid_ids:
             if pid not in existing:
                 db.add(SavedProperty(user_id=user_id, property_id=pid))
+
+
+def _upsert_property_image_slot(
+    db: Session,
+    property_id: UUID,
+    display_order: int,
+    image_url: str,
+) -> None:
+    existing = (
+        db.query(PropertyImage)
+        .filter(
+            PropertyImage.property_id == property_id,
+            PropertyImage.display_order == display_order,
+        )
+        .first()
+    )
+    if existing:
+        existing.image_url = image_url
+    else:
+        db.add(
+            PropertyImage(
+                property_id=property_id,
+                display_order=display_order,
+                image_url=image_url,
+            )
+        )
+
+
+def _persist_property_images(
+    db: Session,
+    prop: Property,
+    current_user: User,
+    uploaded_image_id: Optional[UUID],
+    image_url: Optional[str],
+    external_image_url: Optional[str],
+) -> None:
+    primary_url: Optional[str] = None
+    if uploaded_image_id is not None:
+        uploaded = (
+            db.query(UploadedImage)
+            .filter(
+                UploadedImage.id == uploaded_image_id,
+                UploadedImage.uploader_id == current_user.id,
+            )
+            .first()
+        )
+        if not uploaded:
+            raise HTTPException(status_code=404, detail="Uploaded thumbnail image not found.")
+        uploaded.property_id = prop.id
+        primary_url = uploaded.data_uri
+    elif image_url and image_url.strip():
+        primary_url = image_url.strip()
+
+    clean_external = external_image_url.strip() if external_image_url and external_image_url.strip() else None
+
+    if primary_url:
+        _upsert_property_image_slot(db, prop.id, 0, primary_url)
+    elif clean_external:
+        _upsert_property_image_slot(db, prop.id, 0, clean_external)
+
+    if clean_external and primary_url and clean_external != primary_url:
+        _upsert_property_image_slot(db, prop.id, 1, clean_external)
+
+
+def _serialize_properties_with_images(db: Session, props: List[Property]) -> List[PropertyResponse]:
+    if not props:
+        return []
+    prop_ids = [p.id for p in props]
+    rows = (
+        db.query(PropertyImage)
+        .filter(PropertyImage.property_id.in_(prop_ids))
+        .order_by(PropertyImage.display_order.asc(), PropertyImage.created_at.desc())
+        .all()
+    )
+    images_by_prop: dict[UUID, list[PropertyImage]] = {}
+    for row in rows:
+        images_by_prop.setdefault(row.property_id, []).append(row)
+
+    responses: List[PropertyResponse] = []
+    for prop in props:
+        resp = PropertyResponse.model_validate(prop)
+        img_rows = images_by_prop.get(prop.id, [])
+        if img_rows:
+            resp.image_url = img_rows[0].image_url
+            external_row = next((r for r in img_rows if not r.image_url.startswith("data:")), None)
+            if external_row:
+                resp.external_image_url = external_row.image_url
+        responses.append(resp)
+    return responses
+
+
+@router.post("/thumbnail/upload", response_model=ThumbnailUploadResponse)
+async def upload_property_thumbnail(
+    file: UploadFile = File(...),
+    property_id: Optional[UUID] = Form(None),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Convert an uploaded property thumbnail to compressed WebP and save it in the database."""
+    target_prop: Optional[Property] = None
+    if property_id is not None:
+        target_prop = _get_property_or_404(property_id, db)
+        if target_prop.owner_id != current_user.id:
+            raise HTTPException(status_code=403, detail="Not authorized to edit this property")
+
+    raw_bytes = await file.read()
+    try:
+        webp_bytes, width, height = compress_image_to_webp(raw_bytes)
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
+
+    data_uri = to_webp_data_uri(webp_bytes)
+    uploaded = UploadedImage(
+        uploader_id=current_user.id,
+        property_id=target_prop.id if target_prop else None,
+        mime_type="image/webp",
+        width=width,
+        height=height,
+        size_bytes=len(webp_bytes),
+        data_uri=data_uri,
+    )
+    db.add(uploaded)
+    if target_prop is not None:
+        _upsert_property_image_slot(db, target_prop.id, 0, data_uri)
+    db.commit()
+    db.refresh(uploaded)
+
+    return ThumbnailUploadResponse(
+        id=uploaded.id,
+        image_url=uploaded.data_uri,
+        format="webp",
+        width=uploaded.width,
+        height=uploaded.height,
+        size_bytes=uploaded.size_bytes,
+    )
 
 
 @router.get("/shortlist", response_model=List[UUID])
@@ -291,7 +442,7 @@ def get_properties(
     if budget_max is not None:
         query = query.filter(Property.monthly_rent <= budget_max)
         
-    return query.offset(skip).limit(limit).all()
+    return _serialize_properties_with_images(db, query.offset(skip).limit(limit).all())
 
 @router.get("/mine", response_model=List[PropertyResponse])
 def get_my_properties(
@@ -299,7 +450,8 @@ def get_my_properties(
     current_user: User = Depends(get_current_user)
 ):
     """Fetch all listings owned by the authenticated user, regardless of status."""
-    return db.query(Property).filter(Property.owner_id == current_user.id).all()
+    props = db.query(Property).filter(Property.owner_id == current_user.id).all()
+    return _serialize_properties_with_images(db, props)
 
 @router.get("/{property_id}", response_model=PropertyResponse)
 def get_property(property_id: UUID, db: Session = Depends(get_db)):
@@ -307,7 +459,7 @@ def get_property(property_id: UUID, db: Session = Depends(get_db)):
     prop = db.query(Property).filter(Property.id == property_id).first()
     if not prop:
         raise HTTPException(status_code=404, detail="Property not found")
-    return prop
+    return _serialize_properties_with_images(db, [prop])[0]
 
 @router.post("/", response_model=PropertyResponse, status_code=status.HTTP_201_CREATED)
 def create_property(
@@ -316,11 +468,18 @@ def create_property(
     current_user: User = Depends(get_current_user)
 ):
     """Create a new property listing. Requires login."""
-    new_prop = Property(**property_in.model_dump(), owner_id=current_user.id, status="published")
+    data = property_in.model_dump()
+    uploaded_image_id = data.pop("uploaded_image_id", None)
+    image_url = data.pop("image_url", None)
+    external_image_url = data.pop("external_image_url", None)
+
+    new_prop = Property(**data, owner_id=current_user.id, status="published")
     db.add(new_prop)
+    db.flush()
+    _persist_property_images(db, new_prop, current_user, uploaded_image_id, image_url, external_image_url)
     db.commit()
     db.refresh(new_prop)
-    return new_prop
+    return _serialize_properties_with_images(db, [new_prop])[0]
 
 @router.put("/{property_id}", response_model=PropertyResponse)
 def update_property(
@@ -337,12 +496,22 @@ def update_property(
         raise HTTPException(status_code=403, detail="Not authorized to edit this property")
         
     update_data = property_in.model_dump(exclude_unset=True)
+    image_fields_present = any(
+        field in update_data for field in ("uploaded_image_id", "image_url", "external_image_url")
+    )
+    uploaded_image_id = update_data.pop("uploaded_image_id", None)
+    image_url = update_data.pop("image_url", None)
+    external_image_url = update_data.pop("external_image_url", None)
+
     for key, value in update_data.items():
         setattr(prop, key, value)
+
+    if image_fields_present:
+        _persist_property_images(db, prop, current_user, uploaded_image_id, image_url, external_image_url)
         
     db.commit()
     db.refresh(prop)
-    return prop
+    return _serialize_properties_with_images(db, [prop])[0]
 
 @router.delete("/{property_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_property(

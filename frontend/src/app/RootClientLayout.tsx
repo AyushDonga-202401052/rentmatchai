@@ -16,8 +16,9 @@ function HeaderSlot() {
   const pathname = usePathname();
   const isAuthPage = pathname === '/login' || pathname === '/signup' || pathname === '/register';
   const isDashboardPage = pathname?.startsWith('/dashboard');
+  const isSettingsPage = pathname === '/settings' || pathname?.startsWith('/settings/');
   const isLegalPage = pathname === '/privacy' || pathname === '/terms';
-  if (isAuthPage || isDashboardPage || isLegalPage) return null;
+  if (isAuthPage || isDashboardPage || isSettingsPage || isLegalPage) return null;
   return <Navbar />;
 }
 
@@ -25,8 +26,9 @@ function FooterSlot() {
   const pathname = usePathname();
   const isAuthPage = pathname === '/login' || pathname === '/signup' || pathname === '/register';
   const isDashboardPage = pathname?.startsWith('/dashboard');
+  const isSettingsPage = pathname === '/settings' || pathname?.startsWith('/settings/');
   const isLegalPage = pathname === '/privacy' || pathname === '/terms';
-  if (isAuthPage || isDashboardPage || isLegalPage) return null;
+  if (isAuthPage || isDashboardPage || isSettingsPage || isLegalPage) return null;
   return (
     <footer className="border-t border-border bg-background text-muted-foreground">
       <BlurFade delay={0.1} inView>

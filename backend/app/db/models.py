@@ -137,6 +137,34 @@ class Property(Base):
     )
 
 
+class UploadedImage(Base):
+    __tablename__ = "uploaded_images"
+    __table_args__ = (
+        CheckConstraint("LENGTH(TRIM(data_uri)) > 0", name="uploaded_images_data_not_empty"),
+        CheckConstraint("size_bytes > 0", name="uploaded_images_positive_size"),
+        Index("idx_uploaded_images_uploader", "uploader_id"),
+        Index("idx_uploaded_images_property", "property_id"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4, server_default=text("gen_random_uuid()")
+    )
+    uploader_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+    )
+    property_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("properties.id", ondelete="CASCADE"), nullable=True
+    )
+    mime_type: Mapped[str] = mapped_column(String(50), nullable=False, server_default=text("'image/webp'"))
+    width: Mapped[int] = mapped_column(Integer, nullable=False)
+    height: Mapped[int] = mapped_column(Integer, nullable=False)
+    size_bytes: Mapped[int] = mapped_column(Integer, nullable=False)
+    data_uri: Mapped[str] = mapped_column(Text, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=lambda: datetime.now(timezone.utc), server_default=func.now()
+    )
+
+
 class PropertyImage(Base):
     __tablename__ = "property_images"
     __table_args__ = (

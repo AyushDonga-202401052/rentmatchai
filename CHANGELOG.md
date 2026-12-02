@@ -5,6 +5,20 @@ All notable changes to RentMatch AI will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.8.0] - 2026-12-03
+
+### Added
+- Backend single-image property thumbnail upload endpoint (`POST /api/v1/properties/thumbnail/upload`) powered by `Pillow` (`pillow==13.0.0`) converting uploaded images to compressed WebP data URIs persisted in a new `uploaded_images` PostgreSQL table (`0008_uploaded_images` Alembic migration) and linked into `property_images`.
+- Updated `PropertyCreate`, `PropertyUpdate`, and `PropertyResponse` (`uploaded_image_id`, `image_url`, `external_image_url`) so property listings save and return DB-stored WebP thumbnails and external/Imgur links (without remote link fetching).
+- Added unit/integration tests in `backend/tests/test_property_images.py`.
+
+### Changed
+- Excluded `/settings` from `HeaderSlot` and `FooterSlot` in `RootClientLayout.tsx` so the landing Navbar and Footer no longer render on `/settings`.
+- Updated `PropertyFormModal` to use the AI Search tab's animated `MessageScroller` / `MessageScrollerButton` scroller, replaced photo presets with single-image Upload -> WebP backend conversion + optional Imgur/external link input.
+
+### Removed
+- Removed preset Unsplash photo grid and `CURATED_PHOTO_PRESETS` from `PropertyFormModal` and `initialData.ts`.
+
 ## [0.7.1] - 2026-12-03
 
 ### Changed

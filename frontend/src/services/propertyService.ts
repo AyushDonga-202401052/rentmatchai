@@ -19,8 +19,19 @@ interface ApiProperty {
   state: string;
   available_from?: string | null;
   status: string;
+  image_url?: string | null;
+  external_image_url?: string | null;
   created_at: string;
   updated_at: string;
+}
+
+export interface ThumbnailUploadResult {
+  id: string;
+  image_url: string;
+  format: string;
+  width: number;
+  height: number;
+  size_bytes: number;
 }
 
 export interface SavedVisitQuestion {
@@ -46,6 +57,9 @@ export interface PropertyFormData {
   status?: Property['status'];
   amenities?: string[];
   image?: string;
+  uploadedImageId?: string | null;
+  imageUrl?: string;
+  externalImageUrl?: string;
   gallery?: string[];
   commute?: string;
 }
@@ -75,7 +89,9 @@ function displayPropertyType(type: string): string {
 }
 
 function mapProperty(apiProperty: ApiProperty, user?: User | null): Property {
-  const image = PLACEHOLDER_IMAGE;
+  const savedImage = apiProperty.image_url?.trim() || '';
+  const externalLink = apiProperty.external_image_url?.trim() || '';
+  const image = savedImage || PLACEHOLDER_IMAGE;
   return {
     id: apiProperty.id,
     listerId: apiProperty.owner_id,
@@ -102,6 +118,8 @@ function mapProperty(apiProperty: ApiProperty, user?: User | null): Property {
     commute: '',
     verified: false,
     image,
+    externalImageUrl: externalLink,
+    hasSavedThumbnail: Boolean(savedImage && savedImage.startsWith('data:')),
     gallery: [image],
     createdAt: apiProperty.created_at,
     updatedAt: apiProperty.updated_at,
@@ -143,6 +161,15 @@ function mapPropertyInput(data: PropertyFormData, partial = false): Record<strin
   if (data.status !== undefined) {
     result.status = data.status === PROPERTY_STATUS.ACTIVE ? 'published' : 'archived';
   }
+  if (data.uploadedImageId) {
+    result.uploaded_image_id = data.uploadedImageId;
+  }
+  if (data.imageUrl !== undefined && data.imageUrl.trim()) {
+    result.image_url = data.imageUrl.trim();
+  }
+  if (data.externalImageUrl !== undefined && data.externalImageUrl.trim()) {
+    result.external_image_url = data.externalImageUrl.trim();
+  }
   return result;
 }
 
@@ -162,6 +189,21 @@ export const PropertyValidator = {
 };
 
 export const PropertyService = {
+  async uploadThumbnail(
+    token: string,
+    file: File,
+    propertyId?: string | null,
+  ): Promise<ThumbnailUploadResult> {
+    const formData = new FormData();
+    formData.append('file', file);
+    if (propertyId) formData.append('property_id', propertyId);
+    return apiRequest<ThumbnailUploadResult>('/properties/thumbnail/upload', {
+      method: 'POST',
+      token,
+      body: formData,
+    });
+  },
+
   async getAllProperties(token?: string | null, user?: User | null): Promise<Property[]> {
     const publicProperties = await apiRequest<ApiProperty[]>('/properties/?limit=100');
     const ownedProperties = token

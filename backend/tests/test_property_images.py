@@ -1,0 +1,239 @@
+"""Unit and API tests for property WebP thumbnail compression, DB persistence, and external link storage."""
+from __future__ import annotations
+
+from datetime import datetime, timezone
+from io import BytesIO
+import uuid
+
+from fastapi.testclient import TestClient
+from PIL import Image
+import pytest
+from sqlalchemy import create_engine, event, text
+from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy.ext.compiler import compiles
+from sqlalchemy.orm import sessionmaker
+from sqlalchemy.pool import StaticPool
+
+from app.api.deps import get_current_user
+from app.core.database import get_db
+from app.db.models import Property, PropertyImage, UploadedImage, User
+from app.main import app
+
+
+@compiles(UUID, "sqlite")
+def _compile_uuid_sqlite(_type, _compiler, **_kw):
+    return "CHAR(36)"
+
+
+def _attach_defaults(model_cls, has_updated_at: bool = True):
+    @event.listens_for(model_cls, "before_insert")
+    def _set_defaults(_mapper, _connection, target):
+        now = datetime.now(timezone.utc)
+        if hasattr(model_cls, "id") and getattr(target, "id", None) is None:
+            target.id = uuid.uuid4()
+        if getattr(target, "created_at", None) is None:
+            target.created_at = now
+        if has_updated_at and getattr(target, "updated_at", None) is None:
+            target.updated_at = now
+
+
+_attach_defaults(User, has_updated_at=True)
+_attach_defaults(Property, has_updated_at=True)
+_attach_defaults(UploadedImage, has_updated_at=False)
+_attach_defaults(PropertyImage, has_updated_at=False)
+
+
+def _setup_sqlite_schema(conn) -> None:
+    conn.execute(text("""
+        CREATE TABLE users (
+            id CHAR(36) PRIMARY KEY,
+            first_name VARCHAR(100) NOT NULL,
+            last_name VARCHAR(100),
+            email VARCHAR(255) NOT NULL,
+            password_hash TEXT,
+            google_sub VARCHAR(255),
+            phone VARCHAR(20),
+            is_active BOOLEAN NOT NULL DEFAULT 1,
+            created_at DATETIME NOT NULL,
+            updated_at DATETIME NOT NULL
+        )
+    """))
+    conn.execute(text("""
+        CREATE TABLE properties (
+            id CHAR(36) PRIMARY KEY,
+            owner_id CHAR(36) NOT NULL,
+            title VARCHAR(150) NOT NULL,
+            description TEXT NOT NULL,
+            property_type VARCHAR(30) NOT NULL,
+            listing_type VARCHAR(20) NOT NULL DEFAULT 'rent',
+            monthly_rent NUMERIC(12,2) NOT NULL,
+            security_deposit NUMERIC(12,2),
+            bedrooms SMALLINT NOT NULL DEFAULT 1,
+            bathrooms NUMERIC(3,1) NOT NULL DEFAULT 1,
+            area_sqft NUMERIC(10,2),
+            furnishing_status VARCHAR(20),
+            address_line VARCHAR(255),
+            locality VARCHAR(100),
+            city VARCHAR(100) NOT NULL,
+            state VARCHAR(100) NOT NULL,
+            postal_code VARCHAR(12),
+            latitude FLOAT,
+            longitude FLOAT,
+            status VARCHAR(20) NOT NULL DEFAULT 'draft',
+            available_from DATE,
+            created_at DATETIME NOT NULL,
+            updated_at DATETIME NOT NULL
+        )
+    """))
+    conn.execute(text("""
+        CREATE TABLE property_images (
+            id CHAR(36) PRIMARY KEY,
+            property_id CHAR(36) NOT NULL,
+            image_url TEXT NOT NULL,
+            display_order INTEGER NOT NULL DEFAULT 0,
+            created_at DATETIME NOT NULL
+        )
+    """))
+    conn.execute(text("""
+        CREATE TABLE uploaded_images (
+            id CHAR(36) PRIMARY KEY,
+            uploader_id CHAR(36) NOT NULL,
+            property_id CHAR(36),
+            mime_type VARCHAR(50) NOT NULL DEFAULT 'image/webp',
+            width INTEGER NOT NULL,
+            height INTEGER NOT NULL,
+            size_bytes INTEGER NOT NULL,
+            data_uri TEXT NOT NULL,
+            created_at DATETIME NOT NULL
+        )
+    """))
+
+
+def _make_png_bytes(width: int = 1600, height: int = 1200) -> bytes:
+    buf = BytesIO()
+    img = Image.new("RGB", (width, height), color=(232, 81, 14))
+    img.save(buf, format="PNG")
+    return buf.getvalue()
+
+
+@pytest.fixture()
+def image_env():
+    engine = create_engine(
+        "sqlite://",
+        connect_args={"check_same_thread": False},
+        poolclass=StaticPool,
+    )
+    with engine.begin() as conn:
+        _setup_sqlite_schema(conn)
+
+    SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
+    db = SessionLocal()
+    user = User(
+        id=uuid.uuid4(),
+        first_name="Landlord",
+        last_name="Tester",
+        email="landlord-img@rentmatch.ai",
+        password_hash="hashed",
+        is_active=True,
+    )
+    db.add(user)
+    db.commit()
+
+    def override_get_db():
+        try:
+            yield db
+        finally:
+            pass
+
+    def override_get_user():
+        return user
+
+    app.dependency_overrides[get_db] = override_get_db
+    app.dependency_overrides[get_current_user] = override_get_user
+
+    client = TestClient(app)
+    yield client, db, user
+    app.dependency_overrides.clear()
+    db.close()
+
+
+def test_upload_thumbnail_converts_compresses_webp_and_persists_with_property(image_env):
+    client, db, user = image_env
+    raw_png = _make_png_bytes(1600, 1200)
+
+    # 1. Invalid upload rejected cleanly
+    bad_res = client.post(
+        "/api/v1/properties/thumbnail/upload",
+        files={"file": ("broken.txt", b"not-an-image", "text/plain")},
+    )
+    assert bad_res.status_code == 400
+
+    # 2. Valid PNG upload converts to resized compressed WebP and saves UploadedImage row
+    up_res = client.post(
+        "/api/v1/properties/thumbnail/upload",
+        files={"file": ("home.png", raw_png, "image/png")},
+    )
+    assert up_res.status_code == 200, up_res.text
+    up_data = up_res.json()
+    assert up_data["format"] == "webp"
+    assert up_data["width"] == 1280
+    assert up_data["height"] == 960
+    assert up_data["image_url"].startswith("data:image/webp;base64,")
+
+    uploaded_row = db.query(UploadedImage).filter(UploadedImage.id == uuid.UUID(up_data["id"])).first()
+    assert uploaded_row is not None
+    assert uploaded_row.uploader_id == user.id
+
+    # 3. Create property referencing uploaded_image_id + external imgur link (without fetching)
+    create_res = client.post(
+        "/api/v1/properties/",
+        json={
+            "title": "Sunlit 2 BHK in Kudasan",
+            "description": "Spacious corner flat with balcony and covered parking.",
+            "property_type": "apartment",
+            "monthly_rent": 18500,
+            "security_deposit": 37000,
+            "bedrooms": 2,
+            "bathrooms": 2,
+            "city": "Gandhinagar",
+            "state": "Gujarat",
+            "locality": "Kudasan",
+            "uploaded_image_id": up_data["id"],
+            "external_image_url": "https://imgur.com/gallery/sample123",
+        },
+    )
+    assert create_res.status_code == 201, create_res.text
+    created = create_res.json()
+    assert created["image_url"] == up_data["image_url"]
+    assert created["external_image_url"] == "https://imgur.com/gallery/sample123"
+
+    # Confirm PropertyImage rows stored in DB
+    imgs = (
+        db.query(PropertyImage)
+        .filter(PropertyImage.property_id == uuid.UUID(created["id"]))
+        .order_by(PropertyImage.display_order.asc())
+        .all()
+    )
+    assert len(imgs) == 2
+    assert imgs[0].image_url.startswith("data:image/webp;base64,")
+    assert imgs[1].image_url == "https://imgur.com/gallery/sample123"
+
+    # 4. External-only property persists link directly
+    ext_res = client.post(
+        "/api/v1/properties/",
+        json={
+            "title": "Minimalist Studio Raysan",
+            "description": "Bright studio near PDEU with direct gallery link.",
+            "property_type": "studio",
+            "monthly_rent": 13000,
+            "bedrooms": 1,
+            "bathrooms": 1,
+            "city": "Gandhinagar",
+            "state": "Gujarat",
+            "locality": "Raysan",
+            "external_image_url": "https://imgur.com/a/onlyLink",
+        },
+    )
+    assert ext_res.status_code == 201, ext_res.text
+    assert ext_res.json()["image_url"] == "https://imgur.com/a/onlyLink"
+    assert ext_res.json()["external_image_url"] == "https://imgur.com/a/onlyLink"

@@ -24,8 +24,20 @@ class PropertyBase(BaseModel):
     longitude: Optional[float] = None
     available_from: Optional[date] = None
 
+class ThumbnailUploadResponse(BaseModel):
+    id: UUID
+    image_url: str
+    format: str = "webp"
+    width: int
+    height: int
+    size_bytes: int
+
+
 class PropertyCreate(PropertyBase):
-    pass
+    uploaded_image_id: Optional[UUID] = None
+    image_url: Optional[str] = None
+    external_image_url: Optional[str] = None
+
 
 class PropertyUpdate(BaseModel):
     title: Optional[str] = None
@@ -47,11 +59,17 @@ class PropertyUpdate(BaseModel):
     longitude: Optional[float] = None
     status: Optional[str] = None
     available_from: Optional[date] = None
+    uploaded_image_id: Optional[UUID] = None
+    image_url: Optional[str] = None
+    external_image_url: Optional[str] = None
+
 
 class PropertyResponse(PropertyBase):
     id: UUID
     owner_id: UUID
     status: str
+    image_url: Optional[str] = None
+    external_image_url: Optional[str] = None
     created_at: datetime
     updated_at: datetime
     

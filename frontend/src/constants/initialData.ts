@@ -60,6 +60,8 @@ export interface Property {
   commute: string;
   verified: boolean;
   image: string;
+  externalImageUrl?: string;
+  hasSavedThumbnail?: boolean;
   gallery: string[];
   createdAt: string;
   updatedAt: string;
@@ -269,14 +271,6 @@ export const INITIAL_PROPERTIES: Property[] = [
     createdAt: '2026-09-15T12:00:00Z',
     updatedAt: '2026-09-15T12:00:00Z'
   }
-];
-
-export const CURATED_PHOTO_PRESETS = [
-  { label: 'Modern Living Room', url: 'https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=1200&q=85' },
-  { label: 'Calm Interior', url: 'https://images.unsplash.com/photo-1600607687920-4e2a09cf159d?auto=format&fit=crop&w=1200&q=85' },
-  { label: 'Minimal Studio', url: 'https://images.unsplash.com/photo-1616486338812-3dadae4b4ace?auto=format&fit=crop&w=1200&q=85' },
-  { label: 'Spacious Balcony', url: 'https://images.unsplash.com/photo-1600566753086-00f18fb6b3ea?auto=format&fit=crop&w=1200&q=85' },
-  { label: 'Executive Penthouse', url: 'https://images.unsplash.com/photo-1600607687644-c7171b42498f?auto=format&fit=crop&w=1200&q=85' }
 ];
 
 export const AVAILABLE_AMENITIES = [
