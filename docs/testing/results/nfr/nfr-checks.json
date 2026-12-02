@@ -1,0 +1,149 @@
+[
+ {
+  "id": "S-01",
+  "nfr": "NFR-03",
+  "title": "Passwords stored as salted bcrypt hashes",
+  "verdict": "Pass",
+  "evidence": "algorithm $2b$ (bcrypt), cost 12; 4 users with the same password have 4 different hashes; plain password not in any stored value"
+ },
+ {
+  "id": "S-02",
+  "nfr": "NFR-16",
+  "title": "Login error does not reveal which field was wrong",
+  "verdict": "Pass",
+  "evidence": "wrong password: 400 'Incorrect email or password'; unknown email: 400 'Incorrect email or password'"
+ },
+ {
+  "id": "S-03",
+  "nfr": "NFR-04",
+  "title": "JWT expires after a fixed time",
+  "verdict": "Pass",
+  "evidence": "claims ['exp', 'sub']; expires in 60.0 min (setting: 60 min); no name, email or role inside the token"
+ },
+ {
+  "id": "S-04",
+  "nfr": "NFR-04",
+  "title": "Forged, changed and expired tokens are refused",
+  "verdict": "Pass",
+  "evidence": "genuine token (control): 200; signature changed: 401; payload changed to another user, old signature: 401; signed with a different secret: 401; expired one minute ago: 401; alg none, no signature: 401; HS512 with the server secret: 401"
+ },
+ {
+  "id": "S-05",
+  "nfr": "NFR-04",
+  "title": "All 17 protected routes refuse requests without a token",
+  "verdict": "Pass",
+  "evidence": "all 401"
+ },
+ {
+  "id": "S-06",
+  "nfr": "NFR-04",
+  "title": "Another user cannot edit or delete a listing",
+  "verdict": "Pass",
+  "evidence": "other landlord edit 403, delete 403; tenant edit 403; listing unchanged (rent 15500.00)"
+ },
+ {
+  "id": "S-07",
+  "nfr": "NFR-04, FR-04",
+  "title": "Only a landlord can create a listing",
+  "verdict": "Fail",
+  "evidence": "tenant POST /properties/ -> 201 (DEF-01, issue #62)"
+ },
+ {
+  "id": "S-08",
+  "nfr": "NFR-16",
+  "title": "Saved questions and search history are private",
+  "verdict": "Pass",
+  "evidence": "tenant B sees 0 of A's saved questions, delete of A's question -> 404; A's search session for B -> 403; B's history list has 0 items; B 'clear all' left A's session (200)"
+ },
+ {
+  "id": "S-09",
+  "nfr": "NFR-06",
+  "title": "SQL injection in filters, login and search has no effect",
+  "verdict": "Pass",
+  "evidence": "city filter: 200, 0 rows; city filter with comment: 200, 0 rows; property type: 200, 0 rows; login email: 400, Incorrect email or password; history search: 200, 0 rows; users table still has 4 rows"
+ },
+ {
+  "id": "S-10",
+  "nfr": "NFR-04",
+  "title": "CORS allows only the frontend origins",
+  "verdict": "Pass",
+  "evidence": "localhost:3000 -> allowed; evil.example.com -> no CORS header; note: any https://*.vercel.app origin is also allowed by a regex in main.py"
+ },
+ {
+  "id": "S-11",
+  "nfr": "NFR-04",
+  "title": "OTP is locked after 5 wrong tries",
+  "verdict": "Pass",
+  "evidence": "6 wrong codes -> [400, 400, 400, 400, 400, 400]; then the correct code -> 400 'Too many failed verification attempts. Please request a new code.'"
+ },
+ {
+  "id": "S-12",
+  "nfr": "NFR-06, NFR-11",
+  "title": "Backend rejects invalid input with 422",
+  "verdict": "Fail",
+  "evidence": "register: bad email: 422; register: 7-char password: 422; change password: 7 chars: 422; property: rent 0: 500; property: type 'castle': 500; preferences: min > max: 500 (500s are DEF-02 and DEF-03)"
+ },
+ {
+  "id": "S-13",
+  "nfr": "NFR-06, NFR-11",
+  "title": "A server error does not show a stack trace or SQL",
+  "verdict": "Pass",
+  "evidence": "body of the 500: 'Internal Server Error'"
+ },
+ {
+  "id": "C-01",
+  "nfr": "NFR-16",
+  "title": "No keys or passwords in the repository",
+  "verdict": "Pass",
+  "evidence": "270 tracked files scanned for Google/OpenAI/Resend keys, private keys and Supabase URLs: 0 found; tracked .env files: none; .env is in .gitignore"
+ },
+ {
+  "id": "C-02",
+  "nfr": "NFR-16",
+  "title": "Frontend code holds no secret keys",
+  "verdict": "Pass",
+  "evidence": "NEXT_PUBLIC_ variables used: ['NEXT_PUBLIC_API_BASE_URL', 'NEXT_PUBLIC_GOOGLE_CLIENT_ID'] (API URL and Google client id are public by design); frontend files mentioning Gemini/OpenAI/Resend: none"
+ },
+ {
+  "id": "C-03",
+  "nfr": "NFR-12",
+  "title": "All LLM calls go through one module",
+  "verdict": "Pass",
+  "evidence": "files that call Gemini/OpenAI URLs: ['backend/app/services/ai_search.py']; visit_questions.py imports _call_llm from ai_search.py"
+ },
+ {
+  "id": "R-01",
+  "nfr": "NFR-02, NFR-07",
+  "title": "AI search works with no LLM configured (fallback)",
+  "verdict": "Pass",
+  "evidence": "no GEMINI/OPENAI key: 200 in 29 ms, 130 matches, reply starts \"I searched RentMatch AI's verified inventory for 2 BHK furnished near \""
+ },
+ {
+  "id": "R-02",
+  "nfr": "NFR-07, FR-22",
+  "title": "Visit questions fall back to a standard list without AI",
+  "verdict": "Pass",
+  "evidence": "200, 8 questions, 8 unique; first: 'Are monthly maintenance or society charges included in the listed rent, or billed separately?'"
+ },
+ {
+  "id": "E-01",
+  "nfr": "FR-17",
+  "title": "Same query gives the same scores, each with reasons",
+  "verdict": "Pass",
+  "evidence": "two runs, 139 matches each, identical=True; every match has at least one reason=True; example: 100% ['Within ₹30,000 budget', '3 BHK match', 'Located near Kudasan', 'Matches: parking']"
+ },
+ {
+  "id": "P-01",
+  "nfr": "NFR-16",
+  "title": "No personal details in what is sent to the LLM",
+  "verdict": "Pass",
+  "evidence": "3 LLM prompts captured (search parse, search reply, visit questions); searched for the tenant's and owner's email, first name, phone and user id: none found"
+ },
+ {
+  "id": "P-02",
+  "nfr": "NFR-06",
+  "title": "User text is sent to the LLM marked as data",
+  "verdict": "Pass",
+  "evidence": "the query is wrapped in <USER_QUERY> tags and the system prompt says to treat it as data, never as instructions (checked in the captured prompt). Whether a real model obeys this was not tested."
+ }
+]

@@ -1,0 +1,33 @@
+[2026-12-03 00:13:13,326] LAPTOP-9M2U2ILK/INFO/locust.main: Starting Locust 2.48.0
+[2026-12-03 00:13:13,326] LAPTOP-9M2U2ILK/INFO/locust.main: Run time limit set to 120 seconds
+[2026-12-03 00:13:13,326] LAPTOP-9M2U2ILK/INFO/locust.runners: Ramping to 50 users at a rate of 5.00 per second
+[2026-12-03 00:13:22,349] LAPTOP-9M2U2ILK/INFO/locust.runners: All users spawned: {"Tenant": 50} (50 total users)
+[2026-12-03 00:15:12,629] LAPTOP-9M2U2ILK/INFO/locust.main: --run-time limit reached, shutting down
+[2026-12-03 00:15:12,811] LAPTOP-9M2U2ILK/INFO/locust.main: Shutting down (exit code 0)
+Type     Name                                                                          # reqs      # fails |    Avg     Min     Max    Med |   req/s  failures/s
+--------|----------------------------------------------------------------------------|-------|-------------|-------|-------|-------|-------|--------|-----------
+GET      GET /ai-search/history                                                           179     0(0.00%) |     13       4      60     13 |    1.50        0.00
+GET      GET /profile                                                                     358     0(0.00%) |     10       3      71      9 |    3.00        0.00
+GET      GET /properties                                                                  957     0(0.00%) |     10       3     142      8 |    8.01        0.00
+GET      GET /properties (filters)                                                        504     0(0.00%) |      9       3     139      8 |    4.22        0.00
+GET      GET /properties/{id}                                                             561     0(0.00%) |      8       2     148      7 |    4.70        0.00
+POST     POST /ai-search/query                                                            191     0(0.00%) |     49      16     128     48 |    1.60        0.00
+POST     POST /login                                                                       50     0(0.00%) |    239     220     370    240 |    0.42        0.00
+POST     POST /visit-questions/generate                                                   189     0(0.00%) |      9       3      60      8 |    1.58        0.00
+--------|----------------------------------------------------------------------------|-------|-------------|-------|-------|-------|-------|--------|-----------
+         Aggregated                                                                      2989     0(0.00%) |     16       2     370      9 |   25.03        0.00
+
+Response time percentiles (approximated)
+Type     Name                                                                                  50%    66%    75%    80%    90%    95%    98%    99%  99.9% 99.99%   100% # reqs
+--------|--------------------------------------------------------------------------------|--------|------|------|------|------|------|------|------|------|------|------|------
+GET      GET /ai-search/history                                                                 13     14     16     17     20     24     40     58     60     60     60    179
+GET      GET /profile                                                                            9     10     11     12     15     19     28     37     71     71     71    358
+GET      GET /properties                                                                         8      9     11     11     15     19     31     54    140    140    140    957
+GET      GET /properties (filters)                                                               8      9     10     11     13     19     27     34    139    139    139    504
+GET      GET /properties/{id}                                                                    7      8      9      9     13     18     25     52    148    148    148    561
+POST     POST /ai-search/query                                                                  48     53     57     59     65     73    110    110    128    128    128    191
+POST     POST /login                                                                           240    240    240    240    250    270    370    370    370    370    370     50
+POST     POST /visit-questions/generate                                                          8      9     10     11     15     20     31     46     60     60     60    189
+--------|--------------------------------------------------------------------------------|--------|------|------|------|------|------|------|------|------|------|------|------
+         Aggregated                                                                              9     10     12     14     26     51     97    230    270    370    370   2989
+

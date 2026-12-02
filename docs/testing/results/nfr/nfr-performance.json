@@ -1,0 +1,92 @@
+[
+ {
+  "endpoint": "POST /login",
+  "nfr": "NFR-01",
+  "n": 50,
+  "p50_ms": 221.5,
+  "p95_ms": 279.7,
+  "max_ms": 434.6,
+  "limit_ms": 2000,
+  "verdict": "Pass"
+ },
+ {
+  "endpoint": "POST /register (OTP already verified)",
+  "nfr": "NFR-01",
+  "n": 50,
+  "p50_ms": 262.7,
+  "p95_ms": 402.6,
+  "max_ms": 429.2,
+  "limit_ms": 2000,
+  "verdict": "Pass"
+ },
+ {
+  "endpoint": "GET /properties/?limit=100 (listing page)",
+  "nfr": "NFR-01",
+  "n": 50,
+  "p50_ms": 5.0,
+  "p95_ms": 7.8,
+  "max_ms": 8.7,
+  "limit_ms": 2000,
+  "verdict": "Pass"
+ },
+ {
+  "endpoint": "GET /properties/ with city + type + budget filters",
+  "nfr": "NFR-01",
+  "n": 50,
+  "p50_ms": 3.6,
+  "p95_ms": 7.0,
+  "max_ms": 10.5,
+  "limit_ms": 2000,
+  "verdict": "Pass"
+ },
+ {
+  "endpoint": "GET /properties/{id}",
+  "nfr": "NFR-01",
+  "n": 50,
+  "p50_ms": 1.9,
+  "p95_ms": 2.6,
+  "max_ms": 3.0,
+  "limit_ms": 2000,
+  "verdict": "Pass"
+ },
+ {
+  "endpoint": "GET /profile/",
+  "nfr": "NFR-01",
+  "n": 50,
+  "p50_ms": 3.2,
+  "p95_ms": 3.9,
+  "max_ms": 4.3,
+  "limit_ms": 2000,
+  "verdict": "Pass"
+ },
+ {
+  "endpoint": "POST /ai-search/query (ranking, no LLM)",
+  "nfr": "NFR-02",
+  "n": 30,
+  "p50_ms": 20.1,
+  "p95_ms": 23.6,
+  "max_ms": 25.7,
+  "limit_ms": 5000,
+  "verdict": "Pass"
+ },
+ {
+  "endpoint": "GET /ai-search/history",
+  "nfr": "NFR-01",
+  "n": 50,
+  "p50_ms": 3.7,
+  "p95_ms": 4.4,
+  "max_ms": 4.9,
+  "limit_ms": 2000,
+  "verdict": "Pass"
+ },
+ {
+  "endpoint": "POST /properties/{id}/visit-questions/generate (no LLM)",
+  "nfr": "NFR-01",
+  "n": 50,
+  "p50_ms": 3.2,
+  "p95_ms": 4.1,
+  "max_ms": 4.9,
+  "limit_ms": 2000,
+  "verdict": "Pass"
+ }
+]
