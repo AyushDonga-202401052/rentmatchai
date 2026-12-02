@@ -48,7 +48,7 @@ function PropertyDetailsContent() {
   const id = params?.id as string;
   const { navigateWithCurtains } = usePageCurtains();
 
-  const { user, token, loading: authLoading, openAuthModal } = useAuth();
+  const { user, token, isLister, loading: authLoading, openAuthModal } = useAuth();
   const userId = user ? String(user.id) : null;
   const {
     properties,
@@ -492,7 +492,8 @@ function PropertyDetailsContent() {
               </div>
             </section>
 
-            {/* Section 4: Visit Checklist Questions */}
+            {/* Section 4: Visit Checklist Questions (Tenant-only AI feature) */}
+            {!isLister && (
             <Card className="rounded-3xl p-7 sm:p-9 shadow-xs ring-border">
               <CardHeader className="px-0 pt-0">
                 <div className="flex flex-wrap items-start justify-between gap-3">
@@ -512,19 +513,19 @@ function PropertyDetailsContent() {
                       onClick={() =>
                         navigateWithCurtains(
                           `/dashboard/ai-search?propertyId=${encodeURIComponent(property.id)}`,
-                          'AI Search',
+                          'RentmatchAI',
                         )
                       }
                       className="rounded-full cursor-pointer"
                     >
                       <Sparkles size={14} />
-                      <span>Ask AI in AI Search</span>
+                      <span>Ask in RentmatchAI</span>
                     </Button>
                   )}
                 </div>
                 <CardDescription className="text-xs sm:text-sm mt-1">
                   {isSaved
-                    ? 'Questions you generated in the AI Search tab and saved for your visit.'
+                    ? 'Questions you generated in RentmatchAI and saved for your visit.'
                     : 'Save the property to generate the questions'}
                 </CardDescription>
               </CardHeader>
@@ -537,7 +538,7 @@ function PropertyDetailsContent() {
                         Save the property to generate the questions
                       </p>
                       <p className="text-xs text-zinc-600 dark:text-zinc-400">
-                        Shortlist this property first, then ask RentMatch AI in the AI Search tab to generate and save landlord visit questions.
+                        Shortlist this property first, then ask RentmatchAI to generate and save landlord visit questions.
                       </p>
                     </div>
                     <Button
@@ -595,7 +596,7 @@ function PropertyDetailsContent() {
                 ) : (
                   <div className="rounded-2xl border border-zinc-200/80 dark:border-zinc-800 bg-zinc-50/50 dark:bg-zinc-950/40 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                     <p className="text-xs sm:text-sm text-zinc-600 dark:text-zinc-400">
-                      No questions saved for this property yet. Use the AI Search tab to ask RentMatch AI for visit questions and save them here.
+                      No questions saved for this property yet. Use RentmatchAI to generate visit questions and save them here.
                     </p>
                     <Button
                       type="button"
@@ -603,18 +604,19 @@ function PropertyDetailsContent() {
                       onClick={() =>
                         navigateWithCurtains(
                           `/dashboard/ai-search?propertyId=${encodeURIComponent(property.id)}`,
-                          'AI Search',
+                          'RentmatchAI',
                         )
                       }
                       className="rounded-full shrink-0 cursor-pointer"
                     >
                       <Sparkles size={14} />
-                      <span>Generate in AI Search</span>
+                      <span>Generate in RentmatchAI</span>
                     </Button>
                   </div>
                 )}
               </CardContent>
             </Card>
+            )}
           </div>
 
           {/* Right Sticky Rent Box */}

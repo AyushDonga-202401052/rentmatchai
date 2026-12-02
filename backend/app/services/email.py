@@ -164,26 +164,68 @@ def send_email_verification_otp_email(
     )
 
 
-def send_welcome_email(to_email: str, user_name: str, role: str | None) -> None:
-    """Best-effort welcome email sent on signup via Resend template or dev-log fallback."""
+def _send_best_effort_account_email(
+    *,
+    to_email: str,
+    user_name: str,
+    role: str | None,
+    template_id: str | None,
+    fallback_subject: str,
+    fallback_text: str,
+    dev_label: str,
+) -> None:
+    """Send a best-effort transactional account notification with USER_NAME and ACCOUNT_TYPE."""
     account_type = format_account_type(role)
     try:
         if settings.RESEND_API_KEY:
             _send_via_resend(
                 to_email,
-                template_id=settings.RESEND_WELCOME_TEMPLATE_ID,
+                template_id=template_id,
                 variables={"USER_NAME": user_name, "ACCOUNT_TYPE": account_type},
-                subject=None if settings.RESEND_WELCOME_TEMPLATE_ID else f"Welcome to {settings.PROJECT_NAME}!",
-                text_body=f"Hi {user_name}, welcome to {settings.PROJECT_NAME}! Your {account_type} account is ready.",
+                subject=None if template_id else fallback_subject,
+                text_body=fallback_text,
             )
             return
 
         if settings.ENVIRONMENT.lower() != "production":
             logger.info(
-                "[DEV WELCOME EMAIL] To: %s | USER_NAME=%s | ACCOUNT_TYPE=%s",
+                "[%s] To: %s | USER_NAME=%s | ACCOUNT_TYPE=%s",
+                dev_label,
                 to_email,
                 user_name,
                 account_type,
             )
     except Exception:
-        logger.warning("Best-effort welcome email failed for %s", to_email, exc_info=True)
+        logger.warning("%s email failed for %s", dev_label, to_email, exc_info=True)
+
+
+def send_welcome_email(to_email: str, user_name: str, role: str | None) -> None:
+    """Best-effort welcome email sent on signup via Resend template or dev-log fallback."""
+    account_type = format_account_type(role)
+    _send_best_effort_account_email(
+        to_email=to_email,
+        user_name=user_name,
+        role=role,
+        template_id=settings.RESEND_WELCOME_TEMPLATE_ID,
+        fallback_subject=f"Welcome to {settings.PROJECT_NAME}!",
+        fallback_text=f"Hi {user_name}, welcome to {settings.PROJECT_NAME}! Your {account_type} account is ready.",
+        dev_label="DEV WELCOME EMAIL",
+    )
+
+
+def send_password_changed_email(to_email: str, user_name: str, role: str | None = "tenant") -> None:
+    """Best-effort security alert email sent after a password change or reset."""
+    account_type = format_account_type(role)
+    _send_best_effort_account_email(
+        to_email=to_email,
+        user_name=user_name,
+        role=role,
+        template_id=settings.RESEND_PASSWORD_CHANGED_TEMPLATE_ID,
+        fallback_subject=f"{settings.PROJECT_NAME} Security Alert: Password Changed",
+        fallback_text=(
+            f"Hi {user_name},\n\n"
+            f"The password for your {settings.PROJECT_NAME} {account_type} account was just changed. "
+            "If you did not make this change, reset your password immediately."
+        ),
+        dev_label="DEV PASSWORD CHANGED EMAIL",
+    )

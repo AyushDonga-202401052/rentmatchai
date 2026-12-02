@@ -17,9 +17,11 @@ from app.core.config import settings
 from app.core.database import get_db
 from app.core.security import get_password_hash
 from app.db.models import PasswordResetOtp, User, UserRole
+from app.api.deps import get_current_user
 from app.main import app
 from app.services.email import (
     send_email_verification_otp_email,
+    send_password_changed_email,
     send_password_reset_otp_email,
     send_welcome_email,
 )
@@ -462,4 +464,94 @@ def test_register_requires_verified_email_otp(test_env):
     assert client.post("/api/v1/verify-email-otp", json={"email": "rohan@example.com", "otp": otp}).status_code == 400
     login_res = client.post("/api/v1/login", data={"username": "rohan@example.com", "password": "Password123!"})
     assert login_res.status_code == 200
+
+
+def test_send_password_changed_email_uses_resend_template_and_is_best_effort(monkeypatch):
+    from app.core.config import settings
+
+    captured_payloads = []
+
+    class DummyResponse:
+        def raise_for_status(self):
+            return None
+
+    def fake_post(url, headers=None, json=None, timeout=10.0):
+        captured_payloads.append((url, headers, json))
+        return DummyResponse()
+
+    monkeypatch.setattr(settings, "RESEND_API_KEY", "re_test_key")
+    monkeypatch.setattr(settings, "RESEND_FROM_EMAIL", None)
+    monkeypatch.setattr(settings, "RESEND_PASSWORD_CHANGED_TEMPLATE_ID", "tmpl_pwd_changed")
+    monkeypatch.setattr("app.services.email.httpx.post", fake_post)
+
+    send_password_changed_email("rohan@example.com", "Rohan Mehta", "tenant")
+    send_password_changed_email("owner@example.com", "Anita Rao", "landlord")
+
+    assert len(captured_payloads) == 2
+    _, _, tenant_payload = captured_payloads[0]
+    assert tenant_payload == {
+        "to": ["rohan@example.com"],
+        "template": {
+            "id": "tmpl_pwd_changed",
+            "variables": {
+                "USER_NAME": "Rohan Mehta",
+                "ACCOUNT_TYPE": "Tenant",
+            },
+        },
+    }
+    assert "from" not in tenant_payload
+    assert "html" not in tenant_payload
+    assert "text" not in tenant_payload
+
+    _, _, landlord_payload = captured_payloads[1]
+    assert landlord_payload["template"]["variables"] == {
+        "USER_NAME": "Anita Rao",
+        "ACCOUNT_TYPE": "Property Owner",
+    }
+
+    def failing_post(*args, **kwargs):
+        raise RuntimeError("resend outage")
+
+    monkeypatch.setattr("app.services.email.httpx.post", failing_post)
+    send_password_changed_email("rohan@example.com", "Rohan Mehta", "tenant")
+
+
+def test_password_change_and_reset_trigger_security_email(test_env):
+    client, _db, active_user, _ = test_env
+
+    # 1. Authenticated change-password triggers security email
+    app.dependency_overrides[get_current_user] = lambda: active_user
+    try:
+        with patch("app.api.profile.send_password_changed_email") as profile_email_mock:
+            change_res = client.post(
+                "/api/v1/profile/change-password",
+                json={"current_password": "OldSecret123", "new_password": "MidPassword123!"},
+            )
+    finally:
+        app.dependency_overrides.pop(get_current_user, None)
+
+    assert change_res.status_code == 200
+    profile_email_mock.assert_called_once_with("asha@example.com", "Asha Rao", "tenant")
+
+    # 2. Forgot-password reset triggers security email
+    captured = {}
+    with patch(
+        "app.api.auth.send_password_reset_otp_email",
+        side_effect=lambda _email, otp, _exp, **_kw: captured.update({"otp": otp}),
+    ):
+        req_res = client.post("/api/v1/forgot-password", json={"email": "asha@example.com"})
+    assert req_res.status_code == 200
+
+    otp = captured["otp"]
+    verify_res = client.post("/api/v1/verify-otp", json={"email": "asha@example.com", "otp": otp})
+    assert verify_res.status_code == 200
+
+    with patch("app.api.auth.send_password_changed_email") as reset_email_mock:
+        reset_res = client.post(
+            "/api/v1/reset-password",
+            json={"email": "asha@example.com", "otp": otp, "new_password": "NewPassword123!"},
+        )
+
+    assert reset_res.status_code == 200
+    reset_email_mock.assert_called_once_with("asha@example.com", "Asha Rao", "tenant")
 

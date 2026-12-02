@@ -5,6 +5,22 @@ All notable changes to RentMatch AI will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.8.4] - 2026-12-03
+
+### Fixed
+- Re-encoded `backend/requirements.txt` from malformed UTF-16LE (missing leading BOM with an embedded `0xff 0xfe` sequence before `alembic==1.20.1`) to clean UTF-8/ASCII LF text, resolving `UnicodeDecodeError` (`exited with status 2`) during `pip install -r requirements.txt`.
+
+## [0.8.3] - 2026-12-03
+
+### Changed
+- Renamed **AI Search** to **RentmatchAI** across the dashboard sidebar, dashboard header, tenant dashboard CTA, property details visit-questions card, dev toolbar, and `/dashboard/ai-search` notifications.
+- Removed the **RentmatchAI** navigation item from the landlord sidebar, redirected landlord accounts away from `/dashboard/ai-search` to `/dashboard`, and hid the AI visit-questions card for landlords on `/properties/[id]`.
+
+## [0.8.2] - 2026-12-03
+
+### Added
+- Security notification email (`send_password_changed_email` via `RESEND_PASSWORD_CHANGED_TEMPLATE_ID`) sent in the background whenever a user changes or resets their password via `POST /api/v1/profile/change-password` or `POST /api/v1/reset-password`, passing `USER_NAME` and `ACCOUNT_TYPE` template variables.
+
 ## [0.8.1] - 2026-12-03
 
 ### Changed

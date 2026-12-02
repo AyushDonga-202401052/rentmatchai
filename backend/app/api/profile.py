@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, status
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 from app.core.database import get_db
@@ -11,6 +11,7 @@ from app.api.deps import get_current_user
 from app.db.models import User, UserRole, RentalPreference
 from app.schemas.user import UserResponse
 from app.schemas.profile import ProfileUpdate, PreferenceBase, PreferenceResponse, PasswordChange, MessageResponse
+from app.services.email import format_user_name, send_password_changed_email
 
 router = APIRouter()
 
@@ -32,7 +33,12 @@ def update_profile(profile_in: ProfileUpdate, db: Session = Depends(get_db), cur
     return current_user
 
 @router.post("/change-password", response_model=MessageResponse)
-def change_password(data: PasswordChange, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+def change_password(
+    data: PasswordChange,
+    background_tasks: BackgroundTasks,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
     """Change the logged-in user's password. Requires the current password."""
     if not current_user.password_hash:
         raise HTTPException(
@@ -56,6 +62,14 @@ def change_password(data: PasswordChange, db: Session = Depends(get_db), current
     current_user.password_hash = get_password_hash(data.new_password)
     current_user.updated_at = func.now()
     db.commit()
+
+    role_row = db.query(UserRole.role).filter(UserRole.user_id == current_user.id).first()
+    background_tasks.add_task(
+        send_password_changed_email,
+        current_user.email,
+        format_user_name(current_user.first_name, current_user.last_name),
+        role_row[0] if role_row else "tenant",
+    )
     return {"message": "Password changed successfully."}
 
 @router.get("/preferences", response_model=PreferenceResponse)

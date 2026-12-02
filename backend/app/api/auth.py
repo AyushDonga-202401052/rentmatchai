@@ -52,6 +52,7 @@ from app.services.email import (
     EmailDeliveryError,
     format_user_name,
     send_email_verification_otp_email,
+    send_password_changed_email,
     send_password_reset_otp_email,
     send_welcome_email,
 )
@@ -502,7 +503,11 @@ def verify_password_reset_otp(payload: VerifyOtpRequest, db: Session = Depends(g
 
 
 @router.post("/reset-password", response_model=MessageResponse)
-def reset_password(payload: ResetPasswordRequest, db: Session = Depends(get_db)):
+def reset_password(
+    payload: ResetPasswordRequest,
+    background_tasks: BackgroundTasks,
+    db: Session = Depends(get_db),
+):
     """Reset the user's password after verifying the active 6-digit OTP."""
     policy_error = validate_password_policy(payload.new_password)
     if policy_error:
@@ -533,4 +538,12 @@ def reset_password(payload: ResetPasswordRequest, db: Session = Depends(get_db))
         .values(used_at=now)
     )
     db.commit()
+
+    role_row = db.execute(select(UserRole.role).where(UserRole.user_id == user.id)).scalar_one_or_none()
+    background_tasks.add_task(
+        send_password_changed_email,
+        user.email,
+        format_user_name(user.first_name, user.last_name),
+        role_row or "tenant",
+    )
     return {"message": "Password has been reset successfully."}

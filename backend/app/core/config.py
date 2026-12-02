@@ -52,6 +52,7 @@ class Settings(BaseSettings):
     RESEND_FORGET_OTP_TEMPLATE_ID: str | None = None
     RESEND_WELCOME_TEMPLATE_ID: str | None = None
     RESEND_EMAIL_OTP_TEMPLATE_ID: str | None = None
+    RESEND_PASSWORD_CHANGED_TEMPLATE_ID: str | None = None
     OTP_EXPIRE_MINUTES: int = 10
     OTP_MAX_ATTEMPTS: int = 5
     OTP_RESEND_COOLDOWN_SECONDS: int = 60
