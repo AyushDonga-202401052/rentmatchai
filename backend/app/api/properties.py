@@ -1,4 +1,5 @@
 from fastapi import APIRouter, Depends, HTTPException, status, Query
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 from typing import List, Optional
 from uuid import UUID
@@ -6,10 +7,128 @@ from decimal import Decimal
 
 from app.core.database import get_db
 from app.api.deps import get_current_user
-from app.db.models import Property, User
+from app.db.models import Amenity, Property, PropertyAmenity, SavedVisitQuestion, User
 from app.schemas.property import PropertyCreate, PropertyUpdate, PropertyResponse
+from app.schemas.visit_questions import (
+    SaveVisitQuestionsRequest,
+    SavedVisitQuestionResponse,
+    VisitQuestionGenerationResponse,
+)
+from app.services.visit_questions import generate_visit_questions
 
 router = APIRouter()
+
+def _get_property_or_404(property_id: UUID, db: Session) -> Property:
+    prop = db.query(Property).filter(Property.id == property_id).first()
+    if not prop:
+        raise HTTPException(status_code=404, detail="Property not found")
+    return prop
+
+
+@router.post(
+    "/{property_id}/visit-questions/generate",
+    response_model=VisitQuestionGenerationResponse,
+)
+def generate_property_visit_questions(property_id: UUID, db: Session = Depends(get_db)):
+    """Generate questions from a public listing without saving them."""
+    prop = _get_property_or_404(property_id, db)
+    amenities = [
+        row[0]
+        for row in db.query(Amenity.name)
+        .join(PropertyAmenity, PropertyAmenity.amenity_id == Amenity.id)
+        .filter(PropertyAmenity.property_id == property_id)
+        .all()
+    ]
+    return generate_visit_questions(prop, amenities)
+
+
+@router.get(
+    "/{property_id}/visit-questions/saved",
+    response_model=List[SavedVisitQuestionResponse],
+)
+def get_saved_visit_questions(
+    property_id: UUID,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    _get_property_or_404(property_id, db)
+    return (
+        db.query(SavedVisitQuestion)
+        .filter(
+            SavedVisitQuestion.property_id == property_id,
+            SavedVisitQuestion.user_id == current_user.id,
+        )
+        .order_by(SavedVisitQuestion.created_at.asc(), SavedVisitQuestion.id.asc())
+        .all()
+    )
+
+
+@router.post(
+    "/{property_id}/visit-questions/saved",
+    response_model=List[SavedVisitQuestionResponse],
+)
+def save_visit_questions(
+    property_id: UUID,
+    request: SaveVisitQuestionsRequest,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    _get_property_or_404(property_id, db)
+    unique_questions = list(dict.fromkeys(question.strip() for question in request.questions))
+    db.execute(
+        insert(SavedVisitQuestion)
+        .values(
+            [
+                {
+                    "user_id": current_user.id,
+                    "property_id": property_id,
+                    "question_text": question,
+                }
+                for question in unique_questions
+            ]
+        )
+        .on_conflict_do_nothing(
+            constraint="uq_saved_visit_questions_user_property_text",
+        )
+    )
+    db.commit()
+    return (
+        db.query(SavedVisitQuestion)
+        .filter(
+            SavedVisitQuestion.property_id == property_id,
+            SavedVisitQuestion.user_id == current_user.id,
+        )
+        .order_by(SavedVisitQuestion.created_at.asc(), SavedVisitQuestion.id.asc())
+        .all()
+    )
+
+
+@router.delete(
+    "/{property_id}/visit-questions/saved/{question_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+)
+def delete_saved_visit_question(
+    property_id: UUID,
+    question_id: UUID,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    _get_property_or_404(property_id, db)
+    question = (
+        db.query(SavedVisitQuestion)
+        .filter(
+            SavedVisitQuestion.id == question_id,
+            SavedVisitQuestion.property_id == property_id,
+            SavedVisitQuestion.user_id == current_user.id,
+        )
+        .first()
+    )
+    if question is None:
+        raise HTTPException(status_code=404, detail="Saved visit question not found")
+    db.delete(question)
+    db.commit()
+    return None
+
 
 @router.get("/", response_model=List[PropertyResponse])
 def get_properties(

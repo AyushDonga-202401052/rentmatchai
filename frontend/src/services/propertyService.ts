@@ -23,6 +23,13 @@ interface ApiProperty {
   updated_at: string;
 }
 
+export interface SavedVisitQuestion {
+  id: string;
+  property_id: string;
+  question_text: string;
+  created_at: string;
+}
+
 export interface PropertyFormData {
   title?: string;
   propertyType?: string;
@@ -168,6 +175,43 @@ export const PropertyService = {
   async getProperty(propertyId: string, token?: string | null, user?: User | null): Promise<Property> {
     const result = await apiRequest<ApiProperty>(`/properties/${encodeURIComponent(propertyId)}`, { token });
     return mapProperty(result, user);
+  },
+
+  async generateVisitQuestions(propertyId: string): Promise<string[]> {
+    const result = await apiRequest<{ questions: string[] }>(
+      `/properties/${encodeURIComponent(propertyId)}/visit-questions/generate`,
+      { method: 'POST' },
+    );
+    return result.questions;
+  },
+
+  async getSavedVisitQuestions(token: string, propertyId: string): Promise<SavedVisitQuestion[]> {
+    return apiRequest<SavedVisitQuestion[]>(
+      `/properties/${encodeURIComponent(propertyId)}/visit-questions/saved`,
+      { token },
+    );
+  },
+
+  async saveVisitQuestions(
+    token: string,
+    propertyId: string,
+    questions: string[],
+  ): Promise<SavedVisitQuestion[]> {
+    return apiRequest<SavedVisitQuestion[]>(
+      `/properties/${encodeURIComponent(propertyId)}/visit-questions/saved`,
+      {
+        method: 'POST',
+        token,
+        ...jsonBody({ questions }),
+      },
+    );
+  },
+
+  async deleteSavedVisitQuestion(token: string, propertyId: string, questionId: string): Promise<void> {
+    await apiRequest<void>(
+      `/properties/${encodeURIComponent(propertyId)}/visit-questions/saved/${encodeURIComponent(questionId)}`,
+      { method: 'DELETE', token },
+    );
   },
 
   async createProperty(token: string, data: PropertyFormData, user?: User | null): Promise<Property> {

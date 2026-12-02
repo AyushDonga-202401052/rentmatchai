@@ -81,6 +81,10 @@ alembic upgrade head
 alembic check               # "No new upgrade operations detected" = models and database match
 ```
 
+The `0006_add_saved_visit_questions` migration adds the `saved_visit_questions` table.
+Run `alembic upgrade head` from `backend/` to apply it; to roll back this feature migration,
+run `alembic downgrade 0005_add_email_verification_otps`.
+
 Tables created by `0001_initial_users`:
 
 | Table | Columns |
