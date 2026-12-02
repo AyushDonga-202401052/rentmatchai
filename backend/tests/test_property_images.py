@@ -282,3 +282,110 @@ def test_tenant_cannot_create_listing(image_env):
     assert response.status_code == 403
     assert response.json()["detail"] == "Only landlords can create property listings."
     assert db.query(Property).count() == 0
+
+
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [
+        ("monthly_rent", 0),
+        ("property_type", "castle"),
+        ("bedrooms", -1),
+        ("latitude", 95),
+        ("furnishing_status", "half"),
+    ],
+)
+def test_create_property_rejects_invalid_values(image_env, field, value):
+    client, db, _user = image_env
+    payload = {
+        "title": "Valid Listing",
+        "description": "A valid property description for schema validation.",
+        "property_type": "apartment",
+        "monthly_rent": 18500,
+        "bedrooms": 2,
+        "bathrooms": 1,
+        "city": "Gandhinagar",
+        "state": "Gujarat",
+    }
+    payload[field] = value
+    if field == "latitude":
+        payload["longitude"] = 72.6
+
+    response = client.post("/api/v1/properties/", json=payload)
+
+    assert response.status_code == 422
+    assert any(field in str(error["loc"]) for error in response.json()["detail"])
+    assert db.query(Property).count() == 0
+
+
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [
+        ("monthly_rent", 0),
+        ("property_type", "castle"),
+        ("bedrooms", -1),
+        ("latitude", 95),
+        ("furnishing_status", "half"),
+    ],
+)
+def test_update_property_rejects_invalid_values(image_env, field, value):
+    client, db, _user = image_env
+    create_response = client.post(
+        "/api/v1/properties/",
+        json={
+            "title": "Valid Listing",
+            "description": "A valid property description for schema validation.",
+            "property_type": "apartment",
+            "monthly_rent": 18500,
+            "bedrooms": 2,
+            "bathrooms": 1,
+            "city": "Gandhinagar",
+            "state": "Gujarat",
+        },
+    )
+    assert create_response.status_code == 201, create_response.text
+    property_id = create_response.json()["id"]
+    payload = {field: value}
+    if field == "latitude":
+        payload["longitude"] = 72.6
+
+    response = client.put(f"/api/v1/properties/{property_id}", json=payload)
+
+    assert response.status_code == 422
+    assert any(field in str(error["loc"]) for error in response.json()["detail"])
+    db.expire_all()
+    assert db.query(Property).filter(Property.id == uuid.UUID(property_id)).one().monthly_rent == 18500
+
+
+def test_property_coordinates_must_be_provided_as_a_pair(image_env):
+    client, db, _user = image_env
+    payload = {
+        "title": "Coordinate Listing",
+        "description": "A valid property description for coordinate validation.",
+        "property_type": "apartment",
+        "monthly_rent": 18500,
+        "bedrooms": 2,
+        "bathrooms": 1,
+        "city": "Gandhinagar",
+        "state": "Gujarat",
+        "latitude": 23.2,
+    }
+
+    create_response = client.post("/api/v1/properties/", json=payload)
+
+    assert create_response.status_code == 422
+    assert "Latitude and longitude must be provided together." in create_response.text
+    assert db.query(Property).count() == 0
+
+    payload.pop("latitude")
+    create_response = client.post("/api/v1/properties/", json=payload)
+    assert create_response.status_code == 201, create_response.text
+    property_id = create_response.json()["id"]
+
+    update_response = client.put(
+        f"/api/v1/properties/{property_id}",
+        json={"latitude": 23.2},
+    )
+
+    assert update_response.status_code == 422
+    assert "Latitude and longitude must be provided together." in update_response.text
+    assert db.query(Property).filter(Property.id == uuid.UUID(property_id)).one().latitude is None

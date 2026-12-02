@@ -1,28 +1,48 @@
-from pydantic import BaseModel, ConfigDict, Field
-from typing import List, Optional
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from typing import List, Literal, Optional
 from uuid import UUID
 from decimal import Decimal
 from datetime import date, datetime
 
+PropertyType = Literal["apartment", "house", "studio", "pg", "room", "other"]
+ListingType = Literal["rent", "lease"]
+FurnishingStatus = Literal["furnished", "semi-furnished", "unfurnished"]
+PropertyStatus = Literal["draft", "published", "rented", "archived"]
+
+
 class PropertyBase(BaseModel):
-    title: str
-    description: str
-    property_type: str
-    listing_type: Optional[str] = 'rent'
-    monthly_rent: Decimal
-    security_deposit: Optional[Decimal] = None
-    bedrooms: int = 1
-    bathrooms: Decimal = Decimal('1.0')
-    area_sqft: Optional[Decimal] = None
-    furnishing_status: Optional[str] = None
-    address_line: Optional[str] = None
-    locality: Optional[str] = None
-    city: str
-    state: str
-    postal_code: Optional[str] = None
-    latitude: Optional[float] = None
-    longitude: Optional[float] = None
+    title: str = Field(min_length=1, max_length=150)
+    description: str = Field(min_length=1)
+    property_type: PropertyType
+    listing_type: ListingType = "rent"
+    monthly_rent: Decimal = Field(gt=0)
+    security_deposit: Optional[Decimal] = Field(default=None, ge=0)
+    bedrooms: int = Field(default=1, ge=0, le=32767)
+    bathrooms: Decimal = Field(default=Decimal("1.0"), ge=0)
+    area_sqft: Optional[Decimal] = Field(default=None, gt=0)
+    furnishing_status: Optional[FurnishingStatus] = None
+    address_line: Optional[str] = Field(default=None, max_length=255)
+    locality: Optional[str] = Field(default=None, max_length=100)
+    city: str = Field(min_length=1, max_length=100)
+    state: str = Field(min_length=1, max_length=100)
+    postal_code: Optional[str] = Field(default=None, max_length=12)
+    latitude: Optional[float] = Field(default=None, ge=-90, le=90)
+    longitude: Optional[float] = Field(default=None, ge=-180, le=180)
     available_from: Optional[date] = None
+
+    @field_validator("title", "description", "city", "state")
+    @classmethod
+    def reject_blank_text(cls, value: str) -> str:
+        if not value.strip():
+            raise ValueError("Field must not be blank.")
+        return value
+
+    @model_validator(mode="after")
+    def validate_coordinate_pair(self):
+        if (self.latitude is None) != (self.longitude is None):
+            raise ValueError("Latitude and longitude must be provided together.")
+        return self
+
 
 class ThumbnailUploadResponse(BaseModel):
     id: UUID
@@ -40,28 +60,56 @@ class PropertyCreate(PropertyBase):
 
 
 class PropertyUpdate(BaseModel):
-    title: Optional[str] = None
-    description: Optional[str] = None
-    property_type: Optional[str] = None
-    listing_type: Optional[str] = None
-    monthly_rent: Optional[Decimal] = None
-    security_deposit: Optional[Decimal] = None
-    bedrooms: Optional[int] = None
-    bathrooms: Optional[Decimal] = None
-    area_sqft: Optional[Decimal] = None
-    furnishing_status: Optional[str] = None
-    address_line: Optional[str] = None
-    locality: Optional[str] = None
-    city: Optional[str] = None
-    state: Optional[str] = None
-    postal_code: Optional[str] = None
-    latitude: Optional[float] = None
-    longitude: Optional[float] = None
-    status: Optional[str] = None
+    title: Optional[str] = Field(default=None, min_length=1, max_length=150)
+    description: Optional[str] = Field(default=None, min_length=1)
+    property_type: Optional[PropertyType] = None
+    listing_type: Optional[ListingType] = None
+    monthly_rent: Optional[Decimal] = Field(default=None, gt=0)
+    security_deposit: Optional[Decimal] = Field(default=None, ge=0)
+    bedrooms: Optional[int] = Field(default=None, ge=0, le=32767)
+    bathrooms: Optional[Decimal] = Field(default=None, ge=0)
+    area_sqft: Optional[Decimal] = Field(default=None, gt=0)
+    furnishing_status: Optional[FurnishingStatus] = None
+    address_line: Optional[str] = Field(default=None, max_length=255)
+    locality: Optional[str] = Field(default=None, max_length=100)
+    city: Optional[str] = Field(default=None, min_length=1, max_length=100)
+    state: Optional[str] = Field(default=None, min_length=1, max_length=100)
+    postal_code: Optional[str] = Field(default=None, max_length=12)
+    latitude: Optional[float] = Field(default=None, ge=-90, le=90)
+    longitude: Optional[float] = Field(default=None, ge=-180, le=180)
+    status: Optional[PropertyStatus] = None
     available_from: Optional[date] = None
     uploaded_image_id: Optional[UUID] = None
     image_url: Optional[str] = None
     external_image_url: Optional[str] = None
+
+    @model_validator(mode="before")
+    @classmethod
+    def reject_null_non_nullable_fields(cls, values):
+        if isinstance(values, dict):
+            non_nullable_fields = {
+                "title",
+                "description",
+                "property_type",
+                "listing_type",
+                "monthly_rent",
+                "bedrooms",
+                "bathrooms",
+                "city",
+                "state",
+                "status",
+            }
+            for field in non_nullable_fields:
+                if field in values and values[field] is None:
+                    raise ValueError(f"{field} cannot be null.")
+        return values
+
+    @field_validator("title", "description", "city", "state")
+    @classmethod
+    def reject_blank_text(cls, value: Optional[str]) -> Optional[str]:
+        if value is not None and not value.strip():
+            raise ValueError("Field must not be blank.")
+        return value
 
 
 class PropertyResponse(PropertyBase):

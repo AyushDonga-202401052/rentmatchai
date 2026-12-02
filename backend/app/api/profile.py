@@ -82,6 +82,22 @@ def get_preferences(db: Session = Depends(get_db), current_user: User = Depends(
 @router.put("/preferences", response_model=PreferenceResponse)
 def update_preferences(pref_in: PreferenceBase, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
     pref = db.query(RentalPreference).filter(RentalPreference.user_id == current_user.id).first()
+    budget_min = (
+        pref_in.budget_min
+        if pref_in.budget_min is not None
+        else (pref.budget_min if pref else None)
+    )
+    budget_max = (
+        pref_in.budget_max
+        if pref_in.budget_max is not None
+        else (pref.budget_max if pref else None)
+    )
+    if budget_min is not None and budget_max is not None and budget_min > budget_max:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail="Minimum budget cannot be more than maximum budget.",
+        )
+
     if not pref:
         pref = RentalPreference(user_id=current_user.id)
         db.add(pref)

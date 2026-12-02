@@ -512,6 +512,13 @@ def update_property(
         raise HTTPException(status_code=403, detail="Not authorized to edit this property")
         
     update_data = property_in.model_dump(exclude_unset=True)
+    latitude = update_data.get("latitude", prop.latitude)
+    longitude = update_data.get("longitude", prop.longitude)
+    if (latitude is None) != (longitude is None):
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail="Latitude and longitude must be provided together.",
+        )
     image_fields_present = any(
         field in update_data for field in ("uploaded_image_id", "image_url", "external_image_url")
     )
