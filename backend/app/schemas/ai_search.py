@@ -128,6 +128,7 @@ class SearchSessionCreate(BaseModel):
 class AISearchQueryRequest(BaseModel):
     query: str = Field(..., min_length=1, max_length=2000)
     session_id: Optional[UUID] = None
+    min_match_score: int = Field(default=50, ge=0, le=100)
 
     @field_validator("query")
     @classmethod
@@ -142,3 +143,7 @@ class AISearchQueryResponse(BaseModel):
     session: SearchHistoryItemResponse
     user_message: SearchMessageResponse
     assistant_message: SearchMessageResponse
+    applied_min_match_score: int
+    highest_available_score: Optional[int] = None
+    suggested_threshold: Optional[int] = None
+    suggested_match_count: int = 0

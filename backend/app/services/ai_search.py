@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from dataclasses import dataclass
 from datetime import datetime, timezone
 from functools import lru_cache
 import json
@@ -606,17 +607,50 @@ def _score_property(
 MATCH_SCORE_THRESHOLD = 50
 
 
+@dataclass
+class SearchMatchOutcome:
+    cards: list[PropertyMatchCard]
+    stats: list[dict[str, Any]]
+    exact_hits_found: bool
+    applied_min_match_score: int
+    highest_available_score: Optional[int] = None
+    suggested_threshold: Optional[int] = None
+    suggested_match_count: int = 0
+
+
+def _compute_smart_recovery(
+    scored: list[tuple[int, float, Property, list[str], Optional[str]]],
+) -> tuple[Optional[int], Optional[int], int]:
+    """Compute highest score, clean multiple-of-5 recovery threshold, and matching count."""
+    if not scored:
+        return None, None, 0
+
+    highest_score = max(item[0] for item in scored)
+    if highest_score <= 0:
+        return highest_score, 0, 0
+
+    suggested_threshold = max(0, ((highest_score - 1) // 5) * 5)
+    suggested_count = sum(1 for item in scored if item[0] > suggested_threshold)
+    return highest_score, suggested_threshold, suggested_count
+
+
 def search_and_score_properties(
     db: Session,
     filters: ParsedSearchFilters,
     user_id: Any,
-) -> tuple[list[PropertyMatchCard], list[dict[str, Any]], bool]:
-    """Query published DB listings, score deterministically, and return all matches > 50% sorted descending."""
+    min_match_score: int = MATCH_SCORE_THRESHOLD,
+) -> SearchMatchOutcome:
+    """Query published DB listings, score deterministically, and return all matches > min_match_score sorted descending."""
     published = list(
         db.execute(select(Property).where(Property.status == "published")).scalars().all()
     )
     if not published:
-        return [], [], False
+        return SearchMatchOutcome(
+            cards=[],
+            stats=[],
+            exact_hits_found=False,
+            applied_min_match_score=min_match_score,
+        )
 
     # Soft fallback to user's saved RentalPreference only when query omitted both budget and city/locality
     effective_filters = filters.model_copy(deep=True)
@@ -649,10 +683,17 @@ def search_and_score_properties(
         )
         scored.append((score, float(prop.monthly_rent), prop, reasons, distance_note))
 
-    # Keep only properties strictly above 50% match; sort by matchScore DESC, monthly_rent ASC
-    selected = [item for item in scored if item[0] > MATCH_SCORE_THRESHOLD]
-    selected.sort(key=lambda item: (-item[0], item[1]))
+    scored.sort(key=lambda item: (-item[0], item[1]))
+    highest_available_score = scored[0][0] if scored else None
+
+    # Keep only properties strictly above min_match_score; already sorted by matchScore DESC, monthly_rent ASC
+    selected = [item for item in scored if item[0] > min_match_score]
     exact_hits_found = len(selected) > 0
+
+    suggested_threshold: Optional[int] = None
+    suggested_match_count = 0
+    if not selected and scored:
+        highest_available_score, suggested_threshold, suggested_match_count = _compute_smart_recovery(scored)
 
     cards: list[PropertyMatchCard] = []
     for idx, (score, rent, prop, reasons, distance_note) in enumerate(selected):
@@ -684,7 +725,15 @@ def search_and_score_properties(
             )
         )
 
-    return cards, stats, exact_hits_found
+    return SearchMatchOutcome(
+        cards=cards,
+        stats=stats,
+        exact_hits_found=exact_hits_found,
+        applied_min_match_score=min_match_score,
+        highest_available_score=highest_available_score,
+        suggested_threshold=suggested_threshold,
+        suggested_match_count=suggested_match_count,
+    )
 
 
 def _build_relaxation_suggestions(filters: ParsedSearchFilters) -> str:
@@ -715,19 +764,40 @@ def generate_assistant_response(
     cards: list[PropertyMatchCard],
     stats: list[dict[str, Any]],
     exact_hits_found: bool,
+    applied_min_match_score: int = MATCH_SCORE_THRESHOLD,
+    highest_available_score: Optional[int] = None,
+    suggested_threshold: Optional[int] = None,
+    suggested_match_count: int = 0,
 ) -> str:
     """Generate a concise natural-language summary strictly grounded in DB properties & stats."""
     if not cards:
         relax_hint = _build_relaxation_suggestions(filters)
+        if highest_available_score is not None and suggested_threshold is not None and suggested_match_count > 0:
+            listing_word = "listing" if suggested_match_count == 1 else "listings"
+            relax_clause = (
+                relax_hint[4:] if relax_hint.startswith("Try ") else relax_hint[0].lower() + relax_hint[1:]
+            )
+            return (
+                f"No listed properties in RentMatch AI matched above {applied_min_match_score}% for your query "
+                f"(highest available match score: {highest_available_score}%). "
+                f"Try lowering the minimum match score to {suggested_threshold}% to view "
+                f"{suggested_match_count} {listing_word}, or {relax_clause}"
+            )
+        if highest_available_score is not None:
+            return (
+                f"No listed properties in RentMatch AI matched above {applied_min_match_score}% for your query "
+                f"(highest available match score: {highest_available_score}%). {relax_hint}"
+            )
         return (
-            f"No listed properties in RentMatch AI matched above {MATCH_SCORE_THRESHOLD}% for your query. "
-            f"{relax_hint}"
+            f"No listed properties in RentMatch AI matched above {applied_min_match_score}% for your query, "
+            f"as there are currently no published listings available. {relax_hint}"
         )
 
     # Try grounded LLM summary first (no PII sent)
     grounding_payload = {
         "query": query,
         "intent": filters.intent,
+        "applied_min_match_score": applied_min_match_score,
         "parsed_filters": filters.model_dump(exclude_none=True),
         "exact_hits_found": exact_hits_found,
         "locality_rent_stats_inr": stats[:5],
@@ -780,7 +850,7 @@ def generate_assistant_response(
 
     return (
         f"I searched RentMatch AI's verified inventory for {criteria_summary} and found {len(cards)} matching "
-        f"listing{'s' if len(cards) != 1 else ''} above 50% match. Top pick: {top.title} at {top.price} in "
+        f"listing{'s' if len(cards) != 1 else ''} above {applied_min_match_score}% match. Top pick: {top.title} at {top.price} in "
         f"{top.location} ({top.matchScore}% match)."
     )
 

@@ -116,17 +116,23 @@ def run_ai_search(
         db.flush()
 
     filters = parse_query_to_filters(payload.query, previous_filters=previous_filters)
-    cards, stats, exact_hits_found = search_and_score_properties(
+    outcome = search_and_score_properties(
         db=db,
         filters=filters,
         user_id=current_user.id,
+        min_match_score=payload.min_match_score,
     )
+    cards = outcome.cards
     assistant_text = generate_assistant_response(
         query=payload.query,
         filters=filters,
         cards=cards,
-        stats=stats,
-        exact_hits_found=exact_hits_found,
+        stats=outcome.stats,
+        exact_hits_found=outcome.exact_hits_found,
+        applied_min_match_score=outcome.applied_min_match_score,
+        highest_available_score=outcome.highest_available_score,
+        suggested_threshold=outcome.suggested_threshold,
+        suggested_match_count=outcome.suggested_match_count,
     )
 
     user_msg = SearchMessage(
@@ -154,6 +160,10 @@ def run_ai_search(
         session=_serialize_session_item(session),
         user_message=_serialize_message(user_msg),
         assistant_message=_serialize_message(assistant_msg),
+        applied_min_match_score=outcome.applied_min_match_score,
+        highest_available_score=outcome.highest_available_score,
+        suggested_threshold=outcome.suggested_threshold,
+        suggested_match_count=outcome.suggested_match_count,
     )
 
 
