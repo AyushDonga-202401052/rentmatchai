@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import os
 import sys
+import time
 
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
@@ -34,7 +35,7 @@ def backfill_embeddings() -> int:
             print("All properties already have embeddings.")
             return 0
 
-        for prop in props:
+        for idx, prop in enumerate(props):
             amenity_names = [
                 row[0]
                 for row in db.query(Amenity.name)
@@ -45,6 +46,8 @@ def backfill_embeddings() -> int:
             ]
             emb_text = build_property_embedding_text(prop, amenity_names)
             vector = generate_embedding(emb_text)
+            if idx < total - 1:
+                time.sleep(0.1)
             if vector is None:
                 print(f"Skipped property {prop.id} ({prop.title}): embedding generation failed.")
                 continue
