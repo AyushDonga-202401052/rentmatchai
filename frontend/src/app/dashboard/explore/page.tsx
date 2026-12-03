@@ -22,8 +22,6 @@ import { AVAILABLE_AMENITIES, type Property } from '@/src/constants/initialData'
 import { usePageCurtains } from '@/src/components/ui/page-curtains';
 import { Button } from '@/src/components/ui/button';
 
-const money = (n: number | string) => '₹' + Number(n).toLocaleString('en-IN');
-
 const DEFAULT_CITIES = [
   'All Cities',
   'Bengaluru',
@@ -61,11 +59,12 @@ function DashboardExploreContent() {
   const [mounted, setMounted] = useState(false);
   const initialQuery = searchParams.get('query') || '';
   const initialLocation = searchParams.get('location') || '';
-  const initialBudget = searchParams.get('budget') || '50000';
+  const initialBudget = searchParams.get('budget') || '';
 
   const [query, setQuery] = useState(initialQuery);
   const [selectedArea, setSelectedArea] = useState(initialLocation ? initialLocation : 'All Cities');
-  const [budget, setBudget] = useState(initialBudget);
+  const [minBudget, setMinBudget] = useState('');
+  const [maxBudget, setMaxBudget] = useState(initialBudget);
   const [bedrooms, setBedrooms] = useState('Any');
   const [furnishing, setFurnishing] = useState('Any');
   const [selectedAmenities, setSelectedAmenities] = useState<string[]>([]);
@@ -133,8 +132,12 @@ function DashboardExploreContent() {
         selectedArea === 'All Cities' ||
         p.location.toLowerCase().includes(selectedArea.toLowerCase());
 
-      // 2. Budget match
-      const maxRent = !budget || p.rent <= Number(budget);
+      // 2. Budget match (Min to Max)
+      const minVal = minBudget.trim() !== '' && !Number.isNaN(Number(minBudget)) ? Number(minBudget) : null;
+      const maxVal = maxBudget.trim() !== '' && !Number.isNaN(Number(maxBudget)) ? Number(maxBudget) : null;
+      const budgetMatch =
+        (minVal === null || p.rent >= minVal) &&
+        (maxVal === null || p.rent <= maxVal);
 
       // 3. Bedrooms match
       const bedMatch =
@@ -153,12 +156,11 @@ function DashboardExploreContent() {
         !q ||
         p.title.toLowerCase().includes(q) ||
         p.location.toLowerCase().includes(q) ||
+        (p.pincode && p.pincode.toLowerCase().includes(q)) ||
         p.description?.toLowerCase().includes(q) ||
         (p.amenities || []).some((a) => a.toLowerCase().includes(q));
-        (p.pincode && p.pincode.toLowerCase().includes(q)) ||
-        p.description?.toLowerCase().includes(q);
 
-      return locMatch && maxRent && bedMatch && furnMatch && verifiedMatch && textMatch;
+      return locMatch && budgetMatch && bedMatch && furnMatch && verifiedMatch && textMatch;
     });
 
     if (sort === 'Lowest rent') {
@@ -172,24 +174,25 @@ function DashboardExploreContent() {
     }
 
     return list;
-  }, [amenityFilteredProperties, activeProperties, selectedArea, budget, bedrooms, furnishing, verifiedOnly, query, sort]);
+  }, [amenityFilteredProperties, activeProperties, selectedArea, minBudget, maxBudget, bedrooms, furnishing, verifiedOnly, query, sort]);
 
   const activeFilterCount = useMemo(() => {
     let count = 0;
     if (selectedArea !== 'All Cities') count++;
-    if (Number(budget) < 50000) count++;
+    if (minBudget.trim() || maxBudget.trim()) count++;
     if (bedrooms !== 'Any') count++;
     if (furnishing !== 'Any') count++;
     if (selectedAmenities.length > 0) count++;
     if (verifiedOnly) count++;
     if (query.trim()) count++;
     return count;
-  }, [selectedArea, budget, bedrooms, furnishing, selectedAmenities, verifiedOnly, query]);
+  }, [selectedArea, minBudget, maxBudget, bedrooms, furnishing, selectedAmenities, verifiedOnly, query]);
 
   const resetFilters = () => {
     setQuery('');
     setSelectedArea('All Cities');
-    setBudget('50000');
+    setMinBudget('');
+    setMaxBudget('');
     setBedrooms('Any');
     setFurnishing('Any');
     setSelectedAmenities([]);
@@ -382,29 +385,33 @@ function DashboardExploreContent() {
               </div>
             </div>
 
-            {/* Max Budget Slider */}
+            {/* Budget Range (Min to Max) */}
             <div>
-              <div className="flex items-center justify-between mb-2">
-                <label className="text-[11px] font-bold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
-                  Max Budget
-                </label>
-                <span className="text-xs font-bold text-zinc-900 dark:text-white tabular-nums">
-                  {money(budget)}/mo
-                </span>
-              </div>
-              <input
-                type="range"
-                min="8000"
-                max="50000"
-                step="1000"
-                value={budget}
-                onChange={(e) => setBudget(e.target.value)}
-                className="w-full accent-zinc-900 dark:accent-white cursor-pointer touch-manipulation"
-              />
-              <div className="flex justify-between text-[10px] text-zinc-400 dark:text-zinc-500 mt-1 tabular-nums">
-                <span>₹8k</span>
-                <span>₹25k</span>
-                <span>₹50k</span>
+              <label className="block text-[11px] font-bold uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-2">
+                Set Budget (₹/mo)
+              </label>
+              <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
+                <input
+                  type="number"
+                  min="0"
+                  step="500"
+                  value={minBudget}
+                  onChange={(e) => setMinBudget(e.target.value)}
+                  placeholder="Min ₹"
+                  aria-label="Minimum monthly budget"
+                  className="w-full h-9 px-3 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 dark:placeholder-zinc-500 focus:outline-hidden focus:border-zinc-400 dark:focus:border-zinc-600 tabular-nums"
+                />
+                <span className="text-[11px] font-medium text-zinc-400 dark:text-zinc-500">to</span>
+                <input
+                  type="number"
+                  min="0"
+                  step="500"
+                  value={maxBudget}
+                  onChange={(e) => setMaxBudget(e.target.value)}
+                  placeholder="Max ₹"
+                  aria-label="Maximum monthly budget"
+                  className="w-full h-9 px-3 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 dark:placeholder-zinc-500 focus:outline-hidden focus:border-zinc-400 dark:focus:border-zinc-600 tabular-nums"
+                />
               </div>
             </div>
           </div>

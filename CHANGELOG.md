@@ -5,6 +5,13 @@ All notable changes to RentMatch AI will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.1] - 2026-12-03
+
+### Changed
+- Replaced the Explore **Max Budget** range slider with **Min to Max** monthly budget numeric inputs in `frontend/src/app/dashboard/explore/page.tsx` (and cleaned up a broken search expression from an earlier merge).
+- Removed the `"Verified property photo"` badge text from uncategorized property hero images in `frontend/src/app/properties/[id]/page.tsx`.
+- Made **Terms of Service** and **Privacy Policy** clickable `<Link>` targets in `LoginForm` (`frontend/src/components/auth/login-form.tsx`) and the landing/public footer (`frontend/src/app/RootClientLayout.tsx`).
+
 ## [1.1.0] - 2026-12-03
 
 ### Added
