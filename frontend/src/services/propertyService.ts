@@ -37,8 +37,13 @@ interface ApiProperty {
   status: string;
   image_url?: string | null;
   gallery_images?: ApiPropertyImage[];
+  amenities?: string[];
   created_at: string;
   updated_at: string;
+}
+
+export interface PropertyListFilters {
+  amenities?: string[];
 }
 
 export interface ThumbnailUploadResult {
@@ -142,7 +147,7 @@ function mapProperty(apiProperty: ApiProperty, user?: User | null): Property {
     location: [apiProperty.locality, apiProperty.city].filter(Boolean).join(', '),
     addressLine: apiProperty.address_line || '',
     pincode: apiProperty.postal_code?.trim() || '',
-    amenities: [],
+    amenities: Array.isArray(apiProperty.amenities) ? apiProperty.amenities : [],
     status: apiProperty.status === 'published' ? PROPERTY_STATUS.ACTIVE : PROPERTY_STATUS.INACTIVE,
     availableFrom: apiProperty.available_from || 'Available now',
     match: 0,
@@ -210,6 +215,9 @@ function mapPropertyInput(data: PropertyFormData, partial = false): Record<strin
   if (partial && data.retainedPhotoIds !== undefined) {
     result.retained_photo_ids = data.retainedPhotoIds;
   }
+  if (!partial || data.amenities !== undefined) {
+    result.amenities = data.amenities ?? [];
+  }
   return result;
 }
 
@@ -264,9 +272,18 @@ export const PropertyService = {
     });
   },
 
-  async getAllProperties(token?: string | null, user?: User | null): Promise<Property[]> {
-    const publicProperties = await apiRequest<ApiProperty[]>('/properties/?limit=100');
-    const ownedProperties = token
+  async getAllProperties(
+    token?: string | null,
+    user?: User | null,
+    filters?: PropertyListFilters,
+  ): Promise<Property[]> {
+    const params = new URLSearchParams({ limit: '100' });
+    const selectedAmenities = (filters?.amenities || []).map((a) => a.trim()).filter(Boolean);
+    if (selectedAmenities.length > 0) {
+      params.set('amenities', selectedAmenities.join(','));
+    }
+    const publicProperties = await apiRequest<ApiProperty[]>(`/properties/?${params.toString()}`);
+    const ownedProperties = token && selectedAmenities.length === 0
       ? await apiRequest<ApiProperty[]>('/properties/mine', { token })
       : [];
     const byId = new Map<string, ApiProperty>();

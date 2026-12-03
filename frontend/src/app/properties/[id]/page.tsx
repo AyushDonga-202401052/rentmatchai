@@ -451,8 +451,9 @@ function PropertyDetailsContent() {
                 Included features
               </h2>
               <div className="flex flex-wrap gap-2.5">
-                {[...(property.amenities || []), property.furnishing, property.availableFrom].map(
-                  (item) => (
+                {Array.from(
+                  new Set([...(property.amenities || []), property.furnishing, property.availableFrom].filter(Boolean))
+                ).map((item) => (
                     <span
                       key={item}
                       className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-zinc-50 dark:bg-zinc-900 border border-zinc-200/70 dark:border-zinc-800 text-zinc-800 dark:text-zinc-200"
