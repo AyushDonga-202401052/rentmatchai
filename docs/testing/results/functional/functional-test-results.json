@@ -1,0 +1,672 @@
+[
+ {
+  "id": "FT-01",
+  "fr": "FR-01",
+  "title": "Register as tenant",
+  "technique": "state transition",
+  "steps": "request code, verify, register",
+  "expected": "201, no password in reply",
+  "actual": "201, role in reply=None, password in reply=False",
+  "result": "Pass"
+ },
+ {
+  "id": "FT-02",
+  "fr": "FR-01",
+  "title": "Register as landlord",
+  "technique": "equivalence",
+  "steps": "same, role landlord with phone",
+  "expected": "201",
+  "actual": "201, role in reply=None, password in reply=False",
+  "result": "Pass"
+ },
+ {
+  "id": "FT-03",
+  "fr": "FR-01",
+  "title": "Register without verifying the code",
+  "technique": "state transition",
+  "steps": "request code, then register directly",
+  "expected": "400, refused",
+  "actual": "400 {\"detail\":\"Please verify your email OTP before creating an account.\"}",
+  "result": "Pass"
+ },
+ {
+  "id": "FT-04",
+  "fr": "FR-01",
+  "title": "Duplicate email in upper case",
+  "technique": "equivalence",
+  "steps": "request code for a used email in capitals",
+  "expected": "400, refused",
+  "actual": "400 {\"detail\":\"A user with this email already exists.\"}",
+  "result": "Pass"
+ },
+ {
+  "id": "FT-05",
+  "fr": "FR-01",
+  "title": "Password of 7 characters",
+  "technique": "boundary value",
+  "steps": "register with 7 characters",
+  "expected": "422",
+  "actual": "422 {\"detail\":[{\"type\":\"string_too_short\",\"loc\":[\"body\",\"password\"],\"msg\":\"String should have at least 8 character",
+  "result": "Pass"
+ },
+ {
+  "id": "FT-06",
+  "fr": "FR-01",
+  "title": "Password of 8 characters",
+  "technique": "boundary value",
+  "steps": "register with 8 characters",
+  "expected": "201",
+  "actual": "201 {\"id\":\"76fbc74b-4246-4146-9122-bf8ce628dc2a\",\"first_name\":\"Test\",\"last_name\":\"User\",\"email\":\"p8.bf4ccc@example",
+  "result": "Pass"
+ },
+ {
+  "id": "FT-07",
+  "fr": "FR-01",
+  "title": "Password of 72 characters",
+  "technique": "boundary value",
+  "steps": "register with 72 characters",
+  "expected": "201",
+  "actual": "201 {\"id\":\"8884edfe-25aa-4761-87bd-466f9f27c8e0\",\"first_name\":\"Test\",\"last_name\":\"User\",\"email\":\"p72.bf4ccc@exampl",
+  "result": "Pass"
+ },
+ {
+  "id": "FT-08",
+  "fr": "FR-01",
+  "title": "Password of 73 characters",
+  "technique": "boundary value",
+  "steps": "register with 73 characters",
+  "expected": "422",
+  "actual": "422 {\"detail\":\"New password is too long (maximum 72 characters).\"}",
+  "result": "Pass"
+ },
+ {
+  "id": "FT-09",
+  "fr": "FR-01",
+  "title": "Role admin cannot be chosen at sign up",
+  "technique": "equivalence",
+  "steps": "register with role=admin",
+  "expected": "422",
+  "actual": "422 {\"detail\":[{\"type\":\"string_pattern_mismatch\",\"loc\":[\"body\",\"role\"],\"msg\":\"String should match pattern '^(tenan",
+  "result": "Pass"
+ },
+ {
+  "id": "FT-10",
+  "fr": "FR-01",
+  "title": "Landlord with a short phone number",
+  "technique": "boundary value",
+  "steps": "register landlord with 9 digits",
+  "expected": "422",
+  "actual": "422 {\"detail\":[{\"type\":\"value_error\",\"loc\":[\"body\"],\"msg\":\"Value error, A valid WhatsApp / phone number (at least ",
+  "result": "Pass"
+ },
+ {
+  "id": "FT-11",
+  "fr": "FR-01",
+  "title": "Code locked after 5 wrong tries",
+  "technique": "boundary value",
+  "steps": "5 wrong codes, then the right one",
+  "expected": "400, refused",
+  "actual": "400 {\"detail\":\"Too many failed verification attempts. Please request a new code.\"}",
+  "result": "Pass"
+ },
+ {
+  "id": "FT-12",
+  "fr": "FR-02",
+  "title": "Log in with correct details",
+  "technique": "equivalence",
+  "steps": "POST /login",
+  "expected": "200 with token",
+  "actual": "200, token returned",
+  "result": "Pass"
+ },
+ {
+  "id": "FT-13",
+  "fr": "FR-02",
+  "title": "Wrong password and unknown email look the same",
+  "technique": "equivalence",
+  "steps": "two bad logins",
+  "expected": "same 400/401 message for both",
+  "actual": "400 {\"detail\":\"Incorrect email or password\"} | 400 {\"detail\":\"Incorrect email or password\"}",
+  "result": "Pass"
+ },
+ {
+  "id": "FT-14",
+  "fr": "FR-02",
+  "title": "Token stops working after logout",
+  "technique": "state transition",
+  "steps": "log in, log out, reuse the token",
+  "expected": "logout 200, then 401",
+  "actual": "logout 200; same token afterwards 200",
+  "result": "Fail"
+ },
+ {
+  "id": "FT-15",
+  "fr": "FR-02",
+  "title": "Protected page without a token",
+  "technique": "equivalence",
+  "steps": "GET /profile/ with no token",
+  "expected": "401",
+  "actual": "401 {\"detail\":\"Not authenticated\"}",
+  "result": "Pass"
+ },
+ {
+  "id": "FT-16",
+  "fr": "FR-02",
+  "title": "Forgot password flow",
+  "technique": "state transition",
+  "steps": "request code, verify, reset, log in",
+  "expected": "old password refused, new accepted",
+  "actual": "verify 200, reset 200, old password 400, new password 200",
+  "result": "Pass"
+ },
+ {
+  "id": "FT-17",
+  "fr": "FR-03",
+  "title": "View own profile",
+  "technique": "equivalence",
+  "steps": "GET /profile/",
+  "expected": "200 with own email and role",
+  "actual": "200 {\"id\":\"79e5a4fc-a517-4334-8452-513174e554fe\",\"first_name\":\"Test\",\"last_name\":\"User\",\"email\":\"tenant.bf4ccc@exa",
+  "result": "Pass"
+ },
+ {
+  "id": "FT-18",
+  "fr": "FR-03",
+  "title": "Update name and phone",
+  "technique": "equivalence",
+  "steps": "PUT /profile/ then GET",
+  "expected": "new values saved",
+  "actual": "name=Ravi, phone=9998887776",
+  "result": "Pass"
+ },
+ {
+  "id": "FT-19",
+  "fr": "FR-03",
+  "title": "Save rental preferences",
+  "technique": "equivalence",
+  "steps": "PUT then GET /profile/preferences",
+  "expected": "values saved",
+  "actual": "{\"property_type\": null, \"budget_min\": \"5000.00\", \"budget_max\": \"20000.00\", \"city\": \"Gandhinagar\", \"furnishing_",
+  "result": "Pass"
+ },
+ {
+  "id": "FT-20",
+  "fr": "FR-03",
+  "title": "Minimum budget above maximum",
+  "technique": "boundary value",
+  "steps": "min 30000, max 10000",
+  "expected": "422",
+  "actual": "422 {\"detail\":[{\"type\":\"value_error\",\"loc\":[\"body\"],\"msg\":\"Value error, Minimum budget cannot be more than maximum",
+  "result": "Pass"
+ },
+ {
+  "id": "FT-21",
+  "fr": "FR-03",
+  "title": "Change password",
+  "technique": "state transition",
+  "steps": "change, then log in with both",
+  "expected": "change 200, old 400, new 200",
+  "actual": "change 200, old 400, new 200",
+  "result": "Pass"
+ },
+ {
+  "id": "FT-22",
+  "fr": "FR-05",
+  "title": "Landlord adds a listing",
+  "technique": "decision table",
+  "steps": "POST /properties/ as landlord",
+  "expected": "201",
+  "actual": "201 {\"title\":\"2 BHK flat\",\"description\":\"Bright flat with parking near market\",\"property_type\":\"apartment\",\"listin",
+  "result": "Pass"
+ },
+ {
+  "id": "FT-23",
+  "fr": "FR-04",
+  "title": "Tenant cannot add a listing",
+  "technique": "decision table",
+  "steps": "same as tenant",
+  "expected": "403",
+  "actual": "403 {\"detail\":\"Only landlords can create property listings.\"}",
+  "result": "Pass"
+ },
+ {
+  "id": "FT-24",
+  "fr": "FR-04",
+  "title": "Visitor cannot add a listing",
+  "technique": "decision table",
+  "steps": "same with no token",
+  "expected": "401",
+  "actual": "401 {\"detail\":\"Not authenticated\"}",
+  "result": "Pass"
+ },
+ {
+  "id": "FT-25",
+  "fr": "FR-05",
+  "title": "Rent of 0",
+  "technique": "boundary value",
+  "steps": "monthly_rent=0",
+  "expected": "422",
+  "actual": "422 {\"detail\":[{\"type\":\"greater_than\",\"loc\":[\"body\",\"monthly_rent\"],\"msg\":\"Input should be greater than 0\",\"input\"",
+  "result": "Pass"
+ },
+ {
+  "id": "FT-26",
+  "fr": "FR-05",
+  "title": "Rent of 1",
+  "technique": "boundary value",
+  "steps": "monthly_rent=1",
+  "expected": "201",
+  "actual": "201 {\"title\":\"2 BHK flat\",\"description\":\"Bright flat with parking near market\",\"property_type\":\"apartment\",\"listin",
+  "result": "Pass"
+ },
+ {
+  "id": "FT-27",
+  "fr": "FR-05",
+  "title": "Title of 151 characters",
+  "technique": "boundary value",
+  "steps": "151 character title",
+  "expected": "422",
+  "actual": "422 {\"detail\":[{\"type\":\"string_too_long\",\"loc\":[\"body\",\"title\"],\"msg\":\"String should have at most 150 characters\",",
+  "result": "Pass"
+ },
+ {
+  "id": "FT-28",
+  "fr": "FR-05",
+  "title": "Unknown property type",
+  "technique": "equivalence",
+  "steps": "property_type=castle",
+  "expected": "422",
+  "actual": "422 {\"detail\":[{\"type\":\"literal_error\",\"loc\":[\"body\",\"property_type\"],\"msg\":\"Input should be 'apartment', 'house',",
+  "result": "Pass"
+ },
+ {
+  "id": "FT-29",
+  "fr": "FR-07",
+  "title": "Upload a photo and attach it",
+  "technique": "equivalence",
+  "steps": "upload PNG, add listing with it",
+  "expected": "201 with image",
+  "actual": "upload 200; listing 201 with 1 image(s)",
+  "result": "Pass"
+ },
+ {
+  "id": "FT-30",
+  "fr": "FR-07",
+  "title": "Upload a file that is not an image",
+  "technique": "equivalence",
+  "steps": "upload a text file",
+  "expected": "4xx",
+  "actual": "400 {\"detail\":\"Uploaded file is not a valid supported image.\"}",
+  "result": "Pass"
+ },
+ {
+  "id": "FT-31",
+  "fr": "FR-08",
+  "title": "Landlord sees only own listings",
+  "technique": "decision table",
+  "steps": "GET /properties/mine for two landlords",
+  "expected": "owner sees the listing, other landlord does not",
+  "actual": "owner has 3, other landlord has 0",
+  "result": "Pass"
+ },
+ {
+  "id": "FT-32",
+  "fr": "FR-06",
+  "title": "Owner updates a listing",
+  "technique": "decision table",
+  "steps": "PUT rent=16000",
+  "expected": "200, rent changed",
+  "actual": "200, rent=16000.00",
+  "result": "Pass"
+ },
+ {
+  "id": "FT-33",
+  "fr": "FR-06",
+  "title": "Other landlord cannot update",
+  "technique": "decision table",
+  "steps": "PUT by another landlord",
+  "expected": "403",
+  "actual": "403 {\"detail\":\"Not authorized to edit this property\"}",
+  "result": "Pass"
+ },
+ {
+  "id": "FT-34",
+  "fr": "FR-06",
+  "title": "Other landlord cannot delete",
+  "technique": "decision table",
+  "steps": "DELETE by another landlord",
+  "expected": "403",
+  "actual": "403 {\"detail\":\"Not authorized to delete this property\"}",
+  "result": "Pass"
+ },
+ {
+  "id": "FT-35",
+  "fr": "FR-06",
+  "title": "Owner deletes a listing",
+  "technique": "state transition",
+  "steps": "add, delete, open",
+  "expected": "204 then 404",
+  "actual": "delete 204, get afterwards 404",
+  "result": "Pass"
+ },
+ {
+  "id": "FT-36",
+  "fr": "FR-09",
+  "title": "Browse without logging in",
+  "technique": "equivalence",
+  "steps": "GET /properties/",
+  "expected": "200 with listings",
+  "actual": "200, 4 listings",
+  "result": "Pass"
+ },
+ {
+  "id": "FT-37",
+  "fr": "FR-09",
+  "title": "Page size 0",
+  "technique": "boundary value",
+  "steps": "limit=0",
+  "expected": "422",
+  "actual": "422",
+  "result": "Pass"
+ },
+ {
+  "id": "FT-38",
+  "fr": "FR-09",
+  "title": "Page size 1",
+  "technique": "boundary value",
+  "steps": "limit=1",
+  "expected": "200",
+  "actual": "200",
+  "result": "Pass"
+ },
+ {
+  "id": "FT-39",
+  "fr": "FR-09",
+  "title": "Page size 100",
+  "technique": "boundary value",
+  "steps": "limit=100",
+  "expected": "200",
+  "actual": "200",
+  "result": "Pass"
+ },
+ {
+  "id": "FT-40",
+  "fr": "FR-09",
+  "title": "Page size 101",
+  "technique": "boundary value",
+  "steps": "limit=101",
+  "expected": "422",
+  "actual": "422",
+  "result": "Pass"
+ },
+ {
+  "id": "FT-41",
+  "fr": "FR-10",
+  "title": "Search by city, any case, part of name",
+  "technique": "equivalence",
+  "steps": "city=part of name in capitals",
+  "expected": "only that city",
+  "actual": "2 results",
+  "result": "Pass"
+ },
+ {
+  "id": "FT-42",
+  "fr": "FR-11",
+  "title": "Filter by property type",
+  "technique": "equivalence",
+  "steps": "type=house",
+  "expected": "only houses",
+  "actual": "1 result(s): ['house']",
+  "result": "Pass"
+ },
+ {
+  "id": "FT-43",
+  "fr": "FR-11",
+  "title": "Budget limits include the exact rent",
+  "technique": "boundary value",
+  "steps": "min=16000, max=16000",
+  "expected": "the 16000 listing only",
+  "actual": "['16000.00']",
+  "result": "Pass"
+ },
+ {
+  "id": "FT-44",
+  "fr": "FR-11",
+  "title": "Filter by amenity",
+  "technique": "equivalence",
+  "steps": "amenities=garden",
+  "expected": "only listing with Garden",
+  "actual": "['Big house']",
+  "result": "Pass"
+ },
+ {
+  "id": "FT-45",
+  "fr": "FR-12",
+  "title": "Sort by rent in the API",
+  "technique": "equivalence",
+  "steps": "check /openapi.json for a sort parameter",
+  "expected": "sort parameter exists",
+  "actual": "parameters: skip, limit, city, property_type, budget_min, budget_max, status, amenities",
+  "result": "Not verified"
+ },
+ {
+  "id": "FT-46",
+  "fr": "FR-13",
+  "title": "Open listing details",
+  "technique": "equivalence",
+  "steps": "GET /properties/{id}",
+  "expected": "rent, location, amenities, images field",
+  "actual": "rent=16000.00, amenities=['Parking', 'WiFi']",
+  "result": "Pass"
+ },
+ {
+  "id": "FT-47",
+  "fr": "FR-13",
+  "title": "Unknown listing",
+  "technique": "equivalence",
+  "steps": "random id",
+  "expected": "404",
+  "actual": "404 {\"detail\":\"Property not found\"}",
+  "result": "Pass"
+ },
+ {
+  "id": "FT-48",
+  "fr": "FR-04",
+  "title": "Visitor cannot list draft listings",
+  "technique": "decision table",
+  "steps": "GET /properties/?status=draft",
+  "expected": "none returned",
+  "actual": "visitor listing status=draft gets 1 result(s)",
+  "result": "Fail"
+ },
+ {
+  "id": "FT-49",
+  "fr": "FR-04",
+  "title": "Visitor cannot open an archived listing",
+  "technique": "decision table",
+  "steps": "GET by id",
+  "expected": "403 or 404",
+  "actual": "visitor opening it gets 200",
+  "result": "Fail"
+ },
+ {
+  "id": "FT-50",
+  "fr": "FR-14",
+  "title": "Describe needs in plain English",
+  "technique": "equivalence",
+  "steps": "POST /ai-search/query",
+  "expected": "200 with reply and matches",
+  "actual": "3 matches",
+  "result": "Pass"
+ },
+ {
+  "id": "FT-51",
+  "fr": "FR-15",
+  "title": "Preferences are read from the sentence",
+  "technique": "equivalence",
+  "steps": "same sentence, check parsed filters",
+  "expected": "2 bedrooms, max 20000, furnished, Kudasan, parking",
+  "actual": "bedrooms=2, max=20000.0, furnishing=furnished, localities=['Kudasan'], keywords=['parking']",
+  "result": "Pass"
+ },
+ {
+  "id": "FT-52",
+  "fr": "FR-17",
+  "title": "Matches are ranked with reasons",
+  "technique": "equivalence",
+  "steps": "check order of scores",
+  "expected": "highest first, each with a reason",
+  "actual": "scores=[100, 100, 100]",
+  "result": "Pass"
+ },
+ {
+  "id": "FT-53",
+  "fr": "FR-14",
+  "title": "Empty search text",
+  "technique": "boundary value",
+  "steps": "query of spaces",
+  "expected": "422",
+  "actual": "422 {\"detail\":[{\"type\":\"value_error\",\"loc\":[\"body\",\"query\"],\"msg\":\"Value error, Search query cannot be empty.\",\"in",
+  "result": "Pass"
+ },
+ {
+  "id": "FT-54",
+  "fr": "FR-29",
+  "title": "Closer listing ranks higher",
+  "technique": "equivalence",
+  "steps": "two similar listings, search 'near DA-IICT'",
+  "expected": "near one scores higher",
+  "actual": "near score=94, far score=50",
+  "result": "Pass"
+ },
+ {
+  "id": "FT-55",
+  "fr": "FR-19",
+  "title": "Save to wishlist twice",
+  "technique": "state transition",
+  "steps": "POST shortlist two times",
+  "expected": "saved once",
+  "actual": "200, appears 1 time(s)",
+  "result": "Pass"
+ },
+ {
+  "id": "FT-56",
+  "fr": "FR-21",
+  "title": "View wishlist, private to the user",
+  "technique": "decision table",
+  "steps": "GET shortlist as two tenants",
+  "expected": "only the one who saved sees it",
+  "actual": "saver has 1, other has 0",
+  "result": "Pass"
+ },
+ {
+  "id": "FT-57",
+  "fr": "FR-19",
+  "title": "Save an unknown listing",
+  "technique": "equivalence",
+  "steps": "random id",
+  "expected": "404",
+  "actual": "404 {\"detail\":\"Property not found\"}",
+  "result": "Pass"
+ },
+ {
+  "id": "FT-58",
+  "fr": "FR-22",
+  "title": "Generate visit questions",
+  "technique": "equivalence",
+  "steps": "generate for a saved listing",
+  "expected": "200, 3 to 8 questions",
+  "actual": "200, 7 questions",
+  "result": "Pass"
+ },
+ {
+  "id": "FT-59",
+  "fr": "FR-23",
+  "title": "Save a question, duplicates ignored",
+  "technique": "equivalence",
+  "steps": "save the same text twice",
+  "expected": "one saved",
+  "actual": "200, saved 1",
+  "result": "Pass"
+ },
+ {
+  "id": "FT-60",
+  "fr": "FR-24",
+  "title": "View and delete saved questions",
+  "technique": "state transition",
+  "steps": "view, delete, view",
+  "expected": "private, removed",
+  "actual": "mine 1, other user 0, delete 204, left 0",
+  "result": "Pass"
+ },
+ {
+  "id": "FT-61",
+  "fr": "FR-20",
+  "title": "Remove from wishlist",
+  "technique": "state transition",
+  "steps": "DELETE shortlist",
+  "expected": "removed, listing still exists",
+  "actual": "200, still saved=False, listing 200",
+  "result": "Pass"
+ },
+ {
+  "id": "FT-62",
+  "fr": "FR-25",
+  "title": "Admin views users",
+  "technique": "decision table",
+  "steps": "GET /admin/users",
+  "expected": "200, no password data",
+  "actual": "200, total=10",
+  "result": "Pass"
+ },
+ {
+  "id": "FT-63",
+  "fr": "FR-04",
+  "title": "Tenant and landlord cannot use admin pages",
+  "technique": "decision table",
+  "steps": "GET /admin/users and /admin/properties",
+  "expected": "403",
+  "actual": "tenant 403, landlord 403",
+  "result": "Pass"
+ },
+ {
+  "id": "FT-64",
+  "fr": "FR-26",
+  "title": "Admin views all listings",
+  "technique": "equivalence",
+  "steps": "GET /admin/properties",
+  "expected": "200 with listings",
+  "actual": "200, total=8",
+  "result": "Pass"
+ },
+ {
+  "id": "FT-65",
+  "fr": "FR-25",
+  "title": "Admin can manage users",
+  "technique": "equivalence",
+  "steps": "look for admin change or delete actions",
+  "expected": "such an action exists",
+  "actual": "admin write actions: none",
+  "result": "Not implemented"
+ },
+ {
+  "id": "FT-66",
+  "fr": "FR-27",
+  "title": "Admin removes a bad listing",
+  "technique": "decision table",
+  "steps": "DELETE another user's listing as admin",
+  "expected": "204",
+  "actual": "403 {\"detail\":\"Not authorized to delete this property\"}",
+  "result": "Not implemented"
+ },
+ {
+  "id": "FT-67",
+  "fr": "FR-28",
+  "title": "Set commute destination and limit",
+  "technique": "equivalence",
+  "steps": "look for commute fields in the API",
+  "expected": "fields exist",
+  "actual": "commute paths or fields: none",
+  "result": "Not implemented"
+ }
+]
