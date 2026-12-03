@@ -230,7 +230,7 @@ export function PropertyProvider({ children }: { children: React.ReactNode }) {
       if (!isAuthenticated) promptedLandlordRef.current = null;
       return;
     }
-    if (!formatWhatsAppPhone(user.phone) && promptedLandlordRef.current !== String(user.id)) {
+    if (!formatWhatsAppPhone(user.phone, 10) && promptedLandlordRef.current !== String(user.id)) {
       promptedLandlordRef.current = String(user.id);
       setIsPhonePromptOpen(true);
     }
@@ -249,7 +249,7 @@ export function PropertyProvider({ children }: { children: React.ReactNode }) {
       return;
     }
 
-    if (!formatWhatsAppPhone(user?.phone)) {
+    if (!formatWhatsAppPhone(user?.phone, 10)) {
       showToast('Please add your WhatsApp / phone number before adding any property.', 'error');
       setIsPhonePromptOpen(true);
       return;
@@ -336,16 +336,31 @@ export function PropertyProvider({ children }: { children: React.ReactNode }) {
     }
   }, [user, token, properties, refreshProperties, showToast]);
 
-  // Open WhatsApp with the landlord's phone number and pre-filled message when available, else fallback to EnquiryModal
-  const openEnquiry = useCallback((property: Property) => {
-    const whatsappUrl = buildLandlordWhatsAppUrl(property);
-    if (whatsappUrl && typeof window !== 'undefined') {
-      window.open(whatsappUrl, '_blank', 'noopener,noreferrer');
+  // Open WhatsApp directly with the landlord's phone number and pre-filled message (never open the Send Enquiry modal)
+  const openEnquiry = useCallback(async (property: Property) => {
+    const directUrl = buildLandlordWhatsAppUrl(property);
+    if (directUrl && typeof window !== 'undefined') {
+      window.open(directUrl, '_blank', 'noopener,noreferrer');
       return;
     }
-    setEnquiryProperty(property);
-    setIsEnquiryModalOpen(true);
-  }, []);
+
+    try {
+      const freshProperty = await PropertyService.getProperty(property.id, token, user);
+      const freshUrl = buildLandlordWhatsAppUrl(freshProperty);
+      if (freshUrl && typeof window !== 'undefined') {
+        window.open(freshUrl, '_blank', 'noopener,noreferrer');
+        return;
+      }
+    } catch {
+      // Ignore refresh error and fall through to toast notice
+    }
+
+    showToast(
+      'Landlord WhatsApp number is not available for this property yet.',
+      'info',
+      'WhatsApp Unavailable',
+    );
+  }, [token, user, showToast]);
 
   const closeEnquiryModal = useCallback(() => {
     setIsEnquiryModalOpen(false);
