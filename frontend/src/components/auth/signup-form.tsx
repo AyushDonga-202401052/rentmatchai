@@ -109,6 +109,13 @@ export function SignupForm({
       return;
     }
 
+    const phoneDigits = phone.replace(/\D/g, '');
+    if (role === USER_ROLES.PROPERTY_LISTER && phoneDigits.length < 10) {
+      notify.error('Please enter a valid 10-digit WhatsApp / phone number (mandatory for landlords).', 'Phone Required');
+      setIsInvalid(true);
+      return;
+    }
+
     if (password.length < 8) {
       notify.error('Password must be at least 8 characters.', 'Password Too Short');
       setIsInvalid(true);
@@ -385,13 +392,14 @@ export function SignupForm({
 
             <div>
               <FieldLabel htmlFor="signup-phone" className="text-xs font-semibold text-zinc-800 dark:text-zinc-200 mb-1">
-                Phone Number (WhatsApp)
+                {role === USER_ROLES.PROPERTY_LISTER ? 'Phone Number (WhatsApp) *' : 'Phone Number (WhatsApp)'}
               </FieldLabel>
               <div className="relative">
                 <Phone className="h-4 w-4 text-zinc-400 absolute left-3 top-3 pointer-events-none" />
                 <Input
                   id="signup-phone"
                   type="tel"
+                  required={role === USER_ROLES.PROPERTY_LISTER}
                   disabled={loading || isRedirecting}
                   value={phone}
                   onChange={(e) => {

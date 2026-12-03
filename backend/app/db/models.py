@@ -156,6 +156,9 @@ class UploadedImage(Base):
         UUID(as_uuid=True), ForeignKey("properties.id", ondelete="CASCADE"), nullable=True
     )
     mime_type: Mapped[str] = mapped_column(String(50), nullable=False, server_default=text("'image/webp'"))
+    category: Mapped[str] = mapped_column(
+        String(30), nullable=False, default="all", server_default=text("'all'")
+    )
     width: Mapped[int] = mapped_column(Integer, nullable=False)
     height: Mapped[int] = mapped_column(Integer, nullable=False)
     size_bytes: Mapped[int] = mapped_column(Integer, nullable=False)
@@ -170,17 +173,24 @@ class PropertyImage(Base):
     __table_args__ = (
         CheckConstraint("LENGTH(TRIM(image_url)) > 0", name="property_images_url_not_empty"),
         CheckConstraint("display_order >= 0", name="property_images_nonnegative_order"),
+        CheckConstraint(
+            "category IN ('all', 'washroom', 'hall', 'kitchen', 'outdoor')",
+            name="property_images_valid_category",
+        ),
         Index("idx_property_images_property", "property_id", "display_order"),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), primary_key=True, server_default=text("gen_random_uuid()")
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4, server_default=text("gen_random_uuid()")
     )
     property_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), ForeignKey("properties.id", ondelete="CASCADE"), nullable=False
     )
     image_url: Mapped[str] = mapped_column(Text, nullable=False)
-    display_order: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"))
+    category: Mapped[str] = mapped_column(
+        String(30), nullable=False, default="all", server_default=text("'all'")
+    )
+    display_order: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default=text("0"))
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )

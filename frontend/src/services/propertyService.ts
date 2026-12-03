@@ -1,9 +1,24 @@
-import { PROPERTY_STATUS, type Property, type User } from '../constants/initialData';
+import {
+  PROPERTY_STATUS,
+  type PhotoCategory,
+  type Property,
+  type PropertyPhotoItem,
+  type User,
+} from '../constants/initialData';
 import { apiRequest, jsonBody } from './apiClient';
+
+interface ApiPropertyImage {
+  id?: string | null;
+  image_url: string;
+  category?: PhotoCategory;
+  display_order?: number;
+}
 
 interface ApiProperty {
   id: string;
   owner_id: string;
+  owner_name?: string | null;
+  owner_phone?: string | null;
   title: string;
   description: string;
   property_type: string;
@@ -20,7 +35,7 @@ interface ApiProperty {
   available_from?: string | null;
   status: string;
   image_url?: string | null;
-  external_image_url?: string | null;
+  gallery_images?: ApiPropertyImage[];
   created_at: string;
   updated_at: string;
 }
@@ -28,6 +43,7 @@ interface ApiProperty {
 export interface ThumbnailUploadResult {
   id: string;
   image_url: string;
+  category: PhotoCategory;
   format: string;
   width: number;
   height: number;
@@ -59,7 +75,8 @@ export interface PropertyFormData {
   image?: string;
   uploadedImageId?: string | null;
   imageUrl?: string;
-  externalImageUrl?: string;
+  uploadedPhotoIds?: string[];
+  retainedPhotoIds?: string[];
   gallery?: string[];
   commute?: string;
 }
@@ -90,16 +107,27 @@ function displayPropertyType(type: string): string {
 
 function mapProperty(apiProperty: ApiProperty, user?: User | null): Property {
   const savedImage = apiProperty.image_url?.trim() || '';
-  const externalLink = apiProperty.external_image_url?.trim() || '';
   const image = savedImage || PLACEHOLDER_IMAGE;
+  const isOwner = user?.id === apiProperty.owner_id;
+  const fallbackOwnerName = isOwner && user
+    ? [user.firstName, user.lastName && user.lastName !== 'User' ? user.lastName : ''].filter(Boolean).join(' ')
+    : 'Property Owner';
+  const galleryImages: PropertyPhotoItem[] = (apiProperty.gallery_images || []).map((img) => ({
+    id: img.id || undefined,
+    imageUrl: img.image_url,
+    category: img.category || 'all',
+    displayOrder: img.display_order ?? 0,
+  }));
+  const galleryUrls = galleryImages.length > 0
+    ? galleryImages.map((img) => img.imageUrl)
+    : [image];
+
   return {
     id: apiProperty.id,
     listerId: apiProperty.owner_id,
-    listerName: user?.id === apiProperty.owner_id
-      ? [user.firstName, user.lastName && user.lastName !== 'User' ? user.lastName : ''].filter(Boolean).join(' ')
-      : 'Property Owner',
-    listerEmail: user?.id === apiProperty.owner_id ? user.email : '',
-    listerPhone: user?.id === apiProperty.owner_id ? user.phone : '',
+    listerName: apiProperty.owner_name?.trim() || fallbackOwnerName,
+    listerEmail: isOwner && user ? user.email : '',
+    listerPhone: apiProperty.owner_phone?.trim() || (isOwner && user ? user.phone || '' : ''),
     title: apiProperty.title,
     propertyType: displayPropertyType(apiProperty.property_type),
     description: apiProperty.description,
@@ -118,9 +146,9 @@ function mapProperty(apiProperty: ApiProperty, user?: User | null): Property {
     commute: '',
     verified: false,
     image,
-    externalImageUrl: externalLink,
     hasSavedThumbnail: Boolean(savedImage && savedImage.startsWith('data:')),
-    gallery: [image],
+    gallery: galleryUrls,
+    galleryImages,
     createdAt: apiProperty.created_at,
     updatedAt: apiProperty.updated_at,
   };
@@ -172,8 +200,11 @@ function mapPropertyInput(data: PropertyFormData, partial = false): Record<strin
   if (data.imageUrl !== undefined && data.imageUrl.trim()) {
     result.image_url = data.imageUrl.trim();
   }
-  if (data.externalImageUrl !== undefined && data.externalImageUrl.trim()) {
-    result.external_image_url = data.externalImageUrl.trim();
+  if (data.uploadedPhotoIds !== undefined) {
+    result.uploaded_photo_ids = data.uploadedPhotoIds;
+  }
+  if (partial && data.retainedPhotoIds !== undefined) {
+    result.retained_photo_ids = data.retainedPhotoIds;
   }
   return result;
 }
@@ -203,6 +234,23 @@ export const PropertyService = {
     formData.append('file', file);
     if (propertyId) formData.append('property_id', propertyId);
     return apiRequest<ThumbnailUploadResult>('/properties/thumbnail/upload', {
+      method: 'POST',
+      token,
+      body: formData,
+    });
+  },
+
+  async uploadPropertyPhoto(
+    token: string,
+    file: File,
+    category: PhotoCategory,
+    propertyId?: string | null,
+  ): Promise<ThumbnailUploadResult> {
+    const formData = new FormData();
+    formData.append('file', file);
+    formData.append('category', category);
+    if (propertyId) formData.append('property_id', propertyId);
+    return apiRequest<ThumbnailUploadResult>('/properties/photos/upload', {
       method: 'POST',
       token,
       body: formData,

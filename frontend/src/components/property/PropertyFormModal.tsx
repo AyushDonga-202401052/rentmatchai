@@ -7,7 +7,9 @@ import { useToast } from '@/src/components/ui/notifications';
 import { PropertyService, PropertyValidator, type PropertyFormData } from '@/src/services/propertyService';
 import {
   AVAILABLE_AMENITIES,
+  PHOTO_CATEGORIES,
   PROPERTY_STATUS,
+  type PhotoCategory,
   type Property,
   type PropertyStatus,
 } from '@/src/constants/initialData';
@@ -29,7 +31,6 @@ import {
   Layers,
   Crown,
   Upload,
-  Link2,
   Loader2,
   Trash2,
 } from 'lucide-react';
@@ -208,9 +209,18 @@ export default function PropertyFormModal({
   const [thumbnailUrl, setThumbnailUrl] = useState('');
   const [uploadMeta, setUploadMeta] = useState<{ width: number; height: number; sizeBytes: number } | null>(null);
   const [isUploading, setIsUploading] = useState(false);
-  const [externalImageUrl, setExternalImageUrl] = useState('');
+
+  // Categorized direct property photos (All photos, Washroom, Hall, Kitchen, Outdoor)
+  const [activePhotoGroup, setActivePhotoGroup] = useState<PhotoCategory>('all');
+  const [selectedPhotoFile, setSelectedPhotoFile] = useState<File | null>(null);
+  const [isUploadingPhoto, setIsUploadingPhoto] = useState(false);
+  const [galleryItems, setGalleryItems] = useState<
+    { key: string; existingId?: string; uploadedId?: string; imageUrl: string; category: PhotoCategory; sizeBytes?: number }[]
+  >([]);
+
   const [status, setStatus] = useState<PropertyStatus>(PROPERTY_STATUS.ACTIVE);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const photoFileInputRef = useRef<HTMLInputElement>(null);
 
   // Validation & Submission States
   const [formState, setFormState] = useState<'draft' | 'validating' | 'error' | 'success'>('draft');
@@ -234,7 +244,18 @@ export default function PropertyFormModal({
       setAmenities(initialProperty.amenities || []);
       setDescription(initialProperty.description || '');
       setThumbnailUrl(initialProperty.hasSavedThumbnail ? initialProperty.image : '');
-      setExternalImageUrl(initialProperty.externalImageUrl || '');
+      setGalleryItems(
+        (initialProperty.galleryImages || [])
+          .filter((img) => (img.displayOrder ?? 0) > 0)
+          .map((img, idx) => ({
+            key: img.id || `existing-${idx}`,
+            existingId: img.id,
+            imageUrl: img.imageUrl,
+            category: img.category || 'all',
+          })),
+      );
+      setActivePhotoGroup('all');
+      setSelectedPhotoFile(null);
       setUploadedImageId(null);
       setUploadMeta(null);
       setSelectedFile(null);
@@ -254,7 +275,9 @@ export default function PropertyFormModal({
       setAmenities(['Balcony', 'Parking', 'Security']);
       setDescription('');
       setThumbnailUrl('');
-      setExternalImageUrl('');
+      setGalleryItems([]);
+      setActivePhotoGroup('all');
+      setSelectedPhotoFile(null);
       setUploadedImageId(null);
       setUploadMeta(null);
       setSelectedFile(null);
@@ -321,11 +344,75 @@ export default function PropertyFormModal({
     }
   };
 
+  const handlePhotoFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0] || null;
+    if (!file) {
+      setSelectedPhotoFile(null);
+      return;
+    }
+    if (!file.type.startsWith('image/')) {
+      notify.error('Please select a valid image file.', 'Unsupported File');
+      e.target.value = '';
+      return;
+    }
+    setSelectedPhotoFile(file);
+  };
+
+  const handleUploadPropertyPhoto = async () => {
+    if (!selectedPhotoFile) return;
+    if (!token) {
+      notify.error('Please sign in again before uploading images.', 'Authentication Required');
+      return;
+    }
+    setIsUploadingPhoto(true);
+    try {
+      const res = await PropertyService.uploadPropertyPhoto(
+        token,
+        selectedPhotoFile,
+        activePhotoGroup,
+        initialProperty?.id,
+      );
+      setGalleryItems((prev) => [
+        ...prev,
+        {
+          key: res.id,
+          uploadedId: res.id,
+          imageUrl: res.image_url,
+          category: res.category || activePhotoGroup,
+          sizeBytes: res.size_bytes,
+        },
+      ]);
+      setSelectedPhotoFile(null);
+      if (photoFileInputRef.current) photoFileInputRef.current.value = '';
+      const groupLabel = PHOTO_CATEGORIES.find((c) => c.id === activePhotoGroup)?.label || 'All photos';
+      notify.success(
+        `Photo converted to WebP (${(res.size_bytes / 1024).toFixed(1)} KB) in ${groupLabel}.`,
+        'Photo Uploaded',
+      );
+    } catch (error: unknown) {
+      const msg = error instanceof Error ? error.message : 'Failed to upload property photo.';
+      notify.error(msg, 'Upload Error');
+    } finally {
+      setIsUploadingPhoto(false);
+    }
+  };
+
+  const handleRemoveGalleryItem = (key: string) => {
+    setGalleryItems((prev) => prev.filter((item) => item.key !== key));
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setFormState('validating');
     setValidationErrors({});
     setServerError('');
+
+    const uploadedPhotoIds = galleryItems
+      .map((item) => item.uploadedId)
+      .filter((id): id is string => Boolean(id));
+    const retainedPhotoIds = galleryItems
+      .map((item) => item.existingId)
+      .filter((id): id is string => Boolean(id));
 
     const payload: PropertyFormData = {
       title,
@@ -343,7 +430,8 @@ export default function PropertyFormModal({
       description,
       uploadedImageId,
       imageUrl: thumbnailUrl,
-      externalImageUrl,
+      uploadedPhotoIds,
+      retainedPhotoIds: isEditing ? retainedPhotoIds : undefined,
       status,
     };
 
@@ -693,13 +781,13 @@ export default function PropertyFormModal({
               </div>
             </div>
 
-            {/* Section 4: Thumbnail Upload & External Link */}
+            {/* Section 4: Thumbnail & Categorized Property Photos */}
             <div className="space-y-4 pt-4 border-t border-zinc-100 dark:border-zinc-850">
               <div className="flex items-center gap-2 text-xs font-bold text-zinc-950 dark:text-white uppercase tracking-wider">
                 <span className="w-5 h-5 rounded-full bg-zinc-950 text-white dark:bg-white dark:text-zinc-950 flex items-center justify-center text-[10px] font-mono">
                   4
                 </span>
-                <span>Listing Thumbnail &amp; Link</span>
+                <span>Listing Thumbnail &amp; Property Photos</span>
               </div>
 
               <div className="space-y-4">
@@ -794,25 +882,141 @@ export default function PropertyFormModal({
                   </div>
                 </div>
 
-                {/* External / Imgur Image Link Input (without fetching yet) */}
-                <div className="space-y-1.5">
-                  <label htmlFor="prop-external-link" className="text-xs font-semibold text-zinc-800 dark:text-zinc-200 block">
-                    Imgur / External Photo Link <span className="text-zinc-400 font-normal">(Optional)</span>
-                  </label>
-                  <div className="relative flex items-center">
-                    <Link2 size={15} className="absolute left-3.5 text-zinc-400 pointer-events-none" />
-                    <input
-                      id="prop-external-link"
-                      type="url"
-                      placeholder="https://imgur.com/..."
-                      value={externalImageUrl}
-                      onChange={(e) => setExternalImageUrl(e.target.value)}
-                      className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-xs sm:text-sm text-zinc-950 dark:text-white placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-zinc-950 dark:focus:ring-white transition-all"
-                    />
+                {/* Categorized Property Photos Upload -> Compressed WebP by Room Group */}
+                <div className="space-y-2.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <label className="text-xs font-semibold text-zinc-800 dark:text-zinc-200">
+                      Upload Property Photos by Group
+                    </label>
+                    <span className="text-[11px] text-zinc-500 dark:text-zinc-400">
+                      {galleryItems.length} {galleryItems.length === 1 ? 'photo' : 'photos'} added
+                    </span>
                   </div>
-                  <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
-                    Stores your Imgur or external image link with the listing (remote fetching is not enabled yet).
-                  </p>
+
+                  {/* Group Tabs */}
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {PHOTO_CATEGORIES.map((cat) => {
+                      const count = cat.id === 'all'
+                        ? galleryItems.length
+                        : galleryItems.filter((item) => item.category === cat.id).length;
+                      const isActiveGroup = activePhotoGroup === cat.id;
+                      return (
+                        <Button
+                          key={cat.id}
+                          type="button"
+                          size="xs"
+                          variant={isActiveGroup ? 'default' : 'outline'}
+                          onClick={() => setActivePhotoGroup(cat.id)}
+                          className="cursor-pointer rounded-full"
+                        >
+                          <span>{cat.label}</span>
+                          {count > 0 && (
+                            <span
+                              className={`ml-1 px-1.5 py-0.2 rounded-full text-[10px] tabular-nums ${
+                                isActiveGroup
+                                  ? 'bg-background/20 text-current'
+                                  : 'bg-muted text-muted-foreground'
+                              }`}
+                            >
+                              {count}
+                            </span>
+                          )}
+                        </Button>
+                      );
+                    })}
+                  </div>
+
+                  {/* Upload Box for Active Group */}
+                  <div className="rounded-2xl border border-dashed border-zinc-300 dark:border-zinc-700 bg-zinc-50/70 dark:bg-zinc-900/60 p-4 space-y-3">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div className="size-10 rounded-xl bg-zinc-100 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 flex items-center justify-center shrink-0 text-zinc-600 dark:text-zinc-300">
+                          <ImageIcon size={18} />
+                        </div>
+                        <div className="min-w-0">
+                          <p className="text-xs font-medium text-zinc-900 dark:text-white truncate">
+                            {selectedPhotoFile
+                              ? selectedPhotoFile.name
+                              : `Add photo to ${PHOTO_CATEGORIES.find((c) => c.id === activePhotoGroup)?.label || 'All photos'}`}
+                          </p>
+                          <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
+                            {selectedPhotoFile
+                              ? `${(selectedPhotoFile.size / 1024).toFixed(1)} KB selected — press Upload to save WebP`
+                              : 'Select a photo for the active group and click Upload'}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-2 shrink-0">
+                        <input
+                          ref={photoFileInputRef}
+                          type="file"
+                          accept="image/*"
+                          className="sr-only"
+                          onChange={handlePhotoFileChange}
+                        />
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={() => photoFileInputRef.current?.click()}
+                          disabled={isUploadingPhoto}
+                          className="cursor-pointer"
+                        >
+                          <span>Choose Image</span>
+                        </Button>
+                        <Button
+                          type="button"
+                          size="sm"
+                          onClick={() => void handleUploadPropertyPhoto()}
+                          disabled={!selectedPhotoFile || isUploadingPhoto}
+                          className="cursor-pointer"
+                        >
+                          {isUploadingPhoto ? <Loader2 size={14} className="animate-spin" /> : <Upload size={14} />}
+                          <span>{isUploadingPhoto ? 'Uploading...' : 'Upload'}</span>
+                        </Button>
+                      </div>
+                    </div>
+
+                    {(() => {
+                      const visibleItems = activePhotoGroup === 'all'
+                        ? galleryItems
+                        : galleryItems.filter((item) => item.category === activePhotoGroup);
+                      if (visibleItems.length === 0) return null;
+                      return (
+                        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 pt-2 border-t border-zinc-200/70 dark:border-zinc-800">
+                          {visibleItems.map((item) => {
+                            const label = PHOTO_CATEGORIES.find((c) => c.id === item.category)?.label || 'All photos';
+                            return (
+                              <div
+                                key={item.key}
+                                className="relative group rounded-xl overflow-hidden border border-border bg-card aspect-[4/3]"
+                              >
+                                <img
+                                  src={item.imageUrl}
+                                  alt={`${label} property photo`}
+                                  className="w-full h-full object-cover"
+                                />
+                                <span className="absolute bottom-1.5 left-1.5 px-2 py-0.5 rounded-md bg-black/70 text-white text-[10px] font-semibold">
+                                  {label}
+                                </span>
+                                <Button
+                                  type="button"
+                                  variant="destructive"
+                                  size="icon-xs"
+                                  onClick={() => handleRemoveGalleryItem(item.key)}
+                                  aria-label={`Remove ${label} photo`}
+                                  className="absolute top-1.5 right-1.5 h-6 w-6 rounded-full opacity-90 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity cursor-pointer"
+                                >
+                                  <Trash2 size={12} />
+                                </Button>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      );
+                    })()}
+                  </div>
                 </div>
               </div>
             </div>

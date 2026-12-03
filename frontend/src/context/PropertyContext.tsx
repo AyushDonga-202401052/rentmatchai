@@ -2,6 +2,7 @@
 
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { PropertyService } from '../services/propertyService';
+import { buildLandlordWhatsAppUrl } from '../utils/whatsapp';
 import { PROPERTY_STATUS, USER_ROLES, type Property } from '../constants/initialData';
 import { useAuth } from './AuthContext';
 import { useToast } from '@/src/components/ui/notifications';
@@ -302,8 +303,13 @@ export function PropertyProvider({ children }: { children: React.ReactNode }) {
     }
   }, [user, token, properties, refreshProperties, showToast]);
 
-  // Enquiry Modal
+  // Open WhatsApp with the landlord's phone number and pre-filled message when available, else fallback to EnquiryModal
   const openEnquiry = useCallback((property: Property) => {
+    const whatsappUrl = buildLandlordWhatsAppUrl(property);
+    if (whatsappUrl && typeof window !== 'undefined') {
+      window.open(whatsappUrl, '_blank', 'noopener,noreferrer');
+      return;
+    }
     setEnquiryProperty(property);
     setIsEnquiryModalOpen(true);
   }, []);

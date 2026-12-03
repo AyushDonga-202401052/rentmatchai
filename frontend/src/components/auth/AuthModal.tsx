@@ -152,6 +152,14 @@ export default function AuthModal({
       return;
     }
 
+    if (role === USER_ROLES.PROPERTY_LISTER && phone.replace(/\D/g, '').length < 10) {
+      const msg = 'Please enter a valid 10-digit WhatsApp / phone number (mandatory for landlords).';
+      notify.error(msg, 'Phone Required');
+      setErrorMessage(msg);
+      setAuthStatus('failed');
+      return;
+    }
+
     if (!password || password.length < 8) {
       const msg = 'Password must contain at least 8 characters.';
       notify.error(msg, 'Validation Error');
@@ -509,13 +517,14 @@ export default function AuthModal({
 
               <div className="space-y-1.5">
                 <label htmlFor="reg-phone" className="text-xs font-semibold text-zinc-800 dark:text-zinc-200">
-                  Phone Number (Optional)
+                  {role === USER_ROLES.PROPERTY_LISTER ? 'Phone Number (WhatsApp) *' : 'Phone Number (Optional)'}
                 </label>
                 <div className="relative flex items-center">
                   <Phone size={15} className="absolute left-3.5 text-zinc-400 pointer-events-none" />
                   <input
                     id="reg-phone"
                     type="tel"
+                    required={role === USER_ROLES.PROPERTY_LISTER}
                     placeholder="+91 98765 00000"
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}

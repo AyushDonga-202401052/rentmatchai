@@ -26,7 +26,7 @@ import {
 import { useAuth } from '../../../context/AuthContext';
 import { useProperty } from '../../../context/PropertyContext';
 import { PropertyService, type SavedVisitQuestion } from '../../../services/propertyService';
-import { PROPERTY_STATUS, type Property } from '../../../constants/initialData';
+import { PHOTO_CATEGORIES, PROPERTY_STATUS, type PhotoCategory, type Property } from '../../../constants/initialData';
 import { usePageCurtains } from '../../../components/ui/page-curtains';
 import { PropertyDetailSkeleton } from '@/src/components/property';
 import { BlurFade } from '@/src/components/ui/blur-fade';
@@ -63,6 +63,7 @@ function PropertyDetailsContent() {
   } = useProperty();
 
   const [activeImageIndex, setActiveImageIndex] = useState(0);
+  const [activePhotoCategory, setActivePhotoCategory] = useState<PhotoCategory>('all');
   const [fetchedProperty, setFetchedProperty] = useState<Property | null>(null);
   const [isFetchingProperty, setIsFetchingProperty] = useState(false);
   const [savedQuestions, setSavedQuestions] = useState<{
@@ -198,13 +199,28 @@ function PropertyDetailsContent() {
     && savedQuestionsLoadingFor.userId === savedUserId,
   );
 
-  const images = property.gallery?.length ? property.gallery : [property.image];
+  const allPhotoItems = property.galleryImages?.length
+    ? property.galleryImages
+    : (property.gallery?.length ? property.gallery : [property.image]).map((url) => ({
+        imageUrl: url,
+        category: 'all' as PhotoCategory,
+      }));
+  const filteredPhotoItems = activePhotoCategory === 'all'
+    ? allPhotoItems
+    : allPhotoItems.filter((item) => item.category === activePhotoCategory);
+  const images = filteredPhotoItems.map((item) => item.imageUrl);
+  const safeImageIndex = images.length > 0 ? activeImageIndex % images.length : 0;
+  const activePhotoItem = filteredPhotoItems[safeImageIndex];
+  const activeCategoryLabel =
+    PHOTO_CATEGORIES.find((c) => c.id === activePhotoItem?.category)?.label || 'Verified property photo';
 
   const nextImage = () => {
+    if (images.length === 0) return;
     setActiveImageIndex((prev) => (prev + 1) % images.length);
   };
 
   const prevImage = () => {
+    if (images.length === 0) return;
     setActiveImageIndex((prev) => (prev - 1 + images.length) % images.length);
   };
 
@@ -318,15 +334,69 @@ function PropertyDetailsContent() {
           </p>
         </div>
 
+        {/* Photo Group Filter Tabs */}
+        <div className="mb-4 flex flex-wrap items-center gap-1.5">
+          {PHOTO_CATEGORIES.map((cat) => {
+            const count = cat.id === 'all'
+              ? allPhotoItems.length
+              : allPhotoItems.filter((item) => item.category === cat.id).length;
+            const isSelected = activePhotoCategory === cat.id;
+            return (
+              <Button
+                key={cat.id}
+                type="button"
+                size="xs"
+                variant={isSelected ? 'default' : 'outline'}
+                onClick={() => {
+                  setActivePhotoCategory(cat.id);
+                  setActiveImageIndex(0);
+                }}
+                className="rounded-full cursor-pointer"
+              >
+                <span>{cat.label}</span>
+                <span
+                  className={`ml-1 px-1.5 py-0.2 rounded-full text-[10px] tabular-nums ${
+                    isSelected
+                      ? 'bg-background/20 text-current'
+                      : 'bg-muted text-muted-foreground'
+                  }`}
+                >
+                  {count}
+                </span>
+              </Button>
+            );
+          })}
+        </div>
+
         {/* Gallery Section */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 mb-12">
           {/* Main Photo Container */}
           <div className="lg:col-span-8 relative aspect-[16/10] sm:aspect-[16/9] rounded-3xl overflow-hidden border border-zinc-200/80 dark:border-zinc-800/80 bg-zinc-100 dark:bg-zinc-900 shadow-sm group">
-            <img
-              src={images[activeImageIndex]}
-              alt={property.title}
-              className="h-full w-full object-cover transition-transform duration-500 ease-out"
-            />
+            {images.length > 0 ? (
+              <img
+                src={images[safeImageIndex]}
+                alt={`${property.title} - ${activeCategoryLabel}`}
+                className="h-full w-full object-cover transition-transform duration-500 ease-out"
+              />
+            ) : (
+              <div className="h-full w-full flex flex-col items-center justify-center p-6 text-center text-zinc-500 dark:text-zinc-400">
+                <p className="text-sm font-semibold text-zinc-800 dark:text-zinc-200">
+                  No photos uploaded in {PHOTO_CATEGORIES.find((c) => c.id === activePhotoCategory)?.label} yet
+                </p>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="xs"
+                  onClick={() => {
+                    setActivePhotoCategory('all');
+                    setActiveImageIndex(0);
+                  }}
+                  className="mt-3 rounded-full cursor-pointer"
+                >
+                  View All photos
+                </Button>
+              </div>
+            )}
 
             {/* Photo Arrows */}
             {images.length > 1 && (
@@ -348,14 +418,14 @@ function PropertyDetailsContent() {
                   <ChevronRight size={18} />
                 </button>
                 <span className="absolute bottom-4 right-4 px-3 py-1 rounded-full text-[11px] font-mono font-bold bg-black/65 backdrop-blur-md text-white border border-white/10 shadow-xs">
-                  {activeImageIndex + 1} / {images.length}
+                  {safeImageIndex + 1} / {images.length}
                 </span>
               </>
             )}
 
             <div className="absolute top-4 left-4 inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-white/90 dark:bg-zinc-950/90 text-zinc-950 dark:text-white backdrop-blur-md border border-white/20 dark:border-zinc-800 shadow-xs">
               <ShieldCheck size={13} />
-              <span>Verified property photo</span>
+              <span>{activePhotoItem && activePhotoItem.category !== 'all' ? activeCategoryLabel : 'Verified property photo'}</span>
             </div>
           </div>
 
@@ -363,15 +433,15 @@ function PropertyDetailsContent() {
           <div className="lg:col-span-4 flex flex-col gap-4">
             <div
               className="relative aspect-[16/10] sm:aspect-[16/8] lg:aspect-auto lg:flex-1 rounded-3xl overflow-hidden border border-zinc-200/80 dark:border-zinc-800/80 bg-zinc-100 dark:bg-zinc-900 cursor-pointer group"
-              onClick={() => setActiveImageIndex((1) % images.length)}
+              onClick={() => images.length > 0 && setActiveImageIndex((1) % images.length)}
             >
               <img
-                src={images[1] || images[0]}
-                alt="Interior view"
+                src={images[1] || images[0] || property.image}
+                alt="Secondary property view"
                 className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
               />
               <span className="absolute bottom-3 left-3 text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-md bg-black/60 backdrop-blur-md text-white">
-                Interior view
+                {PHOTO_CATEGORIES.find((c) => c.id === filteredPhotoItems[1]?.category)?.label || 'Gallery view'}
               </span>
             </div>
 

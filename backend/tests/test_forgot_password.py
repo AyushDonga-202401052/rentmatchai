@@ -627,3 +627,56 @@ def test_password_change_and_reset_trigger_security_email(test_env):
     assert reset_res.status_code == 200
     reset_email_mock.assert_called_once_with("asha@example.com", "Asha Rao", "tenant")
 
+
+def test_landlord_registration_requires_phone_number(test_env):
+    client, *_ = test_env
+    captured = {}
+
+    with patch(
+        "app.api.auth.send_email_verification_otp_email",
+        side_effect=lambda _email, otp, _exp, **_kw: captured.update({"otp": otp}),
+    ):
+        send_res = client.post(
+            "/api/v1/send-email-otp",
+            json={
+                "email": "owner-phone@example.com",
+                "first_name": "Karan",
+                "last_name": "Patel",
+                "role": "landlord",
+            },
+        )
+    assert send_res.status_code == 200
+    otp = captured["otp"]
+    assert client.post("/api/v1/verify-email-otp", json={"email": "owner-phone@example.com", "otp": otp}).status_code == 200
+
+    # Missing phone rejected for landlord
+    bad_res = client.post(
+        "/api/v1/register",
+        json={
+            "first_name": "Karan",
+            "last_name": "Patel",
+            "email": "owner-phone@example.com",
+            "password": "Password123!",
+            "role": "landlord",
+            "otp": otp,
+        },
+    )
+    assert bad_res.status_code == 422
+
+    # Valid phone succeeds for landlord
+    with patch("app.api.auth.send_welcome_email"):
+        ok_res = client.post(
+            "/api/v1/register",
+            json={
+                "first_name": "Karan",
+                "last_name": "Patel",
+                "email": "owner-phone@example.com",
+                "phone": "+91 98765 43210",
+                "password": "Password123!",
+                "role": "landlord",
+                "otp": otp,
+            },
+        )
+    assert ok_res.status_code == 201
+    assert ok_res.json()["phone"] == "+91 98765 43210"
+

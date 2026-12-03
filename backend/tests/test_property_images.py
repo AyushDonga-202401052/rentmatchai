@@ -98,6 +98,7 @@ def _setup_sqlite_schema(conn) -> None:
             id CHAR(36) PRIMARY KEY,
             property_id CHAR(36) NOT NULL,
             image_url TEXT NOT NULL,
+            category VARCHAR(30) NOT NULL DEFAULT 'all',
             display_order INTEGER NOT NULL DEFAULT 0,
             created_at DATETIME NOT NULL
         )
@@ -108,6 +109,7 @@ def _setup_sqlite_schema(conn) -> None:
             uploader_id CHAR(36) NOT NULL,
             property_id CHAR(36),
             mime_type VARCHAR(50) NOT NULL DEFAULT 'image/webp',
+            category VARCHAR(30) NOT NULL DEFAULT 'all',
             width INTEGER NOT NULL,
             height INTEGER NOT NULL,
             size_bytes INTEGER NOT NULL,
@@ -142,6 +144,7 @@ def image_env():
         last_name="Tester",
         email="landlord-img@rentmatch.ai",
         password_hash="hashed",
+        phone="+91 98765 43210",
         is_active=True,
     )
     db.add(user)
@@ -194,7 +197,26 @@ def test_upload_thumbnail_converts_compresses_webp_and_persists_with_property(im
     assert uploaded_row is not None
     assert uploaded_row.uploader_id == user.id
 
-    # 3. Create property referencing uploaded_image_id + external imgur link (without fetching)
+    # 3. Upload categorized property photos (washroom, kitchen, outdoor)
+    wash_res = client.post(
+        "/api/v1/properties/photos/upload",
+        data={"category": "washroom"},
+        files={"file": ("washroom.png", raw_png, "image/png")},
+    )
+    assert wash_res.status_code == 200, wash_res.text
+    wash_data = wash_res.json()
+    assert wash_data["category"] == "washroom"
+
+    kitchen_res = client.post(
+        "/api/v1/properties/photos/upload",
+        data={"category": "kitchen"},
+        files={"file": ("kitchen.png", raw_png, "image/png")},
+    )
+    assert kitchen_res.status_code == 200, kitchen_res.text
+    kitchen_data = kitchen_res.json()
+    assert kitchen_data["category"] == "kitchen"
+
+    # 4. Create property referencing uploaded thumbnail + categorized property photos
     create_res = client.post(
         "/api/v1/properties/",
         json={
@@ -209,13 +231,15 @@ def test_upload_thumbnail_converts_compresses_webp_and_persists_with_property(im
             "state": "Gujarat",
             "locality": "Kudasan",
             "uploaded_image_id": up_data["id"],
-            "external_image_url": "https://imgur.com/gallery/sample123",
+            "uploaded_photo_ids": [wash_data["id"], kitchen_data["id"]],
         },
     )
     assert create_res.status_code == 201, create_res.text
     created = create_res.json()
     assert created["image_url"] == up_data["image_url"]
-    assert created["external_image_url"] == "https://imgur.com/gallery/sample123"
+    assert created["owner_name"] == "Landlord Tester"
+    assert created["owner_phone"] == "+91 98765 43210"
+    assert [g["category"] for g in created["gallery_images"]] == ["all", "washroom", "kitchen"]
 
     # Confirm PropertyImage rows stored in DB
     imgs = (
@@ -224,29 +248,30 @@ def test_upload_thumbnail_converts_compresses_webp_and_persists_with_property(im
         .order_by(PropertyImage.display_order.asc())
         .all()
     )
-    assert len(imgs) == 2
+    assert len(imgs) == 3
+    assert [row.category for row in imgs] == ["all", "washroom", "kitchen"]
     assert imgs[0].image_url.startswith("data:image/webp;base64,")
-    assert imgs[1].image_url == "https://imgur.com/gallery/sample123"
 
-    # 4. External-only property persists link directly
-    ext_res = client.post(
-        "/api/v1/properties/",
+    # 5. Update property retaining only the washroom photo and adding an outdoor photo
+    outdoor_res = client.post(
+        "/api/v1/properties/photos/upload",
+        data={"category": "outdoor"},
+        files={"file": ("outdoor.png", raw_png, "image/png")},
+    )
+    assert outdoor_res.status_code == 200
+    outdoor_data = outdoor_res.json()
+
+    wash_img_id = created["gallery_images"][1]["id"]
+    update_res = client.put(
+        f"/api/v1/properties/{created['id']}",
         json={
-            "title": "Minimalist Studio Raysan",
-            "description": "Bright studio near PDEU with direct gallery link.",
-            "property_type": "studio",
-            "monthly_rent": 13000,
-            "bedrooms": 1,
-            "bathrooms": 1,
-            "city": "Gandhinagar",
-            "state": "Gujarat",
-            "locality": "Raysan",
-            "external_image_url": "https://imgur.com/a/onlyLink",
+            "retained_photo_ids": [wash_img_id],
+            "uploaded_photo_ids": [outdoor_data["id"]],
         },
     )
-    assert ext_res.status_code == 201, ext_res.text
-    assert ext_res.json()["image_url"] == "https://imgur.com/a/onlyLink"
-    assert ext_res.json()["external_image_url"] == "https://imgur.com/a/onlyLink"
+    assert update_res.status_code == 200, update_res.text
+    updated = update_res.json()
+    assert [g["category"] for g in updated["gallery_images"]] == ["all", "washroom", "outdoor"]
 
 
 def test_tenant_cannot_create_listing(image_env):

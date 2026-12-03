@@ -8,6 +8,7 @@ PropertyType = Literal["apartment", "house", "studio", "pg", "room", "other"]
 ListingType = Literal["rent", "lease"]
 FurnishingStatus = Literal["furnished", "semi-furnished", "unfurnished"]
 PropertyStatus = Literal["draft", "published", "rented", "archived"]
+PhotoCategory = Literal["all", "washroom", "hall", "kitchen", "outdoor"]
 
 
 class PropertyBase(BaseModel):
@@ -47,16 +48,24 @@ class PropertyBase(BaseModel):
 class ThumbnailUploadResponse(BaseModel):
     id: UUID
     image_url: str
+    category: PhotoCategory = "all"
     format: str = "webp"
     width: int
     height: int
     size_bytes: int
 
 
+class PropertyPhotoItem(BaseModel):
+    id: Optional[UUID] = None
+    image_url: str
+    category: PhotoCategory = "all"
+    display_order: int = 0
+
+
 class PropertyCreate(PropertyBase):
     uploaded_image_id: Optional[UUID] = None
     image_url: Optional[str] = None
-    external_image_url: Optional[str] = None
+    uploaded_photo_ids: List[UUID] = Field(default_factory=list)
 
 
 class PropertyUpdate(BaseModel):
@@ -81,7 +90,8 @@ class PropertyUpdate(BaseModel):
     available_from: Optional[date] = None
     uploaded_image_id: Optional[UUID] = None
     image_url: Optional[str] = None
-    external_image_url: Optional[str] = None
+    uploaded_photo_ids: Optional[List[UUID]] = None
+    retained_photo_ids: Optional[List[UUID]] = None
 
     @model_validator(mode="before")
     @classmethod
@@ -115,9 +125,11 @@ class PropertyUpdate(BaseModel):
 class PropertyResponse(PropertyBase):
     id: UUID
     owner_id: UUID
+    owner_name: Optional[str] = None
+    owner_phone: Optional[str] = None
     status: str
     image_url: Optional[str] = None
-    external_image_url: Optional[str] = None
+    gallery_images: List[PropertyPhotoItem] = Field(default_factory=list)
     created_at: datetime
     updated_at: datetime
     

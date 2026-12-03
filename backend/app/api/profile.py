@@ -1,3 +1,4 @@
+import re
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, status
 from sqlalchemy import func
 from sqlalchemy.orm import Session
@@ -25,12 +26,28 @@ def get_profile(db: Session = Depends(get_db), current_user: User = Depends(get_
 
 @router.put("/", response_model=UserResponse)
 def update_profile(profile_in: ProfileUpdate, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
-    if profile_in.first_name: current_user.first_name = profile_in.first_name
-    if profile_in.last_name: current_user.last_name = profile_in.last_name
-    if profile_in.phone: current_user.phone = profile_in.phone
+    role_row = db.query(UserRole.role).filter(UserRole.user_id == current_user.id).first()
+    is_landlord = bool(role_row and role_row[0] == "landlord")
+
+    if profile_in.first_name and profile_in.first_name.strip():
+        current_user.first_name = profile_in.first_name.strip()
+    if profile_in.last_name is not None:
+        current_user.last_name = profile_in.last_name.strip()
+    if profile_in.phone is not None:
+        cleaned_phone = profile_in.phone.strip()
+        if is_landlord and len(re.sub(r"\D", "", cleaned_phone)) < 10:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+                detail="Landlord accounts require a valid phone number (at least 10 digits).",
+            )
+        current_user.phone = cleaned_phone or None
+
     db.commit()
     db.refresh(current_user)
-    return current_user
+    return {
+        **UserResponse.model_validate(current_user).model_dump(),
+        "role": role_row[0] if role_row else None,
+    }
 
 @router.post("/change-password", response_model=MessageResponse)
 def change_password(

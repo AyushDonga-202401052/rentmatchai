@@ -15,6 +15,23 @@ export const PROPERTY_STATUS = {
 
 export type PropertyStatus = typeof PROPERTY_STATUS[keyof typeof PROPERTY_STATUS];
 
+export type PhotoCategory = 'all' | 'washroom' | 'hall' | 'kitchen' | 'outdoor';
+
+export const PHOTO_CATEGORIES: { id: PhotoCategory; label: string }[] = [
+  { id: 'all', label: 'All photos' },
+  { id: 'washroom', label: 'Washroom' },
+  { id: 'hall', label: 'Hall' },
+  { id: 'kitchen', label: 'Kitchen' },
+  { id: 'outdoor', label: 'Outdoor' },
+];
+
+export interface PropertyPhotoItem {
+  id?: string;
+  imageUrl: string;
+  category: PhotoCategory;
+  displayOrder?: number;
+}
+
 export interface User {
   id: string;
   firstName: string;
@@ -60,9 +77,9 @@ export interface Property {
   commute: string;
   verified: boolean;
   image: string;
-  externalImageUrl?: string;
   hasSavedThumbnail?: boolean;
   gallery: string[];
+  galleryImages?: PropertyPhotoItem[];
   createdAt: string;
   updatedAt: string;
 }

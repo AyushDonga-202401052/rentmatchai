@@ -39,7 +39,7 @@ function resolveSettingsTab(tabParam: string | null): SettingsTab {
 function SettingsContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { user, updateProfile, changePassword } = useAuth();
+  const { user, isLister, updateProfile, changePassword } = useAuth();
   const { showToast } = useProperty();
 
   const tabParam = searchParams.get('tab');
@@ -149,6 +149,10 @@ function SettingsContent() {
 
   const handleSaveChanges = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isLister && phone.replace(/\D/g, '').length < 10) {
+      showToast('A valid 10-digit WhatsApp / phone number is mandatory for landlord accounts.', 'error');
+      return;
+    }
     setIsSaving(true);
 
     try {
@@ -578,9 +582,12 @@ function SettingsContent() {
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-foreground">Phone Number</label>
+                <label className="text-xs font-semibold text-foreground">
+                  {isLister ? 'Phone Number (WhatsApp) *' : 'Phone Number'}
+                </label>
                 <input
                   type="tel"
+                  required={isLister}
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
                   placeholder="+91 98765 43210"

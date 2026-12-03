@@ -19,7 +19,9 @@ from app.db.models import (
     UserRole,
 )
 from app.schemas.property import (
+    PhotoCategory,
     PropertyCreate,
+    PropertyPhotoItem,
     PropertyResponse,
     PropertyUpdate,
     ShortlistSyncRequest,
@@ -110,6 +112,7 @@ def _upsert_property_image_slot(
     property_id: UUID,
     display_order: int,
     image_url: str,
+    category: PhotoCategory = "all",
 ) -> None:
     existing = (
         db.query(PropertyImage)
@@ -121,12 +124,14 @@ def _upsert_property_image_slot(
     )
     if existing:
         existing.image_url = image_url
+        existing.category = category
     else:
         db.add(
             PropertyImage(
                 property_id=property_id,
                 display_order=display_order,
                 image_url=image_url,
+                category=category,
             )
         )
 
@@ -137,7 +142,8 @@ def _persist_property_images(
     current_user: User,
     uploaded_image_id: Optional[UUID],
     image_url: Optional[str],
-    external_image_url: Optional[str],
+    uploaded_photo_ids: Optional[List[UUID]] = None,
+    retained_photo_ids: Optional[List[UUID]] = None,
 ) -> None:
     primary_url: Optional[str] = None
     if uploaded_image_id is not None:
@@ -156,42 +162,139 @@ def _persist_property_images(
     elif image_url and image_url.strip():
         primary_url = image_url.strip()
 
-    clean_external = external_image_url.strip() if external_image_url and external_image_url.strip() else None
-
     if primary_url:
-        _upsert_property_image_slot(db, prop.id, 0, primary_url)
-    elif clean_external:
-        _upsert_property_image_slot(db, prop.id, 0, clean_external)
+        _upsert_property_image_slot(db, prop.id, 0, primary_url, "all")
+        db.flush()
 
-    if clean_external and primary_url and clean_external != primary_url:
-        _upsert_property_image_slot(db, prop.id, 1, clean_external)
+    if retained_photo_ids is not None:
+        keep_ids = set(retained_photo_ids)
+        extra_rows = (
+            db.query(PropertyImage)
+            .filter(
+                PropertyImage.property_id == prop.id,
+                PropertyImage.display_order > 0,
+            )
+            .all()
+        )
+        for row in extra_rows:
+            if row.id not in keep_ids:
+                db.delete(row)
+        db.flush()
+
+    new_ids = list(dict.fromkeys(uploaded_photo_ids or []))
+    if new_ids:
+        existing_orders = [
+            row[0]
+            for row in db.query(PropertyImage.display_order)
+            .filter(PropertyImage.property_id == prop.id)
+            .all()
+        ]
+        next_order = max(existing_orders, default=0) + 1
+        existing_pairs = {
+            (row[0] or "all", row[1])
+            for row in db.query(PropertyImage.category, PropertyImage.image_url)
+            .filter(PropertyImage.property_id == prop.id, PropertyImage.display_order > 0)
+            .all()
+        }
+        uploaded_rows = (
+            db.query(UploadedImage)
+            .filter(
+                UploadedImage.id.in_(new_ids),
+                UploadedImage.uploader_id == current_user.id,
+            )
+            .all()
+        )
+        uploaded_by_id = {row.id: row for row in uploaded_rows}
+        for photo_id in new_ids:
+            if uploaded_image_id and photo_id == uploaded_image_id:
+                continue
+            uploaded_photo = uploaded_by_id.get(photo_id)
+            if not uploaded_photo:
+                raise HTTPException(status_code=404, detail="Uploaded property photo not found.")
+            uploaded_photo.property_id = prop.id
+            photo_cat = uploaded_photo.category or "all"
+            if (photo_cat, uploaded_photo.data_uri) in existing_pairs:
+                continue
+            db.add(
+                PropertyImage(
+                    property_id=prop.id,
+                    image_url=uploaded_photo.data_uri,
+                    category=photo_cat,
+                    display_order=next_order,
+                )
+            )
+            existing_pairs.add((photo_cat, uploaded_photo.data_uri))
+            next_order += 1
 
 
 def _serialize_properties_with_images(db: Session, props: List[Property]) -> List[PropertyResponse]:
     if not props:
         return []
     prop_ids = [p.id for p in props]
+    owner_ids = list({p.owner_id for p in props})
     rows = (
         db.query(PropertyImage)
         .filter(PropertyImage.property_id.in_(prop_ids))
-        .order_by(PropertyImage.display_order.asc(), PropertyImage.created_at.desc())
+        .order_by(PropertyImage.display_order.asc(), PropertyImage.created_at.asc())
         .all()
     )
     images_by_prop: dict[UUID, list[PropertyImage]] = {}
     for row in rows:
         images_by_prop.setdefault(row.property_id, []).append(row)
 
+    owners = db.query(User).filter(User.id.in_(owner_ids)).all()
+    owners_by_id = {u.id: u for u in owners}
+
     responses: List[PropertyResponse] = []
     for prop in props:
         resp = PropertyResponse.model_validate(prop)
+        owner = owners_by_id.get(prop.owner_id)
+        if owner:
+            safe_last = owner.last_name if owner.last_name and owner.last_name != "User" else ""
+            full_name = " ".join(part for part in [owner.first_name, safe_last] if part).strip()
+            resp.owner_name = full_name or "Property Owner"
+            resp.owner_phone = owner.phone
         img_rows = images_by_prop.get(prop.id, [])
         if img_rows:
             resp.image_url = img_rows[0].image_url
-            external_row = next((r for r in img_rows if not r.image_url.startswith("data:")), None)
-            if external_row:
-                resp.external_image_url = external_row.image_url
+            resp.gallery_images = [
+                PropertyPhotoItem(
+                    id=row.id,
+                    image_url=row.image_url,
+                    category=(row.category or "all"),  # type: ignore[arg-type]
+                    display_order=row.display_order,
+                )
+                for row in img_rows
+            ]
         responses.append(resp)
     return responses
+
+
+def _process_and_store_upload(
+    db: Session,
+    current_user: User,
+    raw_bytes: bytes,
+    category: PhotoCategory = "all",
+    target_prop: Optional[Property] = None,
+) -> UploadedImage:
+    try:
+        webp_bytes, width, height = compress_image_to_webp(raw_bytes)
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
+
+    data_uri = to_webp_data_uri(webp_bytes)
+    uploaded = UploadedImage(
+        uploader_id=current_user.id,
+        property_id=target_prop.id if target_prop else None,
+        mime_type="image/webp",
+        category=category,
+        width=width,
+        height=height,
+        size_bytes=len(webp_bytes),
+        data_uri=data_uri,
+    )
+    db.add(uploaded)
+    return uploaded
 
 
 @router.post("/thumbnail/upload", response_model=ThumbnailUploadResponse)
@@ -209,30 +312,63 @@ async def upload_property_thumbnail(
             raise HTTPException(status_code=403, detail="Not authorized to edit this property")
 
     raw_bytes = await file.read()
-    try:
-        webp_bytes, width, height = compress_image_to_webp(raw_bytes)
-    except ValueError as exc:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
-
-    data_uri = to_webp_data_uri(webp_bytes)
-    uploaded = UploadedImage(
-        uploader_id=current_user.id,
-        property_id=target_prop.id if target_prop else None,
-        mime_type="image/webp",
-        width=width,
-        height=height,
-        size_bytes=len(webp_bytes),
-        data_uri=data_uri,
-    )
-    db.add(uploaded)
+    uploaded = _process_and_store_upload(db, current_user, raw_bytes, category="all", target_prop=target_prop)
     if target_prop is not None:
-        _upsert_property_image_slot(db, target_prop.id, 0, data_uri)
+        _upsert_property_image_slot(db, target_prop.id, 0, uploaded.data_uri, "all")
     db.commit()
     db.refresh(uploaded)
 
     return ThumbnailUploadResponse(
         id=uploaded.id,
         image_url=uploaded.data_uri,
+        category="all",
+        format="webp",
+        width=uploaded.width,
+        height=uploaded.height,
+        size_bytes=uploaded.size_bytes,
+    )
+
+
+@router.post("/photos/upload", response_model=ThumbnailUploadResponse)
+async def upload_property_photo(
+    file: UploadFile = File(...),
+    category: PhotoCategory = Form("all"),
+    property_id: Optional[UUID] = Form(None),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Upload a categorized property photo (All photos, Washroom, Hall, Kitchen, Outdoor) as compressed WebP."""
+    target_prop: Optional[Property] = None
+    if property_id is not None:
+        target_prop = _get_property_or_404(property_id, db)
+        if target_prop.owner_id != current_user.id:
+            raise HTTPException(status_code=403, detail="Not authorized to edit this property")
+
+    raw_bytes = await file.read()
+    uploaded = _process_and_store_upload(db, current_user, raw_bytes, category=category, target_prop=target_prop)
+    if target_prop is not None:
+        existing_orders = [
+            row[0]
+            for row in db.query(PropertyImage.display_order)
+            .filter(PropertyImage.property_id == target_prop.id)
+            .all()
+        ]
+        next_order = max(existing_orders, default=0) + 1
+        db.add(
+            PropertyImage(
+                property_id=target_prop.id,
+                display_order=next_order,
+                image_url=uploaded.data_uri,
+                category=category,
+            )
+        )
+    db.commit()
+    db.refresh(uploaded)
+
+    return ThumbnailUploadResponse(
+        id=uploaded.id,
+        image_url=uploaded.data_uri,
+        category=uploaded.category,  # type: ignore[arg-type]
         format="webp",
         width=uploaded.width,
         height=uploaded.height,
@@ -487,12 +623,19 @@ def create_property(
     data = property_in.model_dump()
     uploaded_image_id = data.pop("uploaded_image_id", None)
     image_url = data.pop("image_url", None)
-    external_image_url = data.pop("external_image_url", None)
+    uploaded_photo_ids = data.pop("uploaded_photo_ids", None)
 
     new_prop = Property(**data, owner_id=current_user.id, status="published")
     db.add(new_prop)
     db.flush()
-    _persist_property_images(db, new_prop, current_user, uploaded_image_id, image_url, external_image_url)
+    _persist_property_images(
+        db,
+        new_prop,
+        current_user,
+        uploaded_image_id,
+        image_url,
+        uploaded_photo_ids=uploaded_photo_ids,
+    )
     db.commit()
     db.refresh(new_prop)
     return _serialize_properties_with_images(db, [new_prop])[0]
@@ -520,17 +663,27 @@ def update_property(
             detail="Latitude and longitude must be provided together.",
         )
     image_fields_present = any(
-        field in update_data for field in ("uploaded_image_id", "image_url", "external_image_url")
+        field in update_data
+        for field in ("uploaded_image_id", "image_url", "uploaded_photo_ids", "retained_photo_ids")
     )
     uploaded_image_id = update_data.pop("uploaded_image_id", None)
     image_url = update_data.pop("image_url", None)
-    external_image_url = update_data.pop("external_image_url", None)
+    uploaded_photo_ids = update_data.pop("uploaded_photo_ids", None)
+    retained_photo_ids = update_data.pop("retained_photo_ids", None)
 
     for key, value in update_data.items():
         setattr(prop, key, value)
 
     if image_fields_present:
-        _persist_property_images(db, prop, current_user, uploaded_image_id, image_url, external_image_url)
+        _persist_property_images(
+            db,
+            prop,
+            current_user,
+            uploaded_image_id,
+            image_url,
+            uploaded_photo_ids=uploaded_photo_ids,
+            retained_photo_ids=retained_photo_ids,
+        )
         
     db.commit()
     db.refresh(prop)

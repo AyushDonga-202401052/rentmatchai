@@ -5,6 +5,16 @@ All notable changes to RentMatch AI will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.9.0] - 2026-12-03
+
+### Added
+- Mandatory 10-digit WhatsApp / phone number validation for landlord registration (`UserCreate`, `SignupForm`, `AuthModal`) and landlord profile updates (`profile.py`, `/settings`).
+- Serialized `owner_name` and `owner_phone` on property API responses (`PropertyResponse`), and updated **Contact / Enquire** (`PropertyContext.openEnquiry`) to open `https://wa.me/<landlord_phone>?text=...` with a pre-filled property enquiry message (with modal fallback if a legacy listing has no phone).
+- Categorized direct WebP property photo upload (`POST /api/v1/properties/photos/upload`, `category` column via Alembic `0009_image_category`) supporting **All photos**, **Washroom**, **Hall**, **Kitchen**, and **Outdoor** groups in `PropertyFormModal` and group-filtered gallery tabs on `/properties/[id]`.
+
+### Removed
+- Removed Imgur / external image URL input (`external_image_url` / `externalImageUrl`) from property creation, update, schemas, and `PropertyFormModal`.
+
 ## [0.8.5] - 2026-12-03
 
 ### Fixed

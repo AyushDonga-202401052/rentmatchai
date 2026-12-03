@@ -1,7 +1,8 @@
+import re
 import uuid
 from datetime import datetime
 from typing import Optional
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import BaseModel, EmailStr, Field, model_validator
 
 class UserCreate(BaseModel):
     email: EmailStr
@@ -11,6 +12,13 @@ class UserCreate(BaseModel):
     phone: Optional[str] = None
     role: str = Field(default="tenant", pattern="^(tenant|landlord)$")
     otp: str = Field(min_length=6, max_length=6, pattern=r"^\d{6}$")
+
+    @model_validator(mode="after")
+    def validate_landlord_phone(self):
+        cleaned_digits = re.sub(r"\D", "", self.phone or "")
+        if self.role == "landlord" and len(cleaned_digits) < 10:
+            raise ValueError("A valid WhatsApp / phone number (at least 10 digits) is required for landlords.")
+        return self
 
 class UserResponse(BaseModel):
     id: uuid.UUID
