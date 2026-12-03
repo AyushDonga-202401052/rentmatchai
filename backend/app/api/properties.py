@@ -36,6 +36,11 @@ from app.schemas.visit_questions import (
     SavedVisitQuestionResponse,
     VisitQuestionGenerationResponse,
 )
+from app.services.embeddings import (
+    EMBEDDING_MODEL,
+    build_property_embedding_text,
+    generate_embedding,
+)
 from app.services.images import compress_image_to_webp, to_webp_data_uri
 from app.services.visit_questions import generate_visit_questions
 
@@ -270,6 +275,26 @@ def _sync_property_amenities(db: Session, property_id: UUID, amenity_names: List
     for name in normalized:
         amenity_obj = amenities_by_lower[name.lower()]
         db.add(PropertyAmenity(property_id=property_id, amenity_id=amenity_obj.id))
+
+
+def _refresh_property_embedding(db: Session, prop: Property) -> None:
+    """Compute and store the semantic embedding vector for a property when Gemini is available."""
+    try:
+        amenity_names = [
+            row[0]
+            for row in db.query(Amenity.name)
+            .join(PropertyAmenity, PropertyAmenity.amenity_id == Amenity.id)
+            .filter(PropertyAmenity.property_id == prop.id)
+            .order_by(Amenity.name.asc())
+            .all()
+        ]
+        emb_text = build_property_embedding_text(prop, amenity_names)
+        vector = generate_embedding(emb_text)
+        if vector is not None:
+            prop.embedding = vector
+            prop.embedding_model = EMBEDDING_MODEL
+    except Exception:  # noqa: BLE001 - embedding errors must never fail property CRUD
+        pass
 
 
 def _serialize_properties_with_images(db: Session, props: List[Property]) -> List[PropertyResponse]:
@@ -723,6 +748,7 @@ def create_property(
         image_url,
         uploaded_photo_ids=uploaded_photo_ids,
     )
+    _refresh_property_embedding(db, new_prop)
     db.commit()
     db.refresh(new_prop)
     return _serialize_properties_with_images(db, [new_prop])[0]
@@ -777,7 +803,10 @@ def update_property(
             uploaded_photo_ids=uploaded_photo_ids,
             retained_photo_ids=retained_photo_ids,
         )
-        
+
+    if update_data or has_amenities:
+        _refresh_property_embedding(db, prop)
+
     db.commit()
     db.refresh(prop)
     return _serialize_properties_with_images(db, [prop])[0]

@@ -88,6 +88,8 @@ def _setup_sqlite_schema(conn) -> None:
             longitude FLOAT,
             status VARCHAR(20) NOT NULL DEFAULT 'draft',
             available_from DATE,
+            embedding JSON,
+            embedding_model VARCHAR(100),
             created_at DATETIME NOT NULL,
             updated_at DATETIME NOT NULL
         )

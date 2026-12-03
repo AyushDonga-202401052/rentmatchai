@@ -6,7 +6,7 @@ from decimal import Decimal
 
 from sqlalchemy import (
     Boolean, CheckConstraint, Date, DateTime, ForeignKey, Index, Integer,
-    Numeric, SmallInteger, String, Text, UniqueConstraint, func, text
+    JSON, Numeric, SmallInteger, String, Text, UniqueConstraint, func, text
 )
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
@@ -129,6 +129,8 @@ class Property(Base):
     longitude: Mapped[float | None]
     status: Mapped[str] = mapped_column(String(20), nullable=False, server_default=text("'draft'"))
     available_from: Mapped[date | None] = mapped_column(Date)
+    embedding: Mapped[list[float] | None] = mapped_column(JSON, nullable=True)
+    embedding_model: Mapped[str | None] = mapped_column(String(100), nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )

@@ -42,6 +42,7 @@ export interface PropertyMatchCard {
   furnishing_status?: string | null;
   property_type: string;
   matchScore: number;
+  semanticScore?: number | null;
   badge?: string | null;
   match_reasons?: string[];
 }
