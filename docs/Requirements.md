@@ -33,23 +33,18 @@
 * **FR-17:** The system shall rank recommended properties based on their relevance to tenant preferences.
 
 ### E. Wishlist Management *(Sprint 4)*
-* **FR-19:** The system shall allow tenants to save properties to their wishlist.
-* **FR-20:** The system shall allow tenants to remove properties from their wishlist.
-* **FR-21:** The system shall allow tenants to view their saved properties.
+* **FR-18:** The system shall allow tenants to save properties to their wishlist.
+* **FR-19:** The system shall allow tenants to remove properties from their wishlist.
+* **FR-20:** The system shall allow tenants to view their saved properties.
 
 ### F. AI-Based Landlord Questions *(Sprint 5)*
-* **FR-22:** The system shall generate relevant questions that tenants can ask landlords based on property information and tenant requirements.
-* **FR-23:** The system shall allow users to save selected generated questions for future reference.
-* **FR-24:** The system shall allow users to view and manage their saved questions.
+* **FR-21:** The system shall generate relevant questions that tenants can ask landlords based on property information and tenant requirements.
+* **FR-22:** The system shall allow users to save selected generated questions for future reference.
+* **FR-23:** The system shall allow users to view and manage their saved questions.
 
 ### G. Administration *(Sprint 6)*
-* **FR-25:** The system shall allow administrators to view and manage registered users.
-* **FR-26:** The system shall allow administrators to monitor and manage property listings.
-* **FR-27:** The system shall allow administrators to remove inappropriate or invalid listings and manage reported content.
-
-### H. Commute & Proximity Preferences *(Sprints 4 & 5)*
-* **FR-28:** The system shall allow tenants to specify their preferred commute destination and commute constraints. *(Sprint 4)*
-* **FR-29:** The system shall consider proximity to important locations when recommending properties. *(Sprint 5)*
+* **FR-24:** The system shall allow administrators to manage registered users.
+* **FR-25:** The system shall allow administrators to manage property listings.
 
 ---
 
@@ -84,29 +79,12 @@
   * Property management (`FR-05`–`FR-08`)
   * Property search and filtering (`FR-09`–`FR-13`)
   * AI-based property recommendations (`FR-14`–`FR-17`)
-  * Wishlist management (`FR-19`–`FR-21`)
-  * AI-generated landlord questions (`FR-22`–`FR-24`)
-* **Medium Priority:**
-  * Commute destination constraints and proximity-aware recommendations (`FR-28`, `FR-29`)
+  * Wishlist management (`FR-18`–`FR-20`)
+  * AI-generated landlord questions (`FR-21`–`FR-23`)
 * **Low Priority:**
-  * Administrative management (`FR-25`–`FR-27`)
+  * Administrative management (`FR-24`, `FR-25`)
   * Advanced analytics and additional administrative features
 
 ### Non-Functional Requirements
 * **High Priority:** Security (`NFR-03`–`NFR-06`), Performance (`NFR-01`, `NFR-02`), Reliability (`NFR-07`), Data integrity (`NFR-15`)
 * **Medium Priority:** Scalability (`NFR-09`), Maintainability (`NFR-12`, `NFR-13`), Privacy (`NFR-16`), Backup and recovery (`NFR-17`)
-
----
-
-## 4. Requirement Implementation Status (Completed vs. Pending)
-
-| Feature Area | FR IDs | Planned Sprint | Implementation Status | Notes |
-| :--- | :--- | :--- | :--- | :--- |
-| **Authentication & Profiles** | `FR-01`–`FR-04` | Sprint 2 | **Completed** | Registration, JWT login, Google OAuth, profile updates, and tenant/landlord RBAC are live. |
-| **Property Management** | `FR-05`–`FR-08` | Sprint 3 | **Mostly Completed** | Listing CRUD and ownership authorization (`403 Forbidden`) work; persistent backend image storage uses fallback media. |
-| **Discovery, Search & Sort** | `FR-09`–`FR-13` | Sprint 4 | **Completed** | Browse, keyword search, locality/BHK/furnishing/budget filters, sorting, and detail view with WhatsApp inquiry are live. |
-| **Wishlist Management** | `FR-19`–`FR-21` | Sprint 4 | **Completed** | Save, remove, and view shortlisted properties work via client-side persistence. |
-| **Commute Preferences** | `FR-28` | Sprint 4 | **Partially Implemented** | Commute time estimates and sorting exist; custom user commute destination & max-time inputs are partial. |
-| **AI Recommendations & Proximity** | `FR-14`–`FR-17`, `FR-29` | Sprint 5 | **Partially Implemented** | Match percentage badges and structured *"Why this home could fit"* rationale work; full NLP semantic retrieval remains pending (Issue `#20`). |
-| **AI Landlord Questions** | `FR-22`–`FR-24` | Sprint 5 | **Partially Implemented** | Visit questions render on property detail pages (`FR-22`); saving and managing selected questions (`FR-23`, `FR-24`) are pending. |
-| **Administration & Moderation** | `FR-25`–`FR-27` | Sprint 6 | **Not Implemented** | Low-priority admin user/listing moderation panel and abuse reporting workflow were not completed in the current release. |
