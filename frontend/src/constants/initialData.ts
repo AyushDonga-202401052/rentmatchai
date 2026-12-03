@@ -3,10 +3,12 @@
 
 export const USER_ROLES = {
   TENANT: 'TENANT',
-  PROPERTY_LISTER: 'PROPERTY_LISTER'
+  PROPERTY_LISTER: 'PROPERTY_LISTER',
+  ADMIN: 'ADMIN',
 } as const;
 
 export type UserRole = typeof USER_ROLES[keyof typeof USER_ROLES];
+export type RegistrationRole = Exclude<UserRole, typeof USER_ROLES.ADMIN>;
 
 export const PROPERTY_STATUS = {
   ACTIVE: 'ACTIVE',

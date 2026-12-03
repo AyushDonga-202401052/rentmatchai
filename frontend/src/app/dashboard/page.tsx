@@ -1,6 +1,7 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 import { useAuth } from '@/src/context/AuthContext';
 import { DashboardShellSkeleton } from '@/src/components/dashboard/DashboardShellSkeleton';
 import TenantDashboardView from '@/src/components/dashboard/TenantDashboardView';
@@ -14,9 +15,14 @@ import LandlordDashboardView from '@/src/components/dashboard/LandlordDashboardV
  * - Tenant / Renter: TenantDashboardView
  */
 export default function DashboardPage() {
-  const { isLister, loading } = useAuth();
+  const router = useRouter();
+  const { isLister, isAdmin, loading } = useAuth();
 
-  if (loading) {
+  useEffect(() => {
+    if (!loading && isAdmin) router.replace('/dashboard/admin');
+  }, [isAdmin, loading, router]);
+
+  if (loading || isAdmin) {
     return <DashboardShellSkeleton />;
   }
 

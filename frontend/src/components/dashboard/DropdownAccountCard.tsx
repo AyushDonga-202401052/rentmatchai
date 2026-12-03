@@ -24,7 +24,7 @@ export interface DropdownAccountCardProps {
   name: string;
   email: string;
   avatarUrl?: string;
-  role: 'tenant' | 'landlord';
+  role: 'tenant' | 'landlord' | 'admin';
   isDarkMode?: boolean;
   onToggleDarkMode?: () => void;
   onSignOut: () => void;
@@ -94,7 +94,7 @@ export const DropdownAccountCardMD = ({
             <div className="min-w-0 flex-1 leading-tight whitespace-nowrap text-left">
               <div className="truncate text-xs font-semibold text-zinc-900 dark:text-zinc-100">{name}</div>
               <div className="truncate text-[10px] text-zinc-500 dark:text-zinc-400 mt-0.5">
-                {role === 'tenant' ? 'Tenant' : 'Landlord'}
+                {role === 'tenant' ? 'Tenant' : role === 'landlord' ? 'Landlord' : 'Administrator'}
               </div>
             </div>
 

@@ -3,7 +3,7 @@
 // React Context for Authentication & Profile State (Sprint 1)
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { AuthService, ProfileService, type RegisterData, type AuthSession } from '../services/authService';
-import { USER_ROLES, type User, type UserRole } from '../constants/initialData';
+import { USER_ROLES, type RegistrationRole, type User, type UserRole } from '../constants/initialData';
 
 interface AuthContextValue {
   user: User | null;
@@ -12,24 +12,25 @@ interface AuthContextValue {
   isAuthenticated: boolean;
   isLister: boolean;
   isTenant: boolean;
+  isAdmin: boolean;
   loading: boolean;
   login: (email: string, password: string) => Promise<{ user: User; token: string }>;
   register: (data: RegisterData) => Promise<{ user: User; token: string }>;
   loginWithGoogle: (
     idToken: string,
-    preferredRole?: UserRole,
+    preferredRole?: RegistrationRole,
     mode?: 'signin' | 'signup',
   ) => Promise<AuthSession>;
   logout: () => void;
   updateProfile: (profileData: Partial<Pick<User, 'firstName' | 'lastName' | 'phone' | 'company' | 'preferences'>>) => Promise<User>;
   changePassword: (oldPass: string, newPass: string) => Promise<boolean>;
   isAuthModalOpen: boolean;
-  openAuthModal: (tab?: string, role?: UserRole) => void;
+  openAuthModal: (tab?: string, role?: RegistrationRole) => void;
   closeAuthModal: () => void;
   authModalTab: string;
   setAuthModalTab: React.Dispatch<React.SetStateAction<string>>;
-  authModalRole: UserRole;
-  setAuthModalRole: React.Dispatch<React.SetStateAction<UserRole>>;
+  authModalRole: RegistrationRole;
+  setAuthModalRole: React.Dispatch<React.SetStateAction<RegistrationRole>>;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -42,7 +43,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   // Global Auth Modal controls
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
   const [authModalTab, setAuthModalTab] = useState<string>('login'); // 'login' | 'register'
-  const [authModalRole, setAuthModalRole] = useState<UserRole>(USER_ROLES.TENANT);
+  const [authModalRole, setAuthModalRole] = useState<RegistrationRole>(USER_ROLES.TENANT);
 
   // Initialize session on mount
   useEffect(() => {
@@ -65,7 +66,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     };
   }, []);
 
-  const openAuthModal = useCallback((tab = 'login', role: UserRole = USER_ROLES.TENANT) => {
+  const openAuthModal = useCallback((tab = 'login', role: RegistrationRole = USER_ROLES.TENANT) => {
     setAuthModalTab(tab);
     setAuthModalRole(role);
     setIsAuthModalOpen(true);
@@ -93,7 +94,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const loginWithGoogle = useCallback(async (
     idToken: string,
-    preferredRole?: UserRole,
+    preferredRole?: RegistrationRole,
     mode: 'signin' | 'signup' = 'signin',
   ) => {
     const res = await AuthService.loginWithGoogle(idToken, preferredRole, mode);
@@ -128,6 +129,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     isAuthenticated: !!user,
     isLister: user?.role === USER_ROLES.PROPERTY_LISTER,
     isTenant: user?.role === USER_ROLES.TENANT,
+    isAdmin: user?.role === USER_ROLES.ADMIN,
     loading,
     login,
     register,

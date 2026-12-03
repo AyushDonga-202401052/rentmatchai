@@ -14,7 +14,7 @@ import {
 } from 'lucide-react';
 import { useToast } from '@/src/components/ui/notifications';
 import { AuthService } from '@/src/services/authService';
-import type { UserRole } from '@/src/constants/initialData';
+import type { RegistrationRole } from '@/src/constants/initialData';
 import { OtpInput } from './OtpInput';
 
 type VerifyEmailStep = 'email' | 'otp' | 'verified';
@@ -25,7 +25,7 @@ interface VerifyEmailOtpModalProps {
   initialEmail?: string;
   firstName?: string;
   lastName?: string;
-  role?: UserRole;
+  role?: RegistrationRole;
   initialStep?: VerifyEmailStep;
   completeOnVerify?: boolean;
   onVerified?: (email: string, otp: string) => void;

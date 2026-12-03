@@ -2,7 +2,7 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react';
 import Script from 'next/script';
 import { useAuth } from '@/src/context/AuthContext';
-import type { UserRole } from '@/src/constants/initialData';
+import type { RegistrationRole } from '@/src/constants/initialData';
 import type { AuthSession } from '@/src/services/authService';
 interface GoogleCredentialResponse {
   credential?: string;
@@ -35,7 +35,7 @@ declare global {
 }
 interface GoogleAuthButtonProps {
   mode?: 'signin' | 'signup';
-  preferredRole?: UserRole;
+  preferredRole?: RegistrationRole;
   disabled?: boolean;
   className?: string;
   onLoadingChange?: (loading: boolean) => void;
