@@ -278,7 +278,7 @@ def _sync_property_amenities(db: Session, property_id: UUID, amenity_names: List
 
 
 def _refresh_property_embedding(db: Session, prop: Property) -> None:
-    """Compute and store the semantic embedding vector for a property when Gemini is available."""
+    """Compute and store the semantic embedding vector for a property; clear stale vectors on failure."""
     try:
         amenity_names = [
             row[0]
@@ -293,8 +293,12 @@ def _refresh_property_embedding(db: Session, prop: Property) -> None:
         if vector is not None:
             prop.embedding = vector
             prop.embedding_model = EMBEDDING_MODEL
+        else:
+            prop.embedding = None
+            prop.embedding_model = None
     except Exception:  # noqa: BLE001 - embedding errors must never fail property CRUD
-        pass
+        prop.embedding = None
+        prop.embedding_model = None
 
 
 def _serialize_properties_with_images(db: Session, props: List[Property]) -> List[PropertyResponse]:
