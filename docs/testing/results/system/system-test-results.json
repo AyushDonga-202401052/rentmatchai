@@ -1,0 +1,312 @@
+[
+  {
+    "id": "ST-01",
+    "level": "Acceptance",
+    "fr": "FR-01",
+    "title": "A new tenant can create an account",
+    "steps": "Sign up, choose I Want to Rent, fill the form, enter the email code",
+    "expected": "Dashboard opens",
+    "actual": "account created and dashboard opened",
+    "result": "Pass"
+  },
+  {
+    "id": "ST-02",
+    "level": "System",
+    "fr": "FR-01",
+    "title": "A 7 character password is refused",
+    "steps": "Sign up with a 7 character password",
+    "expected": "Error message, no account",
+    "actual": "error shown, stayed on the sign up page",
+    "result": "Pass"
+  },
+  {
+    "id": "ST-03",
+    "level": "Acceptance",
+    "fr": "FR-02, FR-04",
+    "title": "Log in as tenant",
+    "steps": "Enter correct email and password",
+    "expected": "Dashboard for that role shows Find Properties",
+    "actual": "Find Properties shown",
+    "result": "Pass"
+  },
+  {
+    "id": "ST-04",
+    "level": "Acceptance",
+    "fr": "FR-02, FR-04",
+    "title": "Log in as landlord",
+    "steps": "Enter correct email and password",
+    "expected": "Dashboard for that role shows My Properties",
+    "actual": "My Properties shown",
+    "result": "Pass"
+  },
+  {
+    "id": "ST-05",
+    "level": "Acceptance",
+    "fr": "FR-02, FR-04",
+    "title": "Log in as admin",
+    "steps": "Enter correct email and password",
+    "expected": "Admin dashboard opens",
+    "actual": "admin overview shown",
+    "result": "Pass"
+  },
+  {
+    "id": "ST-06",
+    "level": "System",
+    "fr": "FR-02",
+    "title": "Wrong password is refused",
+    "steps": "Log in with a wrong password",
+    "expected": "Error message, stays on login",
+    "actual": "error shown, stayed on the login page",
+    "result": "Pass"
+  },
+  {
+    "id": "ST-07",
+    "level": "System",
+    "fr": "FR-04",
+    "title": "Dashboard needs a login",
+    "steps": "Open /dashboard/explore without logging in",
+    "expected": "Login page opens",
+    "actual": "redirected to login",
+    "result": "Pass"
+  },
+  {
+    "id": "ST-08",
+    "level": "Acceptance",
+    "fr": "FR-02",
+    "title": "Log out",
+    "steps": "Open the account menu, Sign Out, then open the dashboard",
+    "expected": "Login page",
+    "actual": "signed out, dashboard asks for login again",
+    "result": "Pass"
+  },
+  {
+    "id": "ST-09",
+    "level": "Acceptance",
+    "fr": "FR-03",
+    "title": "Update profile",
+    "steps": "Settings, change first name, Update Details, reload",
+    "expected": "New name is kept",
+    "actual": "new first name still there after reload",
+    "result": "Pass"
+  },
+  {
+    "id": "ST-10",
+    "level": "System",
+    "fr": "FR-05",
+    "title": "Empty listing form is refused",
+    "steps": "Add New Property, publish with nothing filled",
+    "expected": "Message to fill the field, nothing saved",
+    "actual": "browser asks to fill the title, form stays open",
+    "result": "Pass"
+  },
+  {
+    "id": "ST-11",
+    "level": "Acceptance",
+    "fr": "FR-05, FR-07, FR-08",
+    "title": "Landlord publishes a listing",
+    "steps": "Add New Property, fill the details, publish",
+    "expected": "Listing appears in My Properties",
+    "actual": "listing shown in My Properties after reload",
+    "result": "Pass"
+  },
+  {
+    "id": "ST-12",
+    "level": "Acceptance",
+    "fr": "FR-06",
+    "title": "Landlord changes the rent",
+    "steps": "Edit the listing, set rent 9500, save",
+    "expected": "New rent shown",
+    "actual": "new rent 9500 shown after reload",
+    "result": "Pass"
+  },
+  {
+    "id": "ST-13",
+    "level": "Acceptance",
+    "fr": "FR-08, FR-09",
+    "title": "A paused listing is hidden from tenants",
+    "steps": "Landlord toggles status; tenant opens Find Properties",
+    "expected": "Listing not shown",
+    "actual": "paused listing not in the tenant's list",
+    "result": "Pass"
+  },
+  {
+    "id": "ST-14",
+    "level": "System",
+    "fr": "FR-04",
+    "title": "A visitor cannot open a paused listing by its link",
+    "steps": "Without logging in, open the link of the paused listing",
+    "expected": "Listing is not shown",
+    "actual": "visitor who has the link can still open the paused listing",
+    "result": "Fail"
+  },
+  {
+    "id": "ST-15",
+    "level": "Acceptance",
+    "fr": "FR-06",
+    "title": "Landlord deletes a listing",
+    "steps": "Row actions, Delete, confirm",
+    "expected": "Listing removed",
+    "actual": "listing gone after reload",
+    "result": "Pass"
+  },
+  {
+    "id": "ST-16",
+    "level": "Acceptance",
+    "fr": "FR-09",
+    "title": "Tenant browses listings",
+    "steps": "Open Find Properties",
+    "expected": "Available listings shown",
+    "actual": "both listings shown",
+    "result": "Pass"
+  },
+  {
+    "id": "ST-17",
+    "level": "System",
+    "fr": "FR-10",
+    "title": "Search by locality",
+    "steps": "Type Sargasan in the search box",
+    "expected": "Only the Sargasan house",
+    "actual": "only Garden house Sargasan shown",
+    "result": "Pass"
+  },
+  {
+    "id": "ST-18",
+    "level": "System",
+    "fr": "FR-10",
+    "title": "Search by pincode",
+    "steps": "Type 382421 in the search box",
+    "expected": "Only the listing with that pincode",
+    "actual": "The Sunny flat Kudasan listing (pincode 382421) was not shown",
+    "result": "Fail"
+  },
+  {
+    "id": "ST-19",
+    "level": "System",
+    "fr": "FR-10",
+    "title": "Search with no match",
+    "steps": "Type a word that matches nothing",
+    "expected": "No properties found message",
+    "actual": "No properties found shown",
+    "result": "Pass"
+  },
+  {
+    "id": "ST-20",
+    "level": "System",
+    "fr": "FR-11",
+    "title": "Budget filter includes the limit",
+    "steps": "Set maximum budget 15000",
+    "expected": "The 15000 flat only",
+    "actual": "only Sunny flat Kudasan shown",
+    "result": "Pass"
+  },
+  {
+    "id": "ST-21",
+    "level": "System",
+    "fr": "FR-11",
+    "title": "Amenity filter",
+    "steps": "Click the Garden amenity",
+    "expected": "Only the house with a garden",
+    "actual": "only Garden house Sargasan shown",
+    "result": "Pass"
+  },
+  {
+    "id": "ST-22",
+    "level": "System",
+    "fr": "FR-12",
+    "title": "Sort by rent",
+    "steps": "Choose lowest rent first, then highest",
+    "expected": "Order changes with rent",
+    "actual": "order follows rent both ways",
+    "result": "Pass"
+  },
+  {
+    "id": "ST-23",
+    "level": "Acceptance",
+    "fr": "FR-13",
+    "title": "Tenant reads the details of a listing",
+    "steps": "Click a listing",
+    "expected": "Rent, location and amenities shown",
+    "actual": "title, rent, locality and amenity shown",
+    "result": "Pass"
+  },
+  {
+    "id": "ST-24",
+    "level": "Acceptance",
+    "fr": "FR-18, FR-20",
+    "title": "Tenant saves a listing and views the wishlist",
+    "steps": "Save to shortlist, open My Shortlist",
+    "expected": "Listing is there",
+    "actual": "listing shown in My Shortlist",
+    "result": "Pass"
+  },
+  {
+    "id": "ST-25",
+    "level": "Acceptance",
+    "fr": "FR-14, FR-15, FR-17",
+    "title": "Tenant describes the need in plain English",
+    "steps": "RentmatchAI, type the need, send",
+    "expected": "Matching flat is recommended",
+    "actual": "matching flat recommended",
+    "result": "Pass"
+  },
+  {
+    "id": "ST-26",
+    "level": "System",
+    "fr": "FR-14",
+    "title": "Blank search cannot be sent",
+    "steps": "Type only spaces",
+    "expected": "Send is disabled",
+    "actual": "send button disabled",
+    "result": "Pass"
+  },
+  {
+    "id": "ST-27",
+    "level": "Acceptance",
+    "fr": "FR-21, FR-22, FR-23",
+    "title": "Visit questions for a shortlisted listing",
+    "steps": "Ask for questions, save one, open the listing, remove it",
+    "expected": "Each step works",
+    "actual": "generated, saved, seen on the listing page and removed",
+    "result": "Pass"
+  },
+  {
+    "id": "ST-28",
+    "level": "Acceptance",
+    "fr": "FR-19",
+    "title": "Tenant removes a listing from the wishlist",
+    "steps": "My Shortlist, remove, log in again in a new window",
+    "expected": "Listing stays removed",
+    "actual": "removed listing is back in My Shortlist after logging in again",
+    "result": "Fail"
+  },
+  {
+    "id": "ST-29",
+    "level": "Acceptance",
+    "fr": "FR-24, FR-25",
+    "title": "Admin views users and listings",
+    "steps": "Open Admin, both tabs",
+    "expected": "Users and listings shown",
+    "actual": "users and properties listed",
+    "result": "Pass"
+  },
+  {
+    "id": "ST-30",
+    "level": "System",
+    "fr": "FR-04",
+    "title": "Tenant cannot see the admin page",
+    "steps": "Tenant opens /dashboard/admin",
+    "expected": "No user data",
+    "actual": "no user data shown to the tenant",
+    "result": "Pass"
+  },
+  {
+    "id": "ST-31",
+    "level": "Acceptance",
+    "fr": "FR-25",
+    "title": "Admin removes a bad listing",
+    "steps": "Admin, Properties tab, remove a listing",
+    "expected": "A way to remove is available",
+    "actual": "the admin screen has no delete or remove button",
+    "result": "Fail"
+  }
+]
