@@ -11,6 +11,13 @@ PropertyStatus = Literal["draft", "published", "rented", "archived"]
 PhotoCategory = Literal["all", "washroom", "hall", "kitchen", "outdoor"]
 
 
+def _normalize_postal_code(value: Optional[str]) -> Optional[str]:
+    if value is None:
+        return None
+    cleaned = value.strip()
+    return cleaned or None
+
+
 class PropertyBase(BaseModel):
     title: str = Field(min_length=1, max_length=150)
     description: str = Field(min_length=1)
@@ -37,6 +44,11 @@ class PropertyBase(BaseModel):
         if not value.strip():
             raise ValueError("Field must not be blank.")
         return value
+
+    @field_validator("postal_code")
+    @classmethod
+    def normalize_postal_code(cls, value: Optional[str]) -> Optional[str]:
+        return _normalize_postal_code(value)
 
     @model_validator(mode="after")
     def validate_coordinate_pair(self):
@@ -120,6 +132,11 @@ class PropertyUpdate(BaseModel):
         if value is not None and not value.strip():
             raise ValueError("Field must not be blank.")
         return value
+
+    @field_validator("postal_code")
+    @classmethod
+    def normalize_postal_code(cls, value: Optional[str]) -> Optional[str]:
+        return _normalize_postal_code(value)
 
 
 class PropertyResponse(PropertyBase):

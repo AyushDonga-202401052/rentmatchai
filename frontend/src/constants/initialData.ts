@@ -74,6 +74,7 @@ export interface Property {
   furnishing: string;
   location: string;
   addressLine?: string;
+  pincode?: string;
   amenities: string[];
   status: PropertyStatus;
   availableFrom: string;
