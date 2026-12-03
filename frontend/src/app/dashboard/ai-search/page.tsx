@@ -521,8 +521,15 @@ export default function AISearchPage() {
                                               </Button>
                                             )}
                                           </div>
-                                          <div className="inline-flex items-center px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20 text-[11px] font-semibold tabular-nums">
-                                            Match: {prop.matchScore}%
+                                          <div className="flex items-center flex-wrap gap-1.5 justify-end">
+                                            {prop.semanticScore != null && (
+                                              <div className="inline-flex items-center px-2 py-0.5 rounded-md bg-violet-500/10 text-violet-700 dark:text-violet-400 border border-violet-500/20 text-[11px] font-medium tabular-nums">
+                                                Semantic: {prop.semanticScore}%
+                                              </div>
+                                            )}
+                                            <div className="inline-flex items-center px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20 text-[11px] font-semibold tabular-nums">
+                                              Match: {prop.matchScore}%
+                                            </div>
                                           </div>
                                         </div>
                                       </div>
