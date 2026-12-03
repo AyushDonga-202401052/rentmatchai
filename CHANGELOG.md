@@ -5,6 +5,11 @@ All notable changes to RentMatch AI will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.9.1] - 2026-12-03
+
+### Changed
+- Replaced the top photo category buttons on `/properties/[id]` with a **See all photos** button at the bottom-right of the main thumbnail opening a grouped photo gallery modal (**All photos**, **Washroom**, **Hall**, **Kitchen**, **Outdoor**).
+
 ## [0.9.0] - 2026-12-03
 
 ### Added
