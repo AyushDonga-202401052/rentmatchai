@@ -1,17 +1,17 @@
 # RentMatchAI — Use Cases, User Stories & Sprint Backlog
 
 **Project:** RentMatchAI – Personalized Rental Assistant  
-**Course:** IT314 — Software Engineering (Autumn 2026–27)
+**Course:** IT314 — Software Engineering (Autumn 2026–27)  
 
 ---
 
 ## 1. System Actors
 
-* **Tenant:** Searches and filters rental properties, maintains a wishlist and commute preferences, submits natural-language requirements for AI recommendations, and uses generated landlord questions.
+* **Tenant:** Browses, searches, filters, and sorts rental properties, manages a wishlist, submits natural-language requirements for AI recommendations, and uses generated landlord questions.
 * **Landlord:** Publishes, views, updates, and deletes rental property listings with details and images.
 * **Registered User:** Any authenticated user (Tenant or Landlord) performing shared account actions such as profile updates or managing saved questions.
-* **Administrator:** Oversees registered users, monitors property listings, and moderates inappropriate or reported content.
-* **External AI / Auth Services:** Supporting services for Google OAuth authentication, natural-language preference extraction, semantic similarity retrieval, and question generation.
+* **Administrator:** Manages registered users and oversees property listings on the platform.
+* **External AI / Auth Services:** Supporting services for authentication, natural-language preference extraction, semantic similarity retrieval, and landlord question generation.
 
 ---
 
@@ -99,8 +99,8 @@
 * **Preconditions:** Tenant accesses the Explore view (`/dashboard/explore`).
 * **Main Success Flow:**
   1. System loads available rental listings.
-  2. Tenant searches by location/keywords and applies filters (budget, property type, amenities, furnishing).
-  3. Tenant selects a sort order (e.g., rental price, best match, commute time).
+  2. Tenant searches by location/keywords and applies filters (budget, property type, amenities, preferences).
+  3. Tenant selects a sort order (e.g., rental price, best match).
   4. System returns and renders matching properties in the requested order.
 * **Alternate / Exception Flows:**
   * *A1 (No Matches):* System renders a clear empty state with an option to clear filters.
@@ -120,7 +120,7 @@
 
 ### UC-08: Manage Wishlist *(Sprint 4)*
 * **Primary Actor:** Tenant
-* **Related FRs & User Stories:** `FR-19`, `FR-20`, `FR-21` | `US-15`, `US-16`, `US-17`
+* **Related FRs & User Stories:** `FR-18`, `FR-19`, `FR-20` | `US-13`, `US-14`, `US-15`
 * **Preconditions:** Tenant is viewing properties or their saved wishlist.
 * **Main Success Flow:**
   1. Tenant clicks Save/Shortlist on a property card or detail view.
@@ -131,37 +131,25 @@
   * *A1 (Empty Wishlist):* System displays a clear empty-state message.
 * **Postconditions:** Tenant's wishlist accurately reflects saved listings.
 
-### UC-09: Set Commute Preferences *(Sprint 4)*
-* **Primary Actor:** Tenant
-* **Related FRs & User Stories:** `FR-28` | `US-18`
-* **Preconditions:** Tenant is authenticated and configuring search/commute settings.
-* **Main Success Flow:**
-  1. Tenant enters a preferred commute destination and commute constraints (e.g., max travel time/distance).
-  2. System validates and saves the preferences for the tenant.
-  3. System confirms that preferences are stored.
-* **Alternate / Exception Flows:**
-  * *A1 (Invalid Input):* System rejects invalid constraints with clear feedback.
-* **Postconditions:** Commute preferences are persisted for proximity-aware recommendations.
-
-### UC-10: AI Natural-Language Search & Proximity-Aware Recommendations *(Sprint 5)*
+### UC-09: AI Natural-Language Search & Recommendations *(Sprint 5)*
 * **Primary Actor:** Tenant  
 * **Secondary Actor:** External AI Service
-* **Related FRs & User Stories:** `FR-14`, `FR-15`, `FR-16`, `FR-17`, `FR-29` | `US-13`, `US-14`, `US-19`
-* **Preconditions:** Tenant opens the AI recommendation interface; property data and embeddings/descriptions exist.
+* **Related FRs & User Stories:** `FR-14`, `FR-15`, `FR-16`, `FR-17` | `US-16`, `US-17`
+* **Preconditions:** Tenant opens the AI recommendation interface; property descriptions and embeddings exist.
 * **Main Success Flow:**
   1. Tenant enters rental requirements in natural language.
   2. System validates non-empty input and extracts structured preferences (budget, location, amenities, lifestyle).
-  3. System performs semantic similarity retrieval over available listings and factors in proximity to important locations (`FR-29`).
+  3. System performs semantic similarity retrieval between tenant requirements and property descriptions.
   4. System ranks candidate properties by relevance and displays results within 5 seconds (`NFR-02`).
 * **Alternate / Exception Flows:**
-  * *A1 (Empty Input / No Matches):* System provides feedback or empty-result guidance.
+  * *A1 (Empty Input / No Matches):* System provides validation feedback or empty-result guidance.
   * *A2 (AI Service Unavailable):* System triggers fallback handling and informs the user gracefully.
-* **Postconditions:** Ranked, proximity-aware property recommendations are presented to the tenant.
+* **Postconditions:** Ranked property recommendations are presented to the tenant.
 
-### UC-11: Generate, Save & Manage Landlord Questions *(Sprint 5)*
+### UC-10: Generate, Save & Manage Landlord Questions *(Sprint 5)*
 * **Primary Actor:** Tenant / Registered User  
 * **Secondary Actor:** External AI Service
-* **Related FRs & User Stories:** `FR-22`, `FR-23`, `FR-24` | `US-20`, `US-21`, `US-22`
+* **Related FRs & User Stories:** `FR-21`, `FR-22`, `FR-23` | `US-18`, `US-19`, `US-20`
 * **Preconditions:** User is viewing a property listing or their saved questions list.
 * **Main Success Flow:**
   1. Tenant requests or views generated questions tailored to the selected property and tenant requirements.
@@ -172,29 +160,29 @@
   * *A1 (Generation Failure / Missing Info):* System reports limitation or provides fallback checklist questions.
 * **Postconditions:** Relevant questions are generated and user's saved question collection is updated.
 
-### UC-12: Administer Users, Listings & Reported Content *(Sprint 6)*
+### UC-11: Administer Users and Property Listings *(Sprint 6)*
 * **Primary Actor:** Administrator
-* **Related FRs & User Stories:** `FR-25`, `FR-26`, `FR-27` | `US-23`, `US-24`, `US-25`
+* **Related FRs & User Stories:** `FR-24`, `FR-25` | `US-21`, `US-22`
 * **Preconditions:** User is authenticated with the `Administrator` role.
 * **Main Success Flow:**
-  1. Administrator opens the admin moderation dashboard.
-  2. Administrator views registered users and active/reported property listings.
-  3. Administrator updates user status, removes inappropriate/invalid listings, and resolves reported content.
-  4. System persists moderation actions and confirms completion.
+  1. Administrator opens the admin management interface.
+  2. Administrator views and manages registered user accounts.
+  3. Administrator monitors and manages property listings on the platform.
+  4. System persists administrative changes and confirms completion.
 * **Alternate / Exception Flows:**
   * *A1 (Non-Admin Access):* System rejects request (`403 Forbidden`).
-* **Postconditions:** Users, listings, and reports reflect updated moderation states.
+* **Postconditions:** Users and property listings reflect updated administrative states.
 
 ---
 
-## 4. Sprint Backlog & User Stories (Aligned to 6-Sprint Plan)
+## 4. Sprint Backlog & User Stories
 
-### Sprint 1 — Requirement Elicitation, Analysis and Project Foundation *(Weeks 1–2)*
-*Sprint 1 covers requirement validation (`FR-01`–`FR-17`, `FR-19`–`FR-29`, `NFR-01`–`NFR-18`), SRS baseline, use-case diagram, initial ERD, system architecture, API contracts, repository setup, and local environment configuration (`S1-01`–`S1-12`).*
+### Sprint 1 — Requirements, Design and Project Setup *(Weeks 1–2)*
+*Sprint 1 covers stakeholder identification, requirement elicitation, review of `FR-01`–`FR-25` and `NFR-01`–`NFR-18`, SRS baseline, use-case/architecture/ER diagrams, GitHub repository setup, development environment configuration, and initial product backlog preparation.*
 
 ---
 
-### Sprint 2 — Authentication and User Management *(Weeks 3–4)*
+### Sprint 2 — User Account and Authentication *(Weeks 3–4)*
 
 #### US-01 — Register an Account
 * **Actor:** Tenant / Landlord | **Related FR:** `FR-01` | **Priority:** High | **Status:** Implemented
@@ -202,22 +190,21 @@
 * **Acceptance Criteria:**
   * Given the user is not already registered, when they submit valid required registration details and select Tenant or Landlord, then the system creates an account with the selected role.
   * Given required registration data is missing or invalid, when registration is submitted, then the system rejects it and identifies the fields requiring correction.
-  * Given registration cannot be completed, then the system does not create a partially valid account and provides an understandable failure message.
+  * Given registration cannot be completed, then the system does not create a partially valid account and provides a clear error message.
 
 #### US-02 — Log In and Log Out
 * **Actor:** Tenant / Landlord / Administrator | **Related FR:** `FR-02` | **Priority:** High | **Status:** Implemented
 * **Story:** As a registered user, I want to log in and log out securely so that I can access my account and end my authenticated session when finished.
 * **Acceptance Criteria:**
-  * Given an active account and valid credentials, when the user logs in, then the system authenticates the user and grants access appropriate to their role.
+  * Given an active account and valid credentials, when the user logs in, then the system authenticates the user and grants role-appropriate access.
   * Given invalid credentials, when login is attempted, then access is denied and a clear, non-sensitive error is shown.
-  * When an authenticated user logs out, then the session or authentication token is invalidated according to the system's authentication design.
+  * When an authenticated user logs out, then the session or authentication token is invalidated/cleared.
 
 #### US-03 — Manage My Profile
 * **Actor:** Registered User | **Related FR:** `FR-03` | **Priority:** High | **Status:** Implemented
 * **Story:** As a registered user, I want to view and update my profile information so that my account details remain current.
 * **Acceptance Criteria:**
-  * The user can view their own profile information.
-  * The user can update permitted profile fields and submit the changes.
+  * The user can view and update their own permitted profile fields.
   * The system validates submitted values, persists valid changes, and provides success or error feedback.
   * A user cannot view or change another user's profile through ordinary profile operations.
 
@@ -225,21 +212,20 @@
 * **Actor:** Tenant / Landlord / Administrator | **Related FR:** `FR-04` | **Priority:** High | **Status:** Implemented
 * **Story:** As a user, I want the system to provide access according to my role so that restricted features and data are protected.
 * **Acceptance Criteria:**
-  * The system identifies the authenticated user's role.
-  * Tenant, landlord, and administrator access is limited to the operations authorized for that role.
-  * An unauthorized operation is denied without changing protected data, and appropriate feedback is provided.
+  * The system identifies the authenticated user's role and restricts access to operations authorized for that role.
+  * Unauthorized operations are denied (`403 Forbidden`) without modifying protected data.
 
 ---
 
-### Sprint 3 — Landlord Property Management *(Weeks 5–6)*
+### Sprint 3 — Property Listing Management *(Weeks 5–6)*
 
 #### US-05 — Create a Property Listing
-* **Actor:** Landlord | **Related FR:** `FR-05`, `FR-07` | **Priority:** High | **Status:** Mostly Implemented *(image persistence partial)*
+* **Actor:** Landlord | **Related FR:** `FR-05`, `FR-07` | **Priority:** High | **Status:** Implemented
 * **Story:** As a landlord, I want to create a rental property listing with its details and images so that tenants can discover the property.
 * **Acceptance Criteria:**
   * An authenticated landlord can provide rent, location, amenities, property type, and property images.
   * The system validates required data and uploaded images before saving.
-  * A valid listing is saved and associated with the landlord; invalid submissions are rejected with actionable feedback.
+  * A valid listing is saved and linked to the landlord; invalid submissions are rejected with actionable feedback.
 
 #### US-06 — Update or Delete My Property Listing
 * **Actor:** Landlord | **Related FR:** `FR-06` | **Priority:** High | **Status:** Implemented
@@ -247,24 +233,24 @@
 * **Acceptance Criteria:**
   * The landlord can update listing details and delete any listing they own.
   * The system prevents a landlord from updating or deleting another landlord's listing.
-  * The system confirms successful updates or deletion and reports failures without corrupting listing data.
+  * The system confirms successful updates or deletion without corrupting listing data.
 
 #### US-07 — View and Manage My Listings
 * **Actor:** Landlord | **Related FR:** `FR-08` | **Priority:** High | **Status:** Implemented
 * **Story:** As a landlord, I want to view and manage my listed properties so that I can oversee the properties I have posted.
 * **Acceptance Criteria:**
-  * The landlord can view the listings associated with their account and access permitted management actions.
-  * Listings belonging to other landlords are not exposed through this view.
+  * The landlord can view listings associated with their account and access permitted management actions.
+  * Listings belonging to other landlords are not exposed in this view.
 
 ---
 
-### Sprint 4 — Property Discovery, Search, Wishlist & Commute Preferences *(Weeks 7–8)*
+### Sprint 4 — Property Discovery and Wishlist *(Weeks 7–8)*
 
 #### US-08 — Browse Available Properties
 * **Actor:** Tenant | **Related FR:** `FR-09` | **Priority:** High | **Status:** Implemented
 * **Story:** As a tenant, I want to browse available rental properties so that I can explore potential homes.
 * **Acceptance Criteria:**
-  * An authenticated tenant can open the property-browsing view and inspect available listings.
+  * A tenant can open the property-browsing view and inspect available listings.
   * Empty result sets are handled with a clear message, and unavailable properties are excluded.
 
 #### US-09 — Search for Properties
@@ -276,12 +262,12 @@
 
 #### US-10 — Filter Property Results
 * **Actor:** Tenant | **Related FR:** `FR-11` | **Priority:** High | **Status:** Implemented
-* **Story:** As a tenant, I want to filter properties by budget, property type, amenities, and other supported preferences so that I can narrow the results.
+* **Story:** As a tenant, I want to filter properties by budget, property type, amenities, and other preferences so that I can narrow the results.
 * **Acceptance Criteria:**
-  * The tenant can apply, combine, and clear supported filters and immediately see updated results.
+  * The tenant can apply, combine, and clear supported filters and see updated results.
 
 #### US-11 — Sort Property Results
-* **Actor:** Tenant | **Related FR:** `FR-12` | **Priority:** Medium | **Status:** Implemented
+* **Actor:** Tenant | **Related FR:** `FR-12` | **Priority:** High | **Status:** Implemented
 * **Story:** As a tenant, I want to sort search results by relevant attributes such as rental price so that I can review listings in a useful order.
 * **Acceptance Criteria:**
   * The tenant can select supported sort attributes and view consistently ordered results.
@@ -293,92 +279,74 @@
   * The detail view displays available images, rent, location, amenities, and stored property specifications.
   * Unavailable or missing listings show a clear error message.
 
-#### US-15 — Save a Property to My Wishlist
-* **Actor:** Tenant | **Related FR:** `FR-19` | **Priority:** High | **Status:** Implemented
+#### US-13 — Save a Property to My Wishlist
+* **Actor:** Tenant | **Related FR:** `FR-18` | **Priority:** High | **Status:** Implemented
 * **Story:** As a tenant, I want to save a property to my wishlist so that I can keep track of properties I may want to rent.
 * **Acceptance Criteria:**
   * The tenant can save an available property without creating duplicate entries, with confirmation feedback.
 
-#### US-16 — Remove a Property from My Wishlist
-* **Actor:** Tenant | **Related FR:** `FR-20` | **Priority:** High | **Status:** Implemented
+#### US-14 — Remove a Property from My Wishlist
+* **Actor:** Tenant | **Related FR:** `FR-19` | **Priority:** High | **Status:** Implemented
 * **Story:** As a tenant, I want to remove a property from my wishlist so that I can discard properties I am no longer considering.
 * **Acceptance Criteria:**
   * Removing a wishlist entry deletes it only from the tenant's saved collection without deleting the listing itself.
 
-#### US-17 — View My Wishlist
-* **Actor:** Tenant | **Related FR:** `FR-21` | **Priority:** High | **Status:** Implemented
+#### US-15 — View My Wishlist
+* **Actor:** Tenant | **Related FR:** `FR-20` | **Priority:** High | **Status:** Implemented
 * **Story:** As a tenant, I want to view my saved properties so that I can revisit the listings I have shortlisted.
 * **Acceptance Criteria:**
   * The tenant can view their own saved listings, with empty-state handling and privacy isolation between tenants.
 
-#### US-18 — Set Commute Preferences
-* **Actor:** Tenant | **Related FR:** `FR-28` | **Priority:** Medium | **Status:** Partially Implemented
-* **Story:** As a tenant, I want to specify a preferred commute destination and commute constraints so that commute needs can be considered when recommending properties.
-* **Acceptance Criteria:**
-  * The tenant can specify a commute destination and supported constraints, which are validated and saved for that tenant.
-
 ---
 
-### Sprint 5 — AI Recommendations and Landlord Questions *(Weeks 9–10)*
+### Sprint 5 — AI-Powered Natural-Language Search and Recommendations *(Weeks 9–10)*
 
-#### US-13 — Describe Rental Requirements in Natural Language
-* **Actor:** Tenant | **Related FR:** `FR-14` | **Priority:** High | **Status:** Partially Implemented *(Issue `#20`)*
+#### US-16 — Describe Rental Requirements in Natural Language
+* **Actor:** Tenant | **Related FR:** `FR-14` | **Priority:** High | **Status:** Implemented
 * **Story:** As a tenant, I want to describe my rental requirements in natural language so that I can express what I need without manually setting every search field.
 * **Acceptance Criteria:**
   * The tenant can submit non-empty natural-language rental requirements; empty/invalid inputs receive clear validation feedback.
 
-#### US-14 — Receive Preference-Based Property Recommendations
-* **Actor:** Tenant | **Related FR:** `FR-15`, `FR-16`, `FR-17` | **Priority:** High | **Status:** Partially Implemented
+#### US-17 — Receive Preference-Based Property Recommendations
+* **Actor:** Tenant | **Related FR:** `FR-15`, `FR-16`, `FR-17` | **Priority:** High | **Status:** Implemented
 * **Story:** As a tenant, I want the system to extract my rental preferences and recommend and rank properties by semantic relevance so that I can discover listings that best match my requirements.
 * **Acceptance Criteria:**
   * The system extracts budget, location, amenities, and lifestyle preferences from natural-language input.
   * The system recommends and ranks properties using semantic similarity within 5 seconds (`NFR-02`) and handles zero-match cases cleanly.
 
-#### US-19 — Receive Proximity-Aware Recommendations
-* **Actor:** Tenant | **Related FR:** `FR-29` | **Priority:** Medium | **Status:** Partially Implemented
-* **Story:** As a tenant, I want recommendations to consider proximity to important locations so that the suggested properties account for location convenience.
-* **Acceptance Criteria:**
-  * Proximity to important locations influences recommendation results; unavailable location data is handled without fabricating proximity claims.
-
-#### US-20 — Generate Questions to Ask a Landlord
-* **Actor:** Tenant | **Related FR:** `FR-22` | **Priority:** High | **Status:** Implemented *(template-based)*
+#### US-18 — Generate Questions to Ask a Landlord
+* **Actor:** Tenant | **Related FR:** `FR-21` | **Priority:** High | **Status:** Implemented
 * **Story:** As a tenant, I want relevant questions to be generated from property information and my requirements so that I can identify what to ask a landlord.
 * **Acceptance Criteria:**
   * The system generates and displays relevant questions based on property details and tenant needs, communicating limitations if data is missing.
 
-#### US-21 — Save Selected Generated Questions
-* **Actor:** Registered User | **Related FR:** `FR-23` | **Priority:** High | **Status:** Not Implemented
+#### US-19 — Save Selected Generated Questions
+* **Actor:** Registered User | **Related FR:** `FR-22` | **Priority:** High | **Status:** Implemented
 * **Story:** As a user, I want to save selected generated questions for future reference so that I can revisit questions I may want to ask later.
 * **Acceptance Criteria:**
   * The user can select and save generated questions exclusively to their own collection with confirmation feedback.
 
-#### US-22 — View and Manage Saved Questions
-* **Actor:** Registered User | **Related FR:** `FR-24` | **Priority:** High | **Status:** Not Implemented
+#### US-20 — View and Manage Saved Questions
+* **Actor:** Registered User | **Related FR:** `FR-23` | **Priority:** High | **Status:** Implemented
 * **Story:** As a user, I want to view and manage my saved questions so that I can revisit or remove questions when they are no longer useful.
 * **Acceptance Criteria:**
   * The user can view and remove their own saved questions while isolation from other users is enforced.
 
 ---
 
-### Sprint 6 — Administration, Integration & Quality Validation *(Weeks 11–12)*
+### Sprint 6 — Administration, Testing and Deployment *(Weeks 11–12)*
 
-#### US-23 — Manage Registered Users
-* **Actor:** Administrator | **Related FR:** `FR-25` | **Priority:** Low | **Status:** Not Implemented
+#### US-21 — Manage Registered Users
+* **Actor:** Administrator | **Related FR:** `FR-24` | **Priority:** Low | **Status:** Not Implemented *(Deferred)*
 * **Story:** As an administrator, I want to view and manage registered users so that I can administer user accounts on the platform.
 * **Acceptance Criteria:**
-  * Only an authorized administrator can view and manage user accounts; unauthorized attempts are rejected.
+  * Only an authorized administrator can view and manage user accounts; unauthorized attempts are rejected (`403 Forbidden`).
 
-#### US-24 — Monitor and Manage Property Listings
-* **Actor:** Administrator | **Related FR:** `FR-26` | **Priority:** Low | **Status:** Not Implemented
+#### US-22 — Manage Property Listings
+* **Actor:** Administrator | **Related FR:** `FR-25` | **Priority:** Low | **Status:** Not Implemented *(Deferred)*
 * **Story:** As an administrator, I want to monitor and manage property listings so that I can oversee listings published on the platform.
 * **Acceptance Criteria:**
   * Only an authorized administrator can view and perform listing-management operations with consistent persistence.
-
-#### US-25 — Remove Inappropriate Listings and Manage Reported Content
-* **Actor:** Administrator | **Related FR:** `FR-27` | **Priority:** Low | **Status:** Not Implemented
-* **Story:** As an administrator, I want to remove inappropriate or invalid listings and manage reported content so that unsuitable content can be addressed.
-* **Acceptance Criteria:**
-  * An authorized administrator can remove inappropriate/invalid listings and resolve reported content cleanly.
 
 ---
 
@@ -386,22 +354,22 @@
 
 | NFR | Category | Primary Sprint(s) | Coverage & Verification |
 | :--- | :--- | :--- | :--- |
-| **NFR-01** | Performance | Sprints 2–6 (consolidated in 6) | Measure standard API response times (≤ 2s) across `US-01`–`US-12` |
-| **NFR-02** | Performance | Sprint 5; formal test in 6 | Measure AI recommendation latency (≤ 5s) for `US-14`, `US-19` |
+| **NFR-01** | Performance | Sprints 2–6 | Measure standard API response times (≤ 2s) across `US-01`–`US-12` |
+| **NFR-02** | Performance | Sprint 5–6 | Measure AI recommendation latency (≤ 5s) for `US-17` |
 | **NFR-03** | Security | Sprint 2 onward | Verify `bcrypt` password hashing in `US-01`, `US-02` |
-| **NFR-04** | Security | Sprints 2–6 | Negative role/ownership authorization tests (`US-04`, `US-06`, `US-07`, `US-21`–`US-25`) |
+| **NFR-04** | Security | Sprints 2–6 | Negative role/ownership authorization tests (`US-04`, `US-06`, `US-07`, `US-19`–`US-22`) |
 | **NFR-05** | Security | Deployment / Sprint 6 | Verify HTTPS/TLS across all client-server transmissions |
-| **NFR-06** | Security | Sprints 2–6 | Input validation and sanitization tests (`US-01`, `US-03`, `US-05`, `US-09`–`US-14`, `US-18`, `US-20`) |
+| **NFR-06** | Security | Sprints 2–6 | Input validation and sanitization tests (`US-01`, `US-03`, `US-05`, `US-09`–`US-17`, `US-18`) |
 | **NFR-07** | Reliability | Sprints 3–6 | Verify error handling does not corrupt stored user/property data |
-| **NFR-08** | Availability | Sprint 6 / Post-deployment | Monitor deployment availability (≥ 99% target) |
-| **NFR-09** | Scalability | Design in Sprint 1; assess in 6 | Review modular design & test expected user/listing load |
+| **NFR-08** | Availability | Sprint 6 | Monitor deployment availability (≥ 99% target) |
+| **NFR-09** | Scalability | Sprint 1 & 6 | Review modular design & test expected user/listing load |
 | **NFR-10** | Usability | Sprints 2–6 | Task-based GUI walkthroughs for tenants and landlords |
 | **NFR-11** | Usability | Sprints 2–6 | Verify success, validation, empty-state, and error feedback |
 | **NFR-12** | Maintainability | Sprints 1–6 | Modular separation across frontend, backend, DB, and AI |
 | **NFR-13** | Maintainability | Sprints 1–6 | Maintain API, schema, and UML design docs (`docs/`) |
 | **NFR-14** | Compatibility | Sprint 6 | Cross-browser testing on modern web browsers |
 | **NFR-15** | Data Integrity | Sprints 2–6 | Relational DB constraints, foreign keys, and transaction tests |
-| **NFR-16** | Privacy | Sprints 2–6 | Enforce role-restricted personal data access (`US-03`, `US-04`, `US-17`, `US-21`–`US-23`) |
+| **NFR-16** | Privacy | Sprints 2–6 | Enforce role-restricted personal data access (`US-03`, `US-04`, `US-15`, `US-19`–`US-21`) |
 | **NFR-17** | Backup/Recovery | Sprint 6 | Document and test database backup/restore procedure |
 | **NFR-18** | Testability | Sprints 1–6 | Unit, integration, and system test suites (`PyTest`, GUI, acceptance tests) |
 
@@ -415,7 +383,7 @@
 | `FR-02` | `UC-02` | `US-02` | Sprint 2 | Implemented |
 | `FR-03` | `UC-03` | `US-03` | Sprint 2 | Implemented |
 | `FR-04` | `UC-01`, `UC-02` | `US-04` | Sprint 2 | Implemented |
-| `FR-05`, `FR-07` | `UC-04` | `US-05` | Sprint 3 | Mostly Implemented |
+| `FR-05`, `FR-07` | `UC-04` | `US-05` | Sprint 3 | Implemented |
 | `FR-06` | `UC-05` | `US-06` | Sprint 3 | Implemented |
 | `FR-08` | `UC-05` | `US-07` | Sprint 3 | Implemented |
 | `FR-09` | `UC-06` | `US-08` | Sprint 4 | Implemented |
@@ -423,10 +391,7 @@
 | `FR-11` | `UC-06` | `US-10` | Sprint 4 | Implemented |
 | `FR-12` | `UC-06` | `US-11` | Sprint 4 | Implemented |
 | `FR-13` | `UC-07` | `US-12` | Sprint 4 | Implemented |
-| `FR-19`–`FR-21` | `UC-08` | `US-15`–`US-17` | Sprint 4 | Implemented |
-| `FR-28` | `UC-09` | `US-18` | Sprint 4 | Partially Implemented |
-| `FR-14`–`FR-17` | `UC-10` | `US-13`, `US-14` | Sprint 5 | Partially Implemented |
-| `FR-29` | `UC-10` | `US-19` | Sprint 5 | Partially Implemented |
-| `FR-22` | `UC-11` | `US-20` | Sprint 5 | Implemented |
-| `FR-23`, `FR-24` | `UC-11` | `US-21`, `US-22` | Sprint 5 | Not Implemented |
-| `FR-25`–`FR-27` | `UC-12` | `US-23`–`US-25` | Sprint 6 | Not Implemented |
+| `FR-18`–`FR-20` | `UC-08` | `US-13`–`US-15` | Sprint 4 | Implemented |
+| `FR-14`–`FR-17` | `UC-09` | `US-16`, `US-17` | Sprint 5 | Implemented |
+| `FR-21`–`FR-23` | `UC-10` | `US-18`–`US-20` | Sprint 5 | Implemented |
+| `FR-24`, `FR-25` | `UC-11` | `US-21`, `US-22` | Sprint 6 | Not Implemented *(Deferred)* |
