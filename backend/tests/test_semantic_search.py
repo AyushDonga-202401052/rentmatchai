@@ -4,9 +4,10 @@ from __future__ import annotations
 from datetime import datetime, timezone
 from decimal import Decimal
 import uuid
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 from fastapi.testclient import TestClient
+import httpx
 import pytest
 from sqlalchemy import create_engine, text
 from sqlalchemy.dialects.postgresql import JSONB, UUID
@@ -15,14 +16,17 @@ from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
 from app.api.deps import get_current_user
+from app.core.config import settings
 from app.core.database import get_db
 from app.db.models import Amenity, Property, PropertyAmenity, User, UserRole
 from app.main import app
 from app.schemas.ai_search import ParsedSearchFilters
+from app.services.ai_search import search_and_score_properties
 from app.services.embeddings import (
     EMBEDDING_MODEL,
     build_property_embedding_text,
     cosine_similarity,
+    generate_embedding,
 )
 
 
@@ -540,3 +544,159 @@ def test_semantic_hybrid_respects_min_match_score_and_smart_recovery(sem_env):
     assert body["highest_available_score"] == 86
     assert body["suggested_threshold"] == 85
     assert body["suggested_match_count"] == 1
+
+
+def test_generate_embedding_passes_api_key_via_header_and_sanitizes_logs(caplog):
+    secret_key = "test-secret-gemini-key-xyz"
+    mock_response = MagicMock()
+    mock_response.json.return_value = {"embedding": {"values": [0.1, 0.2, 0.3]}}
+    mock_response.raise_for_status.return_value = None
+
+    mock_client = MagicMock()
+    mock_client.__enter__.return_value = mock_client
+    mock_client.post.return_value = mock_response
+
+    with (
+        patch.object(settings, "GEMINI_API_KEY", secret_key),
+        patch("app.services.embeddings.httpx.Client", return_value=mock_client),
+    ):
+        vec = generate_embedding("quiet sunny 2 BHK")
+
+    assert vec == [0.1, 0.2, 0.3]
+    mock_client.post.assert_called_once()
+    called_url = mock_client.post.call_args.args[0]
+    called_headers = mock_client.post.call_args.kwargs.get("headers") or {}
+    assert "key=" not in called_url
+    assert secret_key not in called_url
+    assert called_headers.get("x-goog-api-key") == secret_key
+
+    # Verify HTTPStatusError warning log never leaks the secret key or raw URL/headers
+    err_response = httpx.Response(
+        status_code=403,
+        request=httpx.Request("POST", called_url, headers=called_headers),
+    )
+    mock_client.post.side_effect = httpx.HTTPStatusError(
+        f"Forbidden for {secret_key}",
+        request=err_response.request,
+        response=err_response,
+    )
+    with (
+        caplog.at_level("WARNING", logger="rentmatch.embeddings"),
+        patch.object(settings, "GEMINI_API_KEY", secret_key),
+        patch("app.services.embeddings.httpx.Client", return_value=mock_client),
+    ):
+        failed_vec = generate_embedding("quiet sunny 2 BHK")
+
+    assert failed_vec is None
+    assert "403" in caplog.text
+    assert secret_key not in caplog.text
+
+
+def test_search_does_not_lazily_embed_missing_properties(sem_env):
+    _client, db, landlord = sem_env
+    now = datetime.now(timezone.utc)
+
+    prop_without_vec_1 = Property(
+        id=uuid.uuid4(),
+        owner_id=landlord.id,
+        title="Sector 21 Unembedded 2 BHK",
+        description="Furnished apartment near park.",
+        property_type="apartment",
+        listing_type="rent",
+        monthly_rent=Decimal("19000.00"),
+        bedrooms=2,
+        bathrooms=Decimal("2.0"),
+        furnishing_status="furnished",
+        locality="Sector 21",
+        city="Gandhinagar",
+        state="Gujarat",
+        status="published",
+        embedding=None,
+        embedding_model=None,
+        created_at=now,
+        updated_at=now,
+    )
+    prop_without_vec_2 = Property(
+        id=uuid.uuid4(),
+        owner_id=landlord.id,
+        title="Kudasan Unembedded 2 BHK",
+        description="Spacious corner 2 BHK flat.",
+        property_type="apartment",
+        listing_type="rent",
+        monthly_rent=Decimal("20000.00"),
+        bedrooms=2,
+        bathrooms=Decimal("2.0"),
+        furnishing_status="furnished",
+        locality="Kudasan",
+        city="Gandhinagar",
+        state="Gujarat",
+        status="published",
+        embedding=None,
+        embedding_model=None,
+        created_at=now,
+        updated_at=now,
+    )
+    db.add_all([prop_without_vec_1, prop_without_vec_2])
+    db.commit()
+
+    filters = ParsedSearchFilters(budget_max=22000.0, bedrooms=2)
+    with (
+        patch.object(settings, "GEMINI_API_KEY", "test-key"),
+        patch("app.services.ai_search.generate_embedding", return_value=[1.0, 0.0]) as mock_gen,
+    ):
+        outcome = search_and_score_properties(
+            db=db,
+            filters=filters,
+            user_id=landlord.id,
+            query_text="2 BHK under 22000",
+        )
+
+    # Must only call generate_embedding once (for the user's search query), never per listing
+    mock_gen.assert_called_once_with("2 BHK under 22000")
+    assert len(outcome.cards) == 2
+    assert all(card.semanticScore is None for card in outcome.cards)
+    assert all(card.matchScore == 100 for card in outcome.cards)
+    db.refresh(prop_without_vec_1)
+    db.refresh(prop_without_vec_2)
+    assert prop_without_vec_1.embedding is None
+    assert prop_without_vec_2.embedding is None
+
+
+def test_update_clears_stale_embedding_when_reembedding_fails(sem_env):
+    client, db, landlord = sem_env
+    now = datetime.now(timezone.utc)
+
+    prop = Property(
+        id=uuid.uuid4(),
+        owner_id=landlord.id,
+        title="Stale Vector Test Flat",
+        description="Initial furnished flat.",
+        property_type="apartment",
+        listing_type="rent",
+        monthly_rent=Decimal("18000.00"),
+        bedrooms=2,
+        bathrooms=Decimal("2.0"),
+        furnishing_status="furnished",
+        locality="Infocity",
+        city="Gandhinagar",
+        state="Gujarat",
+        status="published",
+        embedding=[0.4, 0.6, 0.7],
+        embedding_model=EMBEDDING_MODEL,
+        created_at=now,
+        updated_at=now,
+    )
+    db.add(prop)
+    db.commit()
+
+    with patch("app.api.properties.generate_embedding", return_value=None) as mock_gen:
+        resp = client.put(
+            f"/api/v1/properties/{prop.id}",
+            json={"monthly_rent": 24000, "description": "Renovated luxury suite."},
+        )
+        assert resp.status_code == 200
+        mock_gen.assert_called_once()
+
+    db.refresh(prop)
+    assert prop.embedding is None
+    assert prop.embedding_model is None
