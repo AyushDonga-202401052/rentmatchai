@@ -34,3 +34,19 @@ def get_current_user(token: Annotated[str, Depends(oauth2_scheme)], db: Session 
     if not user.is_active:
         raise HTTPException(status_code=400, detail="Inactive user")
     return user
+
+
+def get_current_admin(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> User:
+    is_admin = db.query(UserRole).filter(
+        UserRole.user_id == current_user.id,
+        UserRole.role == "admin",
+    ).first()
+    if is_admin is None:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Administrator access required",
+        )
+    return current_user

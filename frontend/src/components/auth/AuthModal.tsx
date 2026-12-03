@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useAuth } from '@/src/context/AuthContext';
-import { USER_ROLES, type UserRole } from '@/src/constants/initialData';
+import { USER_ROLES, type RegistrationRole } from '@/src/constants/initialData';
 import { useToast } from '@/src/components/ui/notifications';
 import {
   X,
@@ -27,7 +27,7 @@ interface AuthModalProps {
   isOpen: boolean;
   onClose: () => void;
   initialTab?: string;
-  initialRole?: UserRole;
+  initialRole?: RegistrationRole;
   onAuthSuccess?: (msg: string) => void;
 }
 
@@ -42,7 +42,7 @@ export default function AuthModal({
   const { notify } = useToast();
 
   const [tab, setTab] = useState(initialTab); // 'login' | 'register'
-  const [role, setRole] = useState<UserRole | null>(initialRole ?? null);
+  const [role, setRole] = useState<RegistrationRole | null>(initialRole ?? null);
   const [isForgotPasswordOpen, setIsForgotPasswordOpen] = useState(false);
   const [isVerifyEmailOpen, setIsVerifyEmailOpen] = useState(false);
 

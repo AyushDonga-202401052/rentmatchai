@@ -11,7 +11,7 @@ import { FieldDescription, FieldLabel } from '@/src/components/ui/field';
 import { Input } from '@/src/components/ui/input-native';
 import { useAuth } from '@/src/context/AuthContext';
 import { AuthService } from '@/src/services/authService';
-import { USER_ROLES, type UserRole } from '@/src/constants/initialData';
+import { USER_ROLES, type RegistrationRole } from '@/src/constants/initialData';
 import { usePageCurtains } from '@/src/components/ui/page-curtains';
 import { useToast } from '@/src/components/ui/notifications';
 import { InteractiveHoverButton } from '@/src/components/ui/interactive-hover-button';
@@ -30,7 +30,7 @@ export function SignupForm({
   const { notify } = useToast();
   const { navigateWithCurtains } = usePageCurtains();
 
-  const [role, setRole] = useState<UserRole | null>(null);
+  const [role, setRole] = useState<RegistrationRole | null>(null);
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
   const [email, setEmail] = useState('');

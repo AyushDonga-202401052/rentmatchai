@@ -8,7 +8,7 @@ from sqlalchemy import text
 
 from app.core import database
 from app.core.config import settings
-from app.api import ai_search, auth, profile, properties
+from app.api import admin, ai_search, auth, profile, properties
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 logger = logging.getLogger("rentmatch")
@@ -62,3 +62,4 @@ def health() -> dict[str, str]:
     
 app.include_router(properties.router, prefix=f"{settings.API_V1_PREFIX}/properties", tags=["properties"])
 app.include_router(ai_search.router, prefix=f"{settings.API_V1_PREFIX}/ai-search", tags=["ai-search"])
+app.include_router(admin.router, prefix=f"{settings.API_V1_PREFIX}/admin", tags=["admin"])

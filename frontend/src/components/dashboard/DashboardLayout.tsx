@@ -24,7 +24,7 @@ export function DashboardLayout({
 }: DashboardLayoutProps) {
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
   const pathname = usePathname();
-  const { isLister } = useAuth();
+  const { isLister, isAdmin } = useAuth();
 
   // Close drawer on path change
   useEffect(() => {
@@ -49,12 +49,13 @@ export function DashboardLayout({
     if (pathname === '/dashboard/shortlist') return 'My Shortlist';
     if (pathname === '/dashboard/compare') return 'Compare Properties';
     if (pathname === '/dashboard/properties') return 'My Properties';
+    if (pathname === '/dashboard/admin') return 'Admin';
     if (pathname === '/settings' || pathname === '/dashboard/profile') return 'Settings';
     if (pathname === '/dashboard/landlord') return 'Landlord Dashboard';
     if (pathname === '/dashboard/tenant') return 'Tenant Dashboard';
-    if (pathname === '/dashboard') return isLister ? 'Landlord Dashboard' : 'Tenant Dashboard';
+    if (pathname === '/dashboard') return isAdmin ? 'Admin' : isLister ? 'Landlord Dashboard' : 'Tenant Dashboard';
     return title;
-  }, [pathname, title, isLister]);
+  }, [pathname, title, isLister, isAdmin]);
 
   return (
     <DashboardGuard>

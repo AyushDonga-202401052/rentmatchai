@@ -18,7 +18,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '@/src/context/AuthContext';
 import { useProperty } from '@/src/context/PropertyContext';
-import { USER_ROLES, type UserRole } from '@/src/constants/initialData';
+import { USER_ROLES, type RegistrationRole } from '@/src/constants/initialData';
 import { ToggleTheme } from '../lightswind/toggle-theme';
 import { usePageCurtains } from '../ui/page-curtains';
 import { useToast } from '../ui/notifications';
@@ -58,7 +58,7 @@ export default function Navbar({
 
   const savedCount = propSavedCount !== undefined ? propSavedCount : propertyContext.saved.length;
   const onOpenAddProperty = propOpenAddProperty || propertyContext.openAddProperty;
-  const onOpenAuth = propOpenAuth || ((tab, role) => openAuthModal(tab, role as UserRole));
+  const onOpenAuth = propOpenAuth || ((tab, role) => openAuthModal(tab, role as RegistrationRole));
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);

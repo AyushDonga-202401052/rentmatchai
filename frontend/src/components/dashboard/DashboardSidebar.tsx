@@ -13,6 +13,7 @@ import {
   X,
   Settings,
   HelpCircle,
+  ShieldCheck,
 } from 'lucide-react';
 import { useTheme } from 'next-themes';
 import { useAuth } from '@/src/context/AuthContext';
@@ -85,7 +86,7 @@ export function DashboardSidebar({
   isMobileDrawer = false,
 }: DashboardSidebarProps) {
   const pathname = usePathname();
-  const { user, isTenant, isLister, logout } = useAuth();
+  const { user, isTenant, isLister, isAdmin, logout } = useAuth();
   const { saved, properties } = useProperty();
   const { navigateWithCurtains } = usePageCurtains();
   const { resolvedTheme, theme, setTheme } = useTheme();
@@ -324,6 +325,16 @@ export function DashboardSidebar({
               />
             </>
           )}
+
+          {isAdmin && (
+            <SidebarButton
+              icon={ShieldCheck}
+              label="Admin"
+              active={pathname === '/dashboard/admin'}
+              onClick={() => handleNavClick('/dashboard/admin', 'Admin')}
+              isExpanded={isExpanded}
+            />
+          )}
         </nav>
       </ScrollArea>
 
@@ -356,7 +367,7 @@ export function DashboardSidebar({
           name={displayName}
           email={displayEmail}
           avatarUrl={displayAvatar}
-          role={isLister ? 'landlord' : 'tenant'}
+          role={isLister ? 'landlord' : isAdmin ? 'admin' : 'tenant'}
           isDarkMode={isDark}
           onToggleDarkMode={() => setTheme(isDark ? 'light' : 'dark')}
           onSignOut={logout}

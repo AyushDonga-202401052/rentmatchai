@@ -1,4 +1,4 @@
-import { USER_ROLES, type User, type UserRole } from '../constants/initialData';
+import { USER_ROLES, type RegistrationRole, type User, type UserRole } from '../constants/initialData';
 import { apiRequest, jsonBody } from './apiClient';
 
 const AUTH_SESSION_KEY = 'rentmatch_auth_session';
@@ -29,7 +29,7 @@ export interface RegisterData {
   lastName?: string;
   email: string;
   password: string;
-  role?: UserRole;
+  role?: RegistrationRole;
   phone?: string;
   otp: string;
 }
@@ -37,6 +37,7 @@ export interface RegisterData {
 function mapRole(role: string | null | undefined): UserRole {
   if (role === 'tenant') return USER_ROLES.TENANT;
   if (role === 'landlord') return USER_ROLES.PROPERTY_LISTER;
+  if (role === 'admin') return USER_ROLES.ADMIN;
   throw new Error('The backend did not return a supported account role.');
 }
 
@@ -135,7 +136,7 @@ export const AuthService = {
 
   async loginWithGoogle(
     idToken: string,
-    preferredRole?: UserRole,
+    preferredRole?: RegistrationRole,
     mode: 'signin' | 'signup' = 'signin',
   ): Promise<AuthSession> {
     if (!idToken || typeof idToken !== 'string') {
@@ -226,7 +227,7 @@ export const AuthService = {
     email: string,
     firstName?: string,
     lastName?: string,
-    role?: UserRole,
+    role?: RegistrationRole,
   ): Promise<{ message: string }> {
     const normalizedEmail = email.trim().toLowerCase();
     return apiRequest<{ message: string }>('/send-email-otp', {

@@ -65,7 +65,7 @@ export function LoginForm({
       }
       return redirectParam;
     }
-    return '/dashboard';
+    return userRole === USER_ROLES.ADMIN ? '/dashboard/admin' : '/dashboard';
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
