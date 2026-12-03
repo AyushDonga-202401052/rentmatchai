@@ -70,7 +70,7 @@ export function GoogleAuthButton({
       setIsSubmitting(true);
       onLoadingChange?.(true);
       try {
-        const session = await loginWithGoogle(response.credential, preferredRole);
+        const session = await loginWithGoogle(response.credential, preferredRole, mode);
         onSuccess(session);
       } catch (err: unknown) {
         const message =
@@ -83,7 +83,7 @@ export function GoogleAuthButton({
         onLoadingChange?.(false);
       }
     },
-    [loginWithGoogle, preferredRole, onSuccess, onError, onLoadingChange]
+    [loginWithGoogle, preferredRole, mode, onSuccess, onError, onLoadingChange]
   );
   const credentialHandlerRef = useRef(handleCredential);
   useEffect(() => {

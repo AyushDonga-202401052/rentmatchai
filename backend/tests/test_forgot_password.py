@@ -15,7 +15,7 @@ from sqlalchemy.pool import StaticPool
 
 from app.core.config import settings
 from app.core.database import get_db
-from app.core.security import get_password_hash
+from app.core.security import get_password_hash, hash_otp
 from app.db.models import PasswordResetOtp, User, UserRole
 from app.api.deps import get_current_user
 from app.main import app
@@ -284,33 +284,105 @@ def test_resend_cooldown_and_previous_otp_invalidation(test_env):
         assert client.post("/api/v1/verify-otp", json={"email": "asha@example.com", "otp": otps[0]}).status_code == 400
 
 
-def test_reset_password_policy_and_google_account_support(test_env):
-    client, *_ = test_env
-    captured = {}
+def test_google_only_accounts_cannot_request_or_use_password_reset_otp(test_env):
+    client, db, _, google_user = test_env
+    expected_detail = (
+        "Your account is registered using Google Sign-In. Please continue using Google to "
+        "access your account. Password reset is not available for Google-authenticated accounts."
+    )
+    with patch("app.api.auth.send_password_reset_otp_email") as send_mock:
+        forgot_response = client.post(
+            "/api/v1/forgot-password",
+            json={"email": google_user.email},
+        )
 
-    with patch(
-        "app.api.auth.send_password_reset_otp_email",
-        side_effect=lambda _email, otp, _exp, **_kw: captured.update({"otp": otp}),
+    assert forgot_response.status_code == 403
+    assert forgot_response.json()["detail"] == expected_detail
+    send_mock.assert_not_called()
+    assert db.execute(
+        select(PasswordResetOtp).where(PasswordResetOtp.user_id == google_user.id)
+    ).scalars().all() == []
+
+    otp = "123456"
+    now = datetime.now(timezone.utc)
+    existing_otp = PasswordResetOtp(
+        user_id=google_user.id,
+        email=google_user.email,
+        otp_hash=hash_otp(google_user.email, otp),
+        expires_at=now + timedelta(minutes=5),
+        created_at=now,
+    )
+    db.add(existing_otp)
+    db.commit()
+
+    verify_response = client.post(
+        "/api/v1/verify-otp",
+        json={"email": google_user.email, "otp": otp},
+    )
+    reset_response = client.post(
+        "/api/v1/reset-password",
+        json={
+            "email": google_user.email,
+            "otp": otp,
+            "new_password": "short",
+        },
+    )
+
+    assert verify_response.status_code == 403
+    assert verify_response.json()["detail"] == expected_detail
+    assert reset_response.status_code == 403
+    assert reset_response.json()["detail"] == expected_detail
+    db.refresh(google_user)
+    assert google_user.password_hash is None
+
+
+def test_google_signin_does_not_create_unknown_account_but_signup_saves_role(test_env):
+    client, db, *_ = test_env
+    google_claims = {
+        "email": "new-google-user@example.com",
+        "email_verified": True,
+        "sub": "new-google-sub",
+        "given_name": "New",
+        "family_name": "User",
+        "name": "New User",
+    }
+
+    with (
+        patch.object(settings, "GOOGLE_CLIENT_ID", "test-google-client"),
+        patch("app.api.auth.id_token.verify_oauth2_token", return_value=google_claims),
+        patch("app.api.auth.send_welcome_email"),
     ):
-        assert client.post("/api/v1/forgot-password", json={"email": "vikram@example.com"}).status_code == 200
+        signin_response = client.post(
+            "/api/v1/google",
+            json={"token": "valid-google-token", "mode": "signin"},
+        )
+        assert signin_response.status_code == 404
+        assert signin_response.json()["detail"] == (
+            "No account found with this Google account. Please create a new account "
+            "using the Create Account option."
+        )
+        assert db.execute(
+            select(User).where(User.email == google_claims["email"])
+        ).scalar_one_or_none() is None
 
-    assert client.post(
-        "/api/v1/reset-password",
-        json={"email": "vikram@example.com", "otp": captured["otp"], "new_password": "short"},
-    ).status_code == 422
+        signup_response = client.post(
+            "/api/v1/google",
+            json={
+                "token": "valid-google-token",
+                "mode": "signup",
+                "role": "landlord",
+            },
+        )
 
-    assert client.post(
-        "/api/v1/reset-password",
-        json={"email": "vikram@example.com", "otp": captured["otp"], "new_password": "a" * 73},
-    ).status_code == 422
-
-    assert client.post(
-        "/api/v1/reset-password",
-        json={"email": "vikram@example.com", "otp": captured["otp"], "new_password": "GoogleUserPass99"},
-    ).status_code == 200
-
-    login_res = client.post("/api/v1/login", data={"username": "vikram@example.com", "password": "GoogleUserPass99"})
-    assert login_res.status_code == 200
+    assert signup_response.status_code == 200, signup_response.text
+    created_user = db.execute(
+        select(User).where(User.email == google_claims["email"])
+    ).scalar_one()
+    role = db.execute(
+        select(UserRole.role).where(UserRole.user_id == created_user.id)
+    ).scalar_one()
+    assert created_user.google_sub == google_claims["sub"]
+    assert role == "landlord"
 
 
 def test_resend_template_payloads_for_forget_otp_and_welcome():

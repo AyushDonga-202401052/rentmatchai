@@ -64,6 +64,7 @@ logger = logging.getLogger(__name__)
 class GoogleAuthRequest(BaseModel):
     token: str
     role: Literal["tenant", "landlord"] = "tenant"
+    mode: Literal["signin", "signup"] = "signin"
 
 
 @router.post("/register", response_model=UserResponse, status_code=status.HTTP_201_CREATED)
@@ -247,6 +248,14 @@ def google_auth(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Inactive user account",
         )
+    if user is None and auth_in.mode == "signin":
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=(
+                "No account found with this Google account. Please create a new account "
+                "using the Create Account option."
+            ),
+        )
 
     display_name = idinfo.get("name", "")
     name_parts = display_name.split() if isinstance(display_name, str) else []
@@ -356,6 +365,18 @@ def _enforce_otp_resend_cooldown(latest, now: datetime) -> None:
             )
 
 
+def _reject_google_only_password_reset(user: User) -> None:
+    if user.google_sub and not user.password_hash:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=(
+                "Your account is registered using Google Sign-In. Please continue using "
+                "Google to access your account. Password reset is not available for "
+                "Google-authenticated accounts."
+            ),
+        )
+
+
 @router.post("/send-email-otp", response_model=MessageResponse)
 def send_signup_email_otp(payload: SendEmailOtpRequest, db: Session = Depends(get_db)):
     """Generate and email a 6-digit verification OTP before creating a new account."""
@@ -444,6 +465,7 @@ def forgot_password(payload: ForgotPasswordRequest, db: Session = Depends(get_db
     }
     if not user or not user.is_active:
         return generic_response
+    _reject_google_only_password_reset(user)
 
     now = datetime.now(timezone.utc)
     latest = _get_latest_active_otp(db, PasswordResetOtp, normalized_email)
@@ -492,6 +514,11 @@ def forgot_password(payload: ForgotPasswordRequest, db: Session = Depends(get_db
 def verify_password_reset_otp(payload: VerifyOtpRequest, db: Session = Depends(get_db)):
     """Verify that the submitted 6-digit OTP matches the active reset request."""
     normalized_email = payload.email.strip().lower()
+    user = db.execute(
+        select(User).where(func.lower(User.email) == normalized_email)
+    ).scalar_one_or_none()
+    if user is not None:
+        _reject_google_only_password_reset(user)
     now = datetime.now(timezone.utc)
     record = _verify_active_otp_or_raise(db, PasswordResetOtp, normalized_email, payload.otp.strip(), now)
 
@@ -509,6 +536,13 @@ def reset_password(
     db: Session = Depends(get_db),
 ):
     """Reset the user's password after verifying the active 6-digit OTP."""
+    normalized_email = payload.email.strip().lower()
+    user = db.execute(
+        select(User).where(func.lower(User.email) == normalized_email)
+    ).scalar_one_or_none()
+    if user is not None:
+        _reject_google_only_password_reset(user)
+
     policy_error = validate_password_policy(payload.new_password)
     if policy_error:
         raise HTTPException(
@@ -516,7 +550,6 @@ def reset_password(
             detail=policy_error,
         )
 
-    normalized_email = payload.email.strip().lower()
     now = datetime.now(timezone.utc)
     record = _verify_active_otp_or_raise(db, PasswordResetOtp, normalized_email, payload.otp.strip(), now)
 
@@ -526,6 +559,7 @@ def reset_password(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Account is unavailable for password reset.",
         )
+    _reject_google_only_password_reset(user)
 
     user.password_hash = get_password_hash(payload.new_password)
     user.updated_at = now
