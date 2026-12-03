@@ -1,299 +1,598 @@
 # RentMatchAI
 
 <div align="center">
-  <img src="./frontend/public/rentmatch-logo.webp" alt="RentMatchAI Logo" width="120">
+  <img src="./frontend/public/logo/rentmatch-logo.svg" alt="RentMatchAI logo" width="120">
 
-  <strong>AI-Powered Personalized Rental Assistant</strong>
+  **AI-powered personalized rental assistant**
 
-  <img src="https://img.shields.io/badge/AI-Powered-7C3AED?style=for-the-badge&labelColor=101418" alt="AI Powered">
-  <img src="https://img.shields.io/badge/Next.js-16.4-FFFFFF?style=for-the-badge&labelColor=101418&logo=next.js&logoColor=FFFFFF" alt="Next.js 16">
-  <img src="https://img.shields.io/badge/FastAPI-0.115%2B-009688?style=for-the-badge&labelColor=101418&logo=fastapi&logoColor=009688" alt="FastAPI">
-  <img src="https://img.shields.io/badge/PostgreSQL-Supabase-9CCBFB?style=for-the-badge&labelColor=101418&logo=postgresql&logoColor=9CCBFB" alt="PostgreSQL and Supabase">
+  Describe the home you want in plain language. RentMatchAI finds it, ranks it, explains why it fits, and tells you what to ask the landlord.
 
+  ![Next.js](https://img.shields.io/badge/Next.js-16-000000?style=for-the-badge&logo=next.js&logoColor=white)
+  ![React](https://img.shields.io/badge/React-19-149ECA?style=for-the-badge&logo=react&logoColor=white)
+  ![FastAPI](https://img.shields.io/badge/FastAPI-0.162-009688?style=for-the-badge&logo=fastapi&logoColor=white)
+  ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-4169E1?style=for-the-badge&logo=postgresql&logoColor=white)
+  ![Supabase](https://img.shields.io/badge/Supabase-hosted_DB-3FCF8E?style=for-the-badge&logo=supabase&logoColor=white)
+  ![Gemini](https://img.shields.io/badge/Gemini-LLM_%2B_embeddings-8E75B2?style=for-the-badge&logo=googlegemini&logoColor=white)
+
+  **Live app:** <https://rentmatchai.vercel.app> · **API:** <https://rentmatchai.onrender.com/docs>
 </div>
+
+---
+
+## Table of contents
+
+1. [Overview](#overview)
+2. [Features](#features)
+3. [How the AI search works](#how-the-ai-search-works)
+4. [Architecture](#architecture)
+5. [Tech stack](#tech-stack)
+6. [Project structure](#project-structure)
+7. [Getting started](#getting-started)
+8. [Environment variables](#environment-variables)
+9. [API reference](#api-reference)
+10. [Database](#database)
+11. [Testing](#testing)
+12. [Deployment](#deployment)
+13. [Documentation](#documentation)
+14. [Known limitations](#known-limitations)
+15. [Team](#team)
+16. [Contributing](#contributing)
+17. [License](#license)
 
 ---
 
 ## Overview
 
-**RentMatchAI** transforms rental property hunting by replacing traditional, rigid search filters with natural language requirement matching. Instead of checking endless checkbox combinations, tenants express their living preferences, daily commute requirements, budget, and lifestyle in everyday language. 
+Most rental sites make you tick filters. RentMatchAI lets a tenant type something like:
 
-RentMatchAI extracts structured parameters, scores properties using explainable match algorithms, maps locations with Google Maps geospatial data, and equips prospective tenants with intelligent, property-specific question checklists for landlord visits.
+> *"Furnished 2 BHK near DA-IICT under ₹18,000 with parking"*
 
----
+The backend turns that sentence into structured filters, scores every candidate listing against them, blends in semantic similarity from text embeddings, and returns ranked **match cards** with the reasons for each score. For any property, it can also generate a checklist of **questions to ask the landlord** during a visit, skipping anything the listing already answers.
 
-## Key Highlights & Implemented Features
+The project serves three kinds of user:
 
-### Sprint 1: Authentication & User Management
-- **Role-Based Access Control (RBAC):** Distinct roles for **Tenant (Renter)** and **Property Lister (Landlord)**, plus an administrative role.
-- **Secure Authentication Pipeline:** Password hashing via bcrypt (PassLib), signed stateless JWT access tokens (60-minute expiry) and refresh tokens (7-day validity).
-- **Profile & Preference Capture:** Endpoints to manage user profile information, contact preferences, and rental criteria (budget limits, preferred localities, bedroom counts).
-- **Admin Provisioning:** Dedicated CLI utility (`backend/app/create_admin.py`) for initializing administrative accounts.
+| Role | What they do |
+| :--- | :--- |
+| **Tenant** | Searches in natural language, browses and filters listings, shortlists and compares properties, saves visit questions, contacts landlords on WhatsApp |
+| **Landlord** (property lister) | Creates, edits and deletes listings with categorized photos, and manages their own inventory from a dashboard |
+| **Admin** | Views and removes users and listings |
 
-### Sprint 2: Property Listings & Management
-- **Property Lifecycle Management:** Create, read, update, and toggle listings through draft, validation, and active publication states.
-- **Owner Verification & Permissions:** Strict ownership verification guaranteeing only the authorized lister can modify or delete listings.
-- **Search & Discovery Feed:** Filterable public catalog for active listings, coupled with a private dashboard for listers to manage all active and inactive inventory.
-- **Interactive Modals:** Validated form dialogs for property creation, price-deposit computation, amenity selection, image presets, and deletion safeguards.
-
-### Intelligent Assistance (In Progress & Architecture)
-- **Natural Language Parsing:** Conversational extraction transforming text prompts (e.g., *"Furnished 1 BHK near university under ₹15,000 with quick commute"*) into structured database query filters.
-- **Explainable Match Scoring:** Direct, transparent scoring showing tenants exactly why and how well a listing matches their constraints.
-- **Commute & Neighborhood Intelligence:** Integration with Google Maps Platform (Places, Geocoding, Distance Matrix) for transit times and local amenity proximity.
-- **Landlord Question Checklist:** Dynamic question generation highlighting security deposit policies, maintenance obligations, utility metering, and lease restrictions.
-- **Grounded Listing RAG:** In-context AI assistant strictly answering tenant questions based on listing specifications and disclosures.
+Built for **IT314 Software Engineering** (Dhirubhai Ambani University, Autumn 2026–27). The default locality data is tuned for **Gandhinagar, Gujarat**, but the listing and search logic is not tied to one city.
 
 ---
 
-## Architecture & System Workflow
+## Features
+
+### Accounts and security
+- Registration and login for tenants and landlords, with role-based access control (tenant / landlord / admin).
+- **Google sign-in** (Google Identity Services ID token, verified server-side).
+- JWT access tokens (60 min) and refresh tokens (7 days), bcrypt password hashing, and a password policy.
+- **Email OTP verification** at signup, plus **forgot-password** and **reset-password** by OTP (hashed OTPs, expiry, attempt limit, resend cooldown). Emails are sent through Resend: welcome, OTP, and password-changed notices.
+- Landlords must provide a valid 10-digit WhatsApp/phone number before they can create listings.
+- Profile editing, password change, and self-service **account deletion**.
+
+### Property listings (landlords)
+- Full CRUD with ownership checks. Status lifecycle: `draft` → `published` → `rented` → `archived`.
+- Rent, deposit, bedrooms, bathrooms, furnishing, property type, address, pincode, availability date, and amenities.
+- **Categorized photo upload** (Washroom, Hall, Kitchen, Outdoor, plus a thumbnail). Images are validated, resized, compressed to WebP (target ≈350 KB, 15 MB raw cap) and stored in the database.
+- Landlord dashboard with grid and table views.
+
+### Discovery (tenants)
+- Public browse feed with pagination and filters: city, property type, min/max budget, amenities.
+- Property detail page with grouped photo gallery ("See all photos"), specs, and landlord contact.
+- **Shortlist** (wishlist) synced to the server, and a **side-by-side comparison** of two properties.
+- One-tap **WhatsApp enquiry** with a pre-filled message.
+
+### AI features
+- **Natural-language search chat** (`/dashboard/ai-search`) with saved search history and session management.
+- LLM-based query parsing (Gemini, falling back to OpenAI) with a **deterministic rule-based fallback**, so search still works with no API keys.
+- **Explainable match scoring** with per-property reasons, distance notes, and relaxation suggestions when nothing matches.
+- **Hybrid ranking:** rule score blended with embedding similarity.
+- **Landlord visit-question generator** that is aware of the specific listing, with the ability to save and manage questions.
+- Locality statistics and commute/distance estimates using curated Gandhinagar coordinates, with optional Google geocoding.
+
+### Admin
+- Paginated user and property tables, with confirmation-gated deletion (self-delete is blocked).
+
+### UI
+- Responsive layout (checked down to 320 px), light/dark theme, skeleton loaders, toast feedback, animated landing page.
+
+---
+
+## How the AI search works
 
 ```text
-[ Tenant / Property Lister ]
-             │
-             ▼
-   [ Next.js 16 Frontend ] ◄────────────► [ Google Maps Platform ]
-    (App Router, Tailwind,                 (Places, Distance Matrix,
-     shadcn/ui, TypeScript)                 Geocoding & Street Map)
-             │
-             ▼ (RESTful API / JSON)
-   [ FastAPI Backend Service ]
-     ├── Authentication (JWT, PassLib bcrypt, RBAC)
-     ├── Listings & Inventory Management API
-     ├── User Profile & Preference Service
-     ├── Property Scoring & Matching Engine
-     └── AI Integration Module (LLM Parser, RAG, Visit Prompts)
-             │
-             ▼ (SQLAlchemy 2.0 ORM & Alembic Migrations)
-   [ PostgreSQL / Supabase ]
-     ├── Core Tables (users, user_preferences, properties)
-     └── Extensions (PostGIS geospatial indexing, pgvector embeddings)
+ "Furnished 2 BHK near DA-IICT under ₹18,000"
+                    │
+                    ▼
+        ┌───────────────────────┐
+        │ 1. Parse to filters   │  Gemini → OpenAI → rule-based fallback
+        │    budget, BHK, area, │  (8 s timeout, JSON-validated by Pydantic)
+        │    furnishing, type…  │
+        └───────────┬───────────┘
+                    ▼
+        ┌───────────────────────┐
+        │ 2. Candidate lookup   │  published listings + amenities
+        └───────────┬───────────┘
+                    ▼
+        ┌───────────────────────┐
+        │ 3. Rule-based score   │  location/landmark proximity (highest weight)
+        │    (0–100)            │  > budget fit > BHK > furnishing > type > amenities
+        └───────────┬───────────┘
+                    ▼
+        ┌───────────────────────┐
+        │ 4. Semantic score     │  cosine similarity of query embedding vs stored
+        │                       │  property embedding (gemini-embedding-001)
+        └───────────┬───────────┘
+                    ▼
+        ┌───────────────────────┐
+        │ 5. Hybrid ranking     │  constraint queries: 70% rules + 30% semantic
+        │                       │  descriptive queries: 80% semantic + 20% rules
+        └───────────┬───────────┘
+                    ▼
+     Ranked match cards + reasons + commute notes + assistant reply
 ```
 
+Property embeddings are generated when listings are saved and can be backfilled for existing rows with `backend/scripts/backfill_embeddings.py`.
+
 ---
 
-## Technology Stack
+## Architecture
 
-| Layer | Technologies & Libraries |
+```text
+┌──────────────────────────────┐
+│  Browser (Tenant / Landlord  │
+│  / Admin)                    │
+└──────────────┬───────────────┘
+               │ HTTPS
+               ▼
+┌──────────────────────────────┐        ┌────────────────────────────┐
+│  Next.js 16 frontend         │        │  Google Identity Services  │
+│  App Router · React 19 · TS  │◄──────►│  (sign-in ID token)        │
+│  Tailwind 4 · AuthContext    │        └────────────────────────────┘
+└──────────────┬───────────────┘
+               │ REST / JSON  (/api/v1, Bearer JWT)
+               ▼
+┌──────────────────────────────────────────────────────────────────┐
+│  FastAPI backend                                                 │
+│  api/       auth · profile · properties · ai_search · admin      │
+│  services/  ai_search · embeddings · visit_questions · email ·   │
+│             images · account                                     │
+│  core/      config · security (JWT, bcrypt, OTP) · database      │
+└───────┬───────────────────┬───────────────────┬──────────────────┘
+        │ SQLAlchemy 2      │ HTTPS             │ HTTPS
+        ▼                   ▼                   ▼
+┌───────────────┐   ┌───────────────────┐  ┌──────────────────┐
+│ PostgreSQL    │   │ Gemini / OpenAI   │  │ Resend (email)   │
+│ (Supabase)    │   │ Google Geocoding  │  │ Google OAuth     │
+│ Alembic       │   │ (optional)        │  │ verification     │
+└───────────────┘   └───────────────────┘  └──────────────────┘
+```
+
+The full design is in [`docs/diagrams/`](docs/diagrams) (system design, class, sequence, state and object diagrams).
+
+---
+
+## Tech stack
+
+### Frontend
+
+| Area | Technology |
 | :--- | :--- |
-| **Frontend Framework** | Next.js 16.4 (App Router), React 19, TypeScript |
-| **Styling & Components** | Tailwind CSS v4, shadcn/ui, Radix UI, Lucide Icons, Framer Motion |
-| **Backend Framework** | Python 3.11+, FastAPI, Uvicorn ASGI Server |
-| **Database & ORM** | PostgreSQL 16 / Supabase, SQLAlchemy 2.0, Alembic Migrations |
-| **Security & Auth** | OAuth2 Bearer, PyJWT, PassLib (bcrypt), Pydantic Settings |
-| **Geospatial & Maps** | Google Maps Platform (Maps JavaScript API, Places, Geocoding) |
-| **AI & Retrieval** | Google Gemini / OpenAI APIs, LangChain, pgvector |
-| **Testing & Quality** | Pytest, HTTPX, ESLint |
+| Framework | Next.js 16 (App Router), React 19, TypeScript 5 |
+| Styling | Tailwind CSS v4, `tw-animate-css`, `class-variance-authority`, `tailwind-merge`, `clsx` |
+| Components | shadcn/ui, Radix UI, Base UI, React Aria Components, Untitled UI icons, Lucide, Lightswind, Magic UI–style effects (globe, marquee, border beam, etc.) |
+| Motion | `motion`, Lenis smooth scrolling |
+| Forms / auth UI | `input-otp`, Google Identity Services button |
+| State | React Context (`AuthContext`, `PropertyContext`) |
+| Theming | `next-themes` |
+| Tooling | ESLint 9 (`eslint-config-next`), npm or pnpm |
+
+### Backend
+
+| Area | Technology |
+| :--- | :--- |
+| Language / runtime | Python 3.11+ (tested on 3.12 and 3.13), Uvicorn (ASGI) |
+| Framework | FastAPI, Pydantic v2, `pydantic-settings` |
+| Database access | SQLAlchemy 2.x, Alembic migrations, `psycopg2` driver |
+| Auth and security | PyJWT / `python-jose`, PassLib (bcrypt), OAuth2 Bearer, `google-auth` |
+| Images | Pillow (WebP compression) |
+| HTTP clients | `httpx` (LLM, embeddings, Resend), `requests` |
+| Email | Resend REST API (template-based) |
+| Testing | pytest, FastAPI TestClient, Locust, mutmut, Playwright |
+
+### Data and AI
+
+| Area | Technology |
+| :--- | :--- |
+| Database | PostgreSQL 16 (Supabase in production) |
+| LLM (query parsing, replies, visit questions) | Google Gemini (`gemini-2.5-flash` default), OpenAI (`gpt-4o-mini` default) as fallback, deterministic rule-based fallback |
+| Embeddings | Gemini `gemini-embedding-001`, stored as JSON on `properties.embedding`, cosine similarity computed in Python |
+| Geocoding | Curated Gandhinagar landmark coordinates + Haversine distance; optional Google Geocoding API |
+
+### Hosting
+
+| Part | Service |
+| :--- | :--- |
+| Frontend | Vercel |
+| Backend | Render (free plan) |
+| Database | Supabase (PostgreSQL, session pooler) |
+
+> **Note on earlier docs:** previous versions of this README listed LangChain, PostGIS, pgvector and the Google Maps JavaScript API. None of these are used in the current code. Embeddings are plain JSON columns, the LLM is called directly over HTTP, and distance is computed with Haversine. They are reasonable future upgrades (see [Known limitations](#known-limitations)).
 
 ---
 
-## Seed & Demo Accounts
+## Project structure
 
-For evaluator convenience and quick testing, pre-configured accounts are available:
+```text
+rentmatchai/
+├── backend/
+│   ├── alembic/                   # Migrations (0001 … 0010 + preference table)
+│   ├── app/
+│   │   ├── api/                   # auth, profile, properties, ai_search, admin, deps
+│   │   ├── core/                  # config, database, security
+│   │   ├── db/                    # SQLAlchemy models, base, session
+│   │   ├── schemas/               # Pydantic request/response models
+│   │   ├── services/              # ai_search, embeddings, visit_questions,
+│   │   │                          # email, images, account
+│   │   ├── create_admin.py        # Admin bootstrap CLI (see Known limitations)
+│   │   └── main.py                # FastAPI app, CORS, routers, /health
+│   ├── scripts/
+│   │   ├── seed_listings.py       # Sample listings
+│   │   ├── backfill_embeddings.py # Generate embeddings for existing listings
+│   │   ├── gui/seed_gui_data.py   # Seed data for GUI tests
+│   │   ├── functional/            # Functional test runner
+│   │   ├── nfr/                   # Non-functional checks, Locust load test
+│   │   └── mutation/              # mutmut helpers
+│   ├── tests/                     # pytest suites
+│   ├── .env.example
+│   ├── requirements.txt
+│   └── alembic.ini
+├── frontend/
+│   ├── public/                    # Logos, images, web manifest
+│   └── src/
+│       ├── app/                   # Routes (see below)
+│       ├── components/            # auth, dashboard, property, layout, ui, feedback
+│       ├── context/               # AuthContext, PropertyContext
+│       ├── hooks/                 # toast, breakpoint, resize observer
+│       ├── services/              # apiClient, auth, property, aiSearch, admin
+│       └── constants/
+├── tests/gui/                     # Playwright + pytest GUI tests
+├── docs/                          # SRS, sprints, use cases, diagrams, test reports,
+│                                  # privacy and terms, schema reference
+├── .agents/                       # AI-assistant workflow rules
+├── CHANGELOG.md
+├── CONTRIBUTING.md
+└── README.md
+```
 
-| Role | Email | Password | Access / Purpose |
-| :--- | :--- | :--- | :--- |
-| **Property Lister** | `lister@rentmatch.ai` | `Lister@123` | Full lister dashboard, manage 4 pre-seeded listings, edit/delete inventory |
-| **Tenant** | `tenant@rentmatch.ai` | `Tenant@123` | Browse public feed, view match details, manage shortlisted properties |
-| **Administrator** | `admin@rentmatch.ai` | `Admin@12345` | Provisioned via CLI (`python -m app.create_admin`), user administration |
+### Frontend routes
 
-*(Quick-login shortcuts are also embedded directly within the frontend authentication modal).*
+| Route | Purpose |
+| :--- | :--- |
+| `/` | Landing page |
+| `/login`, `/signup`, `/register` | Authentication |
+| `/dashboard` | Role-aware dashboard entry |
+| `/dashboard/ai-search` | Natural-language search chat and history |
+| `/dashboard/explore` | Browse and filter listings |
+| `/dashboard/shortlist` | Saved properties |
+| `/dashboard/compare` | Side-by-side property comparison |
+| `/dashboard/properties` | Landlord's own listings |
+| `/dashboard/tenant`, `/dashboard/landlord` | Role dashboards |
+| `/dashboard/admin` | User and listing administration |
+| `/properties/[id]` | Property detail |
+| `/settings` | Account details, password, delete account |
+| `/terms`, `/privacy` | Legal pages |
 
 ---
 
-## Core API Endpoints
-
-The FastAPI backend exposes versioned REST endpoints under `/api/v1`:
-
-| Method | Endpoint | Authorization | Description |
-| :--- | :--- | :--- | :--- |
-| `POST` | `/api/v1/register` | Public | Register a new tenant or landlord account |
-| `POST` | `/api/v1/login` | Public | OAuth2 form login (`username`, `password`), returns a JWT |
-| `POST` | `/api/v1/auth/logout` | Bearer Token | Invalidate current client session |
-| `GET` | `/api/v1/auth/me` | Bearer Token | Retrieve currently authenticated user profile |
-| `PATCH` | `/api/v1/auth/me` | Bearer Token | Update user profile attributes (full name, phone) |
-| `POST` | `/api/v1/profile/change-password` | Bearer Token | Change password; body `{current_password, new_password}` (min 8 characters) |
-| `GET` | `/api/v1/auth/me/preferences` | Bearer Token | Retrieve tenant search preferences |
-| `PUT` | `/api/v1/auth/me/preferences` | Bearer Token | Replace or create tenant search preferences |
-| `GET` | `/api/v1/auth/users` | Bearer (Admin) | List all registered users with optional role filtering |
-| `GET` | `/api/v1/properties/` | Public | List active properties with optional pagination & filters |
-| `POST` | `/api/v1/properties/` | Bearer (Lister) | Create a new rental property listing |
-| `GET` | `/api/v1/properties/{id}` | Public | Retrieve detailed property specification by ID |
-| `PUT` | `/api/v1/properties/{id}` | Bearer (Owner) | Modify existing property details |
-| `DELETE` | `/api/v1/properties/{id}` | Bearer (Owner) | Remove a property listing |
-| `GET` | `/api/v1/health` | Public | Database and system health check probe |
-
-Interactive documentation is available at `http://localhost:8000/docs` (Swagger UI) and `http://localhost:8000/redoc`.
-
----
-
-## Getting Started
+## Getting started
 
 ### Prerequisites
 
 - [Git](https://git-scm.com/)
-- [Node.js 18+](https://nodejs.org/) & npm
 - [Python 3.11+](https://www.python.org/)
-- PostgreSQL 16 (local installation, Docker container, or Supabase project)
+- [Node.js 20.9+](https://nodejs.org/) with npm or pnpm (required by Next.js 16)
+- PostgreSQL 16, either local, in Docker, or a [Supabase](https://supabase.com/) project
 
-### 1. Clone the Repository
+### 1. Clone
 
 ```bash
 git clone https://github.com/NiranjanD0/rentmatchai.git
 cd rentmatchai
 ```
 
-### 2. Backend Setup
+### 2. Database
+
+Quickest local option (Docker):
+
+```bash
+docker run -d --name rentmatch-db \
+  -e POSTGRES_USER=rentmatch -e POSTGRES_PASSWORD=rentmatch -e POSTGRES_DB=rentmatch \
+  -p 5432:5432 postgres:16
+```
+
+For **Supabase**, copy the *Session pooler* connection string from *Project Settings → Database*, change the scheme to `postgresql+psycopg2://`, and append `?sslmode=require`. URL-encode special characters in the password.
+
+### 3. Backend
 
 ```bash
 cd backend
-
-# Create and activate virtual environment
 python -m venv .venv
-source .venv/bin/activate       # Windows: .venv\Scripts\activate
-
-# Install dependencies
+source .venv/bin/activate            # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 
-# Configure environment variables
-cp .env.example .env
-# Edit .env with your DATABASE_URL and SECRET_KEY
+cp .env.example .env                 # Windows: copy .env.example .env
+# Edit .env: set DATABASE_URL and a real SECRET_KEY (see below)
 
-# Run database migrations
-alembic upgrade head
-
-# (Optional) Seed sample listings and create admin
-python scripts/seed_listings.py
-python -m app.create_admin --email admin@rentmatch.ai --password "Admin@12345"
-
-# Start backend server
+alembic upgrade head                 # create all tables
 uvicorn app.main:app --reload --port 8000
 ```
 
-The backend API will be live at `http://localhost:8000`; Swagger is at `http://localhost:8000/docs`.
+Generate a secret key:
 
-### 3. Frontend Setup
+```bash
+python -c "import secrets; print(secrets.token_urlsafe(48))"
+```
 
-In a new terminal window:
+The API is now at <http://localhost:8000>, with Swagger UI at `/docs` and ReDoc at `/redoc`.
+
+**Optional data setup**
+
+```bash
+python scripts/backfill_embeddings.py   # needs GEMINI_API_KEY; adds embeddings to listings
+python scripts/gui/seed_gui_data.py     # 3 accounts + 12 Gandhinagar listings into an EMPTY db
+```
+
+`scripts/gui/seed_gui_data.py` creates test accounts with the shared password `GuiTest-Pass-2026`
+(`gui.landlord@example.com`, `gui.tenant.a@example.com`, `gui.tenant.b@example.com`). Use them for local testing only.
+Set `DATABASE_URL` in the command to point it at a throwaway database.
+
+### 4. Frontend
 
 ```bash
 cd frontend
-
-# Install Node dependencies
-npm install
-
-# Optional. Defaults to http://localhost:8000/api/v1
-# Create .env.local with:
-# NEXT_PUBLIC_API_BASE_URL=http://localhost:8000/api/v1
-
-# Start Next.js development server
+npm install                          # or: pnpm install
+cp .env.example .env.local
 npm run dev
 ```
 
-Open `http://localhost:3000` in your browser.
+Open <http://localhost:3000>.
 
-### 4. Running Tests
+### 5. Creating an admin
+
+Admins cannot self-register. `backend/app/create_admin.py` is meant to create one, but it currently imports modules that no longer exist (see [Known limitations](#known-limitations)). Until it is fixed, promote a registered user directly in the database:
+
+```sql
+INSERT INTO user_roles (user_id, role)
+SELECT id, 'admin' FROM users WHERE email = 'you@example.com';
+```
+
+The `user_roles` table has the columns `user_id` and `role` (`tenant`, `landlord` or `admin`).
+
+---
+
+## Environment variables
+
+### Backend (`backend/.env`)
+
+| Variable | Required | Description |
+| :--- | :---: | :--- |
+| `DATABASE_URL` | ✅ | `postgresql+psycopg2://user:pass@host:5432/db`. `postgres://` and `postgresql://` are auto-converted |
+| `SECRET_KEY` | ✅ | JWT signing key. Use a long random value in any shared environment |
+| `JWT_ALGORITHM` | | Default `HS256` |
+| `ACCESS_TOKEN_EXPIRE_MINUTES` | | Default `60` |
+| `REFRESH_TOKEN_EXPIRE_DAYS` | | Default `7` |
+| `ENVIRONMENT` | | `development` or `production` |
+| `CORS_ORIGINS` | | Comma-separated allowed origins. `https://*.vercel.app` is also allowed by regex |
+| `TEST_DATABASE_URL` | for tests | Separate database that pytest drops and recreates. Never point at real data |
+| `GOOGLE_CLIENT_ID` | for Google login | Google OAuth Web client ID |
+| `GEMINI_API_KEY`, `GEMINI_MODEL` | for AI | LLM and embeddings (default model `gemini-2.5-flash`) |
+| `OPENAI_API_KEY`, `OPENAI_MODEL` | optional | Fallback LLM (default `gpt-4o-mini`) |
+| `LLM_TIMEOUT_SECONDS` | | Default `8.0` |
+| `GOOGLE_MAPS_API_KEY` | optional | Enables Google geocoding for places outside the curated list |
+| `RESEND_API_KEY` | for email | Resend API key |
+| `RESEND_FROM_EMAIL` | | Sender address |
+| `RESEND_FORGET_OTP_TEMPLATE_ID`, `RESEND_WELCOME_TEMPLATE_ID`, `RESEND_EMAIL_OTP_TEMPLATE_ID`, `RESEND_PASSWORD_CHANGED_TEMPLATE_ID` | for email | Resend template IDs |
+| `OTP_EXPIRE_MINUTES` | | Default `10` |
+| `OTP_MAX_ATTEMPTS` | | Default `5` |
+| `OTP_RESEND_COOLDOWN_SECONDS` | | Default `60` |
+
+AI keys are optional: with none set, search falls back to the deterministic parser and rule-based scoring.
+
+### Frontend (`frontend/.env.local`)
+
+| Variable | Description |
+| :--- | :--- |
+| `NEXT_PUBLIC_API_BASE_URL` | Backend API prefix, e.g. `http://localhost:8000/api/v1` |
+| `NEXT_PUBLIC_GOOGLE_CLIENT_ID` | Same Google OAuth Web client ID as the backend. Add your local and deployed origins as authorized JavaScript origins in Google Cloud Console |
+
+Never commit `.env` or `.env.local`.
+
+---
+
+## API reference
+
+All routes are under `/api/v1`. Interactive docs: `/docs`. Role shorthand: 🔓 public, 🔑 any logged-in user, 🏠 landlord, 🛡️ admin.
+
+### Auth (`/api/v1`)
+
+| Method | Path | Access | Description |
+| :--- | :--- | :---: | :--- |
+| POST | `/register` | 🔓 | Register a tenant or landlord |
+| POST | `/login` | 🔓 | Email and password login, returns tokens |
+| POST | `/google` | 🔓 | Sign in or sign up with a Google ID token |
+| POST | `/logout` | 🔑 | End session (client discards tokens) |
+| POST | `/send-email-otp` | 🔓 | Send signup email verification OTP |
+| POST | `/verify-email-otp` | 🔓 | Verify signup OTP |
+| POST | `/forgot-password` | 🔓 | Email a password-reset OTP |
+| POST | `/verify-otp` | 🔓 | Verify a password-reset OTP |
+| POST | `/reset-password` | 🔓 | Set a new password using a verified OTP |
+
+### Profile (`/api/v1/profile`)
+
+| Method | Path | Access | Description |
+| :--- | :--- | :---: | :--- |
+| GET | `/` | 🔑 | Current user profile |
+| PUT | `/` | 🔑 | Update profile (name, phone) |
+| DELETE | `/` | 🔑 | Delete own account |
+| POST | `/change-password` | 🔑 | Change password (requires current password) |
+| GET / PUT | `/preferences` | 🔑 | Read or replace rental preferences |
+
+### Properties (`/api/v1/properties`)
+
+| Method | Path | Access | Description |
+| :--- | :--- | :---: | :--- |
+| GET | `/` | 🔓 | List listings. Query: `skip`, `limit`, `city`, `property_type`, `budget_min`, `budget_max`, `status`, `amenities` |
+| GET | `/{id}` | 🔓 | Property detail |
+| GET | `/mine` | 🏠 | Current landlord's listings |
+| POST | `/` | 🏠 | Create listing |
+| PUT / PATCH | `/{id}` | 🏠 owner | Update listing |
+| DELETE | `/{id}` | 🏠 owner | Delete listing |
+| POST | `/thumbnail/upload` | 🏠 | Upload thumbnail (compressed to WebP) |
+| POST | `/photos/upload` | 🏠 | Upload categorized photo |
+| GET | `/shortlist` | 🔑 | IDs of shortlisted properties |
+| POST | `/shortlist/sync` | 🔑 | Merge client shortlist into server |
+| POST / DELETE | `/{id}/shortlist` | 🔑 | Add or remove from shortlist |
+| POST | `/{id}/visit-questions/generate` | 🔑 | Generate landlord questions for a property |
+| GET / POST | `/{id}/visit-questions/saved` | 🔑 | List or save questions |
+| DELETE | `/{id}/visit-questions/saved/{question_id}` | 🔑 | Remove a saved question |
+
+### AI search (`/api/v1/ai-search`)
+
+| Method | Path | Access | Description |
+| :--- | :--- | :---: | :--- |
+| POST | `/query` | 🔑 | Run a natural-language search, returns ranked matches and assistant reply |
+| GET | `/history` | 🔑 | List saved search sessions |
+| POST | `/history` | 🔑 | Save a session |
+| GET | `/history/{session_id}` | 🔑 | Session with its messages |
+| DELETE | `/history/{session_id}` | 🔑 | Delete one session |
+| DELETE | `/history` | 🔑 | Clear all history |
+
+### Admin (`/api/v1/admin`)
+
+| Method | Path | Access | Description |
+| :--- | :--- | :---: | :--- |
+| GET | `/users` | 🛡️ | Paginated user list |
+| DELETE | `/users/{user_id}` | 🛡️ | Delete a user (not yourself) |
+| GET | `/properties` | 🛡️ | Paginated property list |
+| DELETE | `/properties/{property_id}` | 🛡️ | Delete a listing |
+
+### Meta
+
+| Method | Path | Description |
+| :--- | :--- | :--- |
+| GET | `/` | Service name and links |
+| GET | `/health` | Database connectivity check (outside `/api/v1`) |
+
+---
+
+## Database
+
+PostgreSQL schema managed by Alembic (`backend/alembic/versions/`).
+
+| Table | Purpose |
+| :--- | :--- |
+| `users`, `user_roles` | Accounts and roles |
+| `rental_preferences` | Tenant budget, locality and bedroom preferences |
+| `properties` | Listings, with `status`, `furnishing_status`, `embedding` (JSON) and `embedding_model` |
+| `property_images`, `uploaded_images` | Image records; compressed WebP stored as data URIs, with category |
+| `amenities`, `property_amenities` | Amenity catalogue and links |
+| `saved_properties` | Tenant shortlist |
+| `saved_visit_questions`, `saved_questions` | Saved landlord questions |
+| `search_sessions`, `search_messages` | AI search chat history |
+| `password_reset_otps`, `email_verification_otps` | Hashed OTPs with expiry and attempt counts |
+
+Constraints enforce valid property types, listing types, statuses and furnishing values, positive rent, and non-empty titles. See [`docs/schema.png`](docs/schema.png) and [`docs/rentmatch_ai_schema_reference.sql`](docs/rentmatch_ai_schema_reference.sql).
+
+Common Alembic commands (run from `backend/`):
 
 ```bash
-# Execute backend test suite
-cd backend
-pytest -v
-
-# Run frontend lint check
-cd frontend
-npm run lint
+alembic upgrade head          # apply all migrations
+alembic current               # show current revision
+alembic revision --autogenerate -m "describe the change"
+alembic check                 # confirm models and database match
+alembic downgrade -1          # roll back one step (careful)
 ```
 
 ---
 
-## Environment Variables
+## Testing
 
-### Backend Configuration (`backend/.env`)
+The project has several layers of testing, documented in [`docs/testing/`](docs/testing).
 
-```ini
-# Database Connection (Local PostgreSQL or Supabase Session Pooler)
-DATABASE_URL=postgresql+psycopg2://postgres:postgres@localhost:5432/rentmatch
+| Layer | Location | How to run |
+| :--- | :--- | :--- |
+| Backend unit/API tests | `backend/tests/` | `cd backend && pytest -q` |
+| Functional tests | `backend/scripts/functional/run_functional_tests.py` | See [`functional-testing.md`](docs/testing/functional-testing.md) |
+| Non-functional (performance, security) | `backend/scripts/nfr/` (`run_nfr_checks.py`, `locustfile.py`, `scale_check.py`) | See [`non-functional-testing.md`](docs/testing/non-functional-testing.md) |
+| Mutation testing | `backend/scripts/mutation/` (mutmut, needs Linux/macOS/WSL/Docker) | See [`mutation-testing.md`](docs/testing/mutation-testing.md) |
+| GUI tests | `tests/gui/` (Playwright + pytest) | See [`gui-testing.md`](docs/testing/gui-testing.md) |
+| Frontend lint | `frontend/` | `npm run lint` |
 
-# Security & JWT
-SECRET_KEY=your-super-secret-key-min-32-chars
-ALGORITHM=HS256
-ACCESS_TOKEN_EXPIRE_MINUTES=60
-REFRESH_TOKEN_EXPIRE_DAYS=7
+Backend tests need a PostgreSQL instance and a separate `TEST_DATABASE_URL`. The test database is dropped and rebuilt from the Alembic migrations on each run, so **never point it at real data**.
 
-# Testing Database
-TEST_DATABASE_URL=postgresql+psycopg2://postgres:postgres@localhost:5432/rentmatch_test
+GUI tests need the backend on `127.0.0.1:8001` using the `rentmatch_gui` database and the frontend on `localhost:3000` with `NEXT_PUBLIC_API_BASE_URL=http://127.0.0.1:8001/api/v1`. The setup is described at the top of `tests/gui/conftest.py`.
 
-# External Integrations (Planned / Ongoing)
-GOOGLE_MAPS_API_KEY=your_google_maps_api_key
-GEMINI_API_KEY=your_gemini_api_key
-```
-
-### Frontend Configuration (`frontend/.env.local`)
-
-```ini
-NEXT_PUBLIC_API_BASE_URL=http://localhost:8000/api/v1
-NEXT_PUBLIC_GOOGLE_MAPS_API_KEY=your_google_maps_api_key
-```
-
-Frontend registration/login and property listing CRUD use the FastAPI API. The current backend
-does not yet persist shortlist entries, property images/amenities, inquiries, or AI search data.
+> ⚠️ The committed `backend/tests/conftest.py` still imports `hash_password` and `app.models.user`, which no longer exist, so `pytest` does not start until that is fixed. See [Known limitations](#known-limitations).
 
 ---
 
-## Project Structure
+## Deployment
 
-```text
-rentmatchai/
-├── .agents/                      # Workflow rules, style guidelines, and agent instructions
-│   └── rules/                    # Guardrails for git workflow, ponytail dev, and architecture
-├── backend/                      # FastAPI application
-│   ├── alembic/                  # Database migration scripts
-│   │   ├── versions/             # Versioned schema migrations
-│   │   ├── env.py                # Alembic migration runner configuration
-│   │   └── script.py.mako        # Migration template
-│   ├── app/                      # Application source package
-│   │   ├── api/                  # API routes (auth, properties, profile, deps)
-│   │   ├── core/                 # App configuration, security, and database session
-│   │   ├── db/                   # SQLAlchemy declarative models and session logic
-│   │   ├── schemas/              # Pydantic request and response schemas
-│   │   ├── create_admin.py       # Administrative account bootstrap script
-│   │   └── main.py               # FastAPI entrypoint, middleware, and CORS configuration
-│   ├── scripts/                  # Standalone database seeding utilities
-│   ├── tests/                    # Pytest test suites (test_auth, fixtures)
-│   ├── alembic.ini               # Alembic configuration file
-│   └── requirements.txt          # Python package dependencies
-├── docs/                         # Academic and engineering documentation
-│   ├── Requirements.md           # Software Requirements Specification (SRS)
-│   ├── Sprints.md                # Sprint planning logs and backlog status
-│   ├── BACKEND_TESTING_REPORT.md # Test execution results
-│   └── *.pdf / *.png             # Sprint state machines, class diagrams, and ER schemas
-├── frontend/                     # Next.js 16 (App Router) TypeScript web client
-│   ├── public/                   # Static assets (logos, favicons, site webmanifest)
-│   ├── src/                      # Client application source code
-│   │   ├── app/                  # App Router routes and pages
-│   │   │   ├── layout.tsx        # Root HTML layout and viewport metadata
-│   │   │   ├── page.tsx          # Homepage and hero landing page
-│   │   │   ├── explore/          # Property search and feed route
-│   │   │   ├── properties/[id]/  # Individual listing detail view route
-│   │   │   ├── shortlist/        # Saved tenant properties route
-│   │   │   └── profile/          # User profile and lister inventory dashboard
-│   │   ├── components/           # Modular UI components (auth, property, layout)
-│   │   ├── constants/            # Initial state fixtures and role definitions
-│   │   ├── context/              # React state providers (AuthContext, PropertyContext)
-│   │   ├── hooks/                # Custom React hooks (toast alerts, mobile detectors)
-│   │   └── services/             # Client-side API and auth service layers
-│   ├── next.config.ts            # Next.js build and runtime settings
-│   ├── package.json              # Client dependencies and build scripts
-│   └── tsconfig.json             # TypeScript configuration
-├── .gitignore                    # Git exclusions
-├── CONTRIBUTING.md               # Developer guidelines, branching, and PR workflow
-└── README.md                     # Main repository documentation
-```
+| Component | Platform | Notes |
+| :--- | :--- | :--- |
+| Frontend | **Vercel** | Set `NEXT_PUBLIC_API_BASE_URL` and `NEXT_PUBLIC_GOOGLE_CLIENT_ID` in Project Settings |
+| Backend | **Render** | Start command: `uvicorn app.main:app --host 0.0.0.0 --port $PORT`. Set all backend env vars. Run `alembic upgrade head` on release |
+| Database | **Supabase** | Use the Session pooler URL with `?sslmode=require` |
+
+Release checklist:
+
+1. Set a strong, unique `SECRET_KEY` and set `ENVIRONMENT=production`.
+2. Add the deployed frontend URL to `CORS_ORIGINS` and to the Google OAuth authorized origins.
+3. Run `alembic upgrade head` against the production database.
+4. Confirm `GET /health` returns `{"status": "ok", "database": "ok"}`.
+5. Smoke test: register, log in, create a listing, run an AI search.
+
+The free Render plan sleeps after inactivity, so the first request after an idle period can take around 12 seconds.
 
 ---
 
-## Team · Group 7
+## Documentation
 
-**Course:** IT314 Software Engineering — Dhirubhai Ambani University
+| Document | Description |
+| :--- | :--- |
+| [`docs/Requirements.md`](docs/Requirements.md) | Functional and non-functional requirements (FR-01…FR-25, NFR-01…NFR-18) |
+| [`docs/Sprints.md`](docs/Sprints.md) | Six-sprint plan |
+| [`docs/USE_CASES_AND_USER_STORIES.md`](docs/USE_CASES_AND_USER_STORIES.md) | Use cases and user stories |
+| [`docs/diagrams/`](docs/diagrams) | System design, class, sequence, state and object diagrams (PDF) |
+| [`docs/testing/`](docs/testing) | Backend, frontend, functional, GUI, mutation, non-functional and Google-login test reports |
+| [`docs/PRIVACY.md`](docs/PRIVACY.md), [`docs/TERMS.md`](docs/TERMS.md) | Privacy policy and terms of service |
+| [`CHANGELOG.md`](CHANGELOG.md) | Release history |
+| [`CONTRIBUTING.md`](CONTRIBUTING.md) | Contribution workflow |
+
+---
+
+## Known limitations
+
+These are documented honestly so that reviewers and contributors know what to expect.
+
+- **`create_admin.py` and `backend/tests/conftest.py` are out of date.** Both import `hash_password` and `app.models.user`; the current names are `get_password_hash` and `app.db.models`. The fix is small, and until it lands the admin CLI and the repository's `pytest` suite fail on import.
+- **`scripts/seed_listings.py` is stale.** It expects a `user@example.com` account and seeds US cities. Use `scripts/gui/seed_gui_data.py` for Gandhinagar demo data.
+- **`backend/README.md` describes Sprint 1 only** (auth and users). This root README supersedes it.
+- **Demo users in `frontend/src/constants/initialData.ts`** (`lister@rentmatch.ai`, `tenant@rentmatch.ai`) are front-end fixtures, not accounts created by any backend seed script.
+- **Images are stored in PostgreSQL** as base64 WebP data URIs. This is simple but will not scale well; object storage (Supabase Storage or S3) is the natural next step.
+- **Embeddings are JSON columns** with similarity computed in Python. This is fine for hundreds of listings; `pgvector` would be needed for large catalogs.
+- **Validation gaps** noted in the test reports (for example rent of 0 or min budget above max budget can return a 500 instead of 422). See `docs/testing/non-functional-testing.md`.
+- **CORS** allows every `https://*.vercel.app` origin. Tighten this for production.
+- **Cold starts and backups:** the free Render tier sleeps when idle, and no backup/restore procedure is documented in the repo (NFR-17).
+- **Distance and commute** use straight-line (Haversine) estimates and a curated Gandhinagar landmark list, not live routing.
+
+---
+
+## Team
+
+**Group 7 · IT314 Software Engineering · Dhirubhai Ambani University**
 
 | Student ID | Name |
 | :--- | :--- |
@@ -311,15 +610,15 @@ rentmatchai/
 
 ## Contributing
 
-We welcome contributions to RentMatchAI! Please refer to the [Contributing Guide](CONTRIBUTING.md) for details on:
-- Branching strategy and naming conventions
-- Conventional Commit message formats
-- Architectural guardrails (shadcn/ui, real data integration, end-to-end flows)
-- Local testing and linting standards
-- Pull request submission and code review requirements
+Contributions are welcome. Please read [CONTRIBUTING.md](CONTRIBUTING.md). In short:
+
+- Never commit directly to `main`. Use `feat/…`, `fix/…`, `docs/…`, `chore/…` or `test/…` branches.
+- Use [Conventional Commits](https://www.conventionalcommits.org/), for example `feat(property): add amenity filter`.
+- Keep pull requests focused (ideally under 300 changed lines) and add or update tests.
+- Use shadcn/ui components for new UI, and avoid mock data.
 
 ---
 
 ## License
 
-Developed for academic purposes as part of the IT314 Software Engineering course curriculum.
+Developed for academic purposes as part of the IT314 Software Engineering course. No open-source license has been applied; contact the team before reusing the code.
