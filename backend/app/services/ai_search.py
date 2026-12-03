@@ -902,6 +902,46 @@ def _compute_smart_recovery(
     return highest_score, suggested_threshold, suggested_count
 
 
+def _text_contains_term(text_value: str, term: str) -> bool:
+    cleaned = term.strip().lower()
+    if not cleaned or not text_value:
+        return False
+    return bool(re.search(rf"\b{re.escape(cleaned)}\b", text_value.lower()))
+
+
+def _matches_requested_location(prop: Property, filters: ParsedSearchFilters) -> bool:
+    """Enforce strict city/location boundary so unrelated cities are never leaked."""
+    prop_city = (prop.city or "").strip().lower()
+    prop_loc = (prop.locality or "").strip().lower()
+    prop_addr = (prop.address_line or "").strip().lower()
+    combined = " ".join(part for part in (prop_city, prop_loc, prop_addr) if part)
+
+    if filters.city:
+        target_city = filters.city.strip().lower()
+        return _text_contains_term(prop_city, target_city) or _text_contains_term(combined, target_city)
+
+    if filters.localities:
+        # Infer parent city if requested localities belong to a known city mapping
+        inferred_cities: set[str] = set()
+        for loc in filters.localities:
+            loc_l = loc.strip().lower()
+            if loc_l in LOCALITY_ALIASES or re.match(r"^sector\s+\d{1,2}$", loc_l) or loc_l in GANDHINAGAR_COORDS:
+                inferred_cities.add("gandhinagar")
+            elif loc_l in EXTENDED_LOCALITY_CITY_MAP:
+                inferred_cities.add(EXTENDED_LOCALITY_CITY_MAP[loc_l][1].lower())
+
+        if inferred_cities:
+            return any(
+                _text_contains_term(combined, c) or _text_contains_term(combined, loc)
+                for c in inferred_cities
+                for loc in filters.localities
+            )
+
+        return any(_text_contains_term(combined, loc) for loc in filters.localities)
+
+    return True
+
+
 def search_and_score_properties(
     db: Session,
     filters: ParsedSearchFilters,
@@ -909,7 +949,7 @@ def search_and_score_properties(
     min_match_score: int = MATCH_SCORE_THRESHOLD,
     query_text: Optional[str] = None,
 ) -> SearchMatchOutcome:
-    """Query published DB listings, combine rule + semantic similarity scores, and return matches > min_match_score."""
+    """Query published DB listings, enforce strict location scope, score, and return matches > min_match_score."""
     published = list(
         db.execute(select(Property).where(Property.status == "published")).scalars().all()
     )
@@ -925,6 +965,7 @@ def search_and_score_properties(
     effective_filters = filters.model_copy(deep=True)
     if (
         effective_filters.budget_max is None
+        and effective_filters.city is None
         and not effective_filters.localities
         and effective_filters.property_type is None
         and effective_filters.intent == "search"
@@ -940,8 +981,17 @@ def search_and_score_properties(
             if pref.furnishing_status and effective_filters.furnishing_status is None:
                 effective_filters.furnishing_status = pref.furnishing_status  # type: ignore[assignment]
 
-    amenities_by_prop = _load_property_amenities(db, [p.id for p in published])
-    stats = compute_locality_stats(published, effective_filters.localities)
+    candidates = [prop for prop in published if _matches_requested_location(prop, effective_filters)]
+    if not candidates:
+        return SearchMatchOutcome(
+            cards=[],
+            stats=[],
+            exact_hits_found=False,
+            applied_min_match_score=min_match_score,
+        )
+
+    amenities_by_prop = _load_property_amenities(db, [p.id for p in candidates])
+    stats = compute_locality_stats(candidates, effective_filters.localities)
     has_structured = _has_structured_filters(effective_filters)
 
     query_vec: Optional[list[float]] = None
@@ -949,7 +999,7 @@ def search_and_score_properties(
         query_vec = generate_embedding(query_text.strip())
 
     scored: list[tuple[int, float, Property, list[str], Optional[str], Optional[int]]] = []
-    for prop in published:
+    for prop in candidates:
         prop_amenities = amenities_by_prop.get(prop.id, [])
         rule_score, reasons, distance_note = _score_property(
             prop,
