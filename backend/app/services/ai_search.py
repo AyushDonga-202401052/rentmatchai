@@ -747,33 +747,8 @@ def _score_property(
     prop_loc = (prop.locality or "").lower()
     prop_city = (prop.city or "").lower()
 
-    # 1. Budget fit (weight 35)
-    if filters.budget_max is not None or filters.budget_min is not None:
-        possible += 35.0
-        b_max = filters.budget_max
-        b_min = filters.budget_min or 0.0
-        if b_max is not None:
-            if b_min <= rent <= b_max:
-                # Slightly reward listings comfortably under budget without penalizing close fits
-                earned += 35.0
-                reasons.append(f"Within {_format_inr(b_max)} budget")
-            elif rent <= b_max * 1.15:
-                earned += 18.0
-                reasons.append(f"Slightly above {_format_inr(b_max)} budget")
-        elif rent >= b_min:
-            earned += 35.0
-            reasons.append(f"Above {_format_inr(b_min)} min budget")
-
-    # 2. Bedrooms fit (weight 25)
-    if filters.bedrooms is not None:
-        possible += 25.0
-        if prop.bedrooms == filters.bedrooms:
-            earned += 25.0
-            reasons.append(f"{prop.bedrooms} BHK match")
-        elif abs(prop.bedrooms - filters.bedrooms) == 1:
-            earned += 10.0
-
-    # 3. Locality / Landmark proximity (weight 25)
+    # Hierarchy weights: Location (40/35) > Price Range (35) > Specs: BHK (16), Furnishing (8), Type (6) > Amenities (4)
+    # 1. Location / Landmark proximity (Priority 1: weight 40, or 35 for city-only)
     distance_note: Optional[str] = None
     target_coords = _resolve_coords(filters.landmark or (filters.localities[0] if filters.localities else None))
     prop_coords: Optional[tuple[float, float]] = None
@@ -792,55 +767,86 @@ def _score_property(
             distance_note = f"~{dist_km:.1f} km ({est_min} min) to {target_label}"
 
     if filters.localities or filters.landmark:
-        possible += 25.0
+        possible += 40.0
         targets = [t.lower() for t in filters.localities]
         if filters.landmark and filters.landmark.lower() not in targets:
             targets.append(filters.landmark.lower())
 
         direct_loc_match = any(t in prop_loc or t in prop_text for t in targets)
         if direct_loc_match:
-            earned += 25.0
+            earned += 40.0
             matched_name = next((t for t in (filters.localities + ([filters.landmark] if filters.landmark else [])) if t.lower() in prop_loc or t.lower() in prop_text), filters.landmark or "target area")
             reasons.append(f"Located near {matched_name}")
         elif target_coords and prop_coords:
             dist_km = _haversine_km(prop_coords[0], prop_coords[1], target_coords[0], target_coords[1])
             if dist_km <= 3.5:
-                earned += 22.0
+                earned += 34.0
                 reasons.append(distance_note or "Close commute")
             elif dist_km <= 7.0:
-                earned += 15.0
+                earned += 24.0
                 reasons.append(distance_note or "Reasonable commute")
         elif filters.city and filters.city.lower() in prop_city:
-            earned += 8.0
+            earned += 12.0
     elif filters.city:
-        possible += 15.0
-        if filters.city.lower() in prop_city:
-            earned += 15.0
+        possible += 35.0
+        if _text_contains_term(prop_city, filters.city) or _text_contains_term(prop_text, filters.city):
+            earned += 35.0
             reasons.append(f"In {prop.city}")
 
-    # 4. Furnishing fit (weight 10)
+    # 2. Price Range / Budget fit (Priority 2: weight 35)
+    if filters.budget_max is not None or filters.budget_min is not None:
+        possible += 35.0
+        b_max = filters.budget_max
+        b_min = filters.budget_min or 0.0
+        if b_max is not None:
+            if b_min <= rent <= b_max:
+                earned += 35.0
+                reasons.append(f"Within {_format_inr(b_max)} budget")
+            elif rent <= b_max * 1.15 and rent >= b_min:
+                earned += 10.0
+                reasons.append(f"Slightly above {_format_inr(b_max)} budget")
+            elif b_min > 0 and rent >= b_min * 0.85 and rent <= b_max:
+                earned += 10.0
+                reasons.append(f"Slightly below {_format_inr(b_min)} min budget")
+        elif rent >= b_min:
+            earned += 35.0
+            reasons.append(f"Above {_format_inr(b_min)} min budget")
+        elif rent >= b_min * 0.85:
+            earned += 10.0
+            reasons.append(f"Slightly below {_format_inr(b_min)} min budget")
+
+    # 3. Specifications: Bedrooms / BHK (Priority 3a: weight 16)
+    if filters.bedrooms is not None:
+        possible += 16.0
+        if prop.bedrooms == filters.bedrooms:
+            earned += 16.0
+            reasons.append(f"{prop.bedrooms} BHK match")
+        elif abs(prop.bedrooms - filters.bedrooms) == 1:
+            earned += 6.0
+
+    # 4. Specifications: Furnishing fit (Priority 3b: weight 8)
     if filters.furnishing_status is not None:
-        possible += 10.0
+        possible += 8.0
         prop_furn = (prop.furnishing_status or "").lower()
         if prop_furn == filters.furnishing_status:
-            earned += 10.0
+            earned += 8.0
             reasons.append(_display_furnishing(prop.furnishing_status))
         elif filters.furnishing_status == "furnished" and prop_furn == "semi-furnished":
-            earned += 5.0
+            earned += 4.0
 
-    # 5. Property type fit (weight 10)
+    # 5. Specifications: Property type fit (Priority 3c: weight 6)
     if filters.property_type is not None:
-        possible += 10.0
+        possible += 6.0
         if prop.property_type.lower() == filters.property_type:
-            earned += 10.0
+            earned += 6.0
             reasons.append(prop.property_type.capitalize())
 
-    # 6. Keywords / amenities fit (weight 10)
+    # 6. Keywords / amenities fit (Priority 4: weight 4)
     if filters.keywords:
-        possible += 10.0
+        possible += 4.0
         matched_kw = [kw for kw in filters.keywords if _keyword_matches_property(kw, amenities, prop_text)]
         if matched_kw:
-            earned += 10.0 * (len(matched_kw) / len(filters.keywords))
+            earned += 4.0 * (len(matched_kw) / len(filters.keywords))
             reasons.append(f"Matches: {', '.join(matched_kw[:2])}")
 
     if possible == 0:
