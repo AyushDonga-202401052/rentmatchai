@@ -273,9 +273,14 @@ export default function LandlordDashboardView() {
                       </Table.Cell>
 
                       <Table.Cell>
-                        <span className="text-zinc-600 dark:text-zinc-400 truncate block max-w-[160px]">
-                          {p.location}
-                        </span>
+                        <div className="flex items-center gap-1.5 text-zinc-600 dark:text-zinc-400 max-w-[200px]">
+                          <span className="truncate">{p.location}</span>
+                          {p.pincode && (
+                            <span className="text-[11px] font-mono text-zinc-400 dark:text-zinc-500 shrink-0">
+                              {p.pincode}
+                            </span>
+                          )}
+                        </div>
                       </Table.Cell>
 
                       <Table.Cell>

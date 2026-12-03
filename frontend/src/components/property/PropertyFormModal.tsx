@@ -198,6 +198,7 @@ export default function PropertyFormModal({
   const [deposit, setDeposit] = useState('');
   const [location, setLocation] = useState('');
   const [addressLine, setAddressLine] = useState('');
+  const [pincode, setPincode] = useState('');
   const [bedrooms, setBedrooms] = useState('2');
   const [bathrooms, setBathrooms] = useState('2');
   const [sqft, setSqft] = useState('1050');
@@ -237,6 +238,7 @@ export default function PropertyFormModal({
       setDeposit(String(initialProperty.deposit || ''));
       setLocation(initialProperty.location || '');
       setAddressLine(initialProperty.addressLine || '');
+      setPincode(initialProperty.pincode || '');
       setBedrooms(String(initialProperty.bedrooms || '2'));
       setBathrooms(String(initialProperty.bathrooms || '2'));
       setSqft(String(initialProperty.sqft || ''));
@@ -268,6 +270,7 @@ export default function PropertyFormModal({
       setDeposit('');
       setLocation('');
       setAddressLine('');
+      setPincode('');
       setBedrooms('2');
       setBathrooms('2');
       setSqft('1000');
@@ -432,6 +435,7 @@ export default function PropertyFormModal({
       deposit: deposit ? Number(deposit) : Number(rent) * 2,
       location,
       addressLine,
+      pincode,
       bedrooms: Number(bedrooms),
       bathrooms: Number(bathrooms),
       sqft: sqft ? Number(sqft) : undefined,
@@ -638,18 +642,41 @@ export default function PropertyFormModal({
                 </div>
               </div>
 
-              <div className="space-y-1.5">
-                <label htmlFor="prop-address" className="text-xs font-semibold text-zinc-800 dark:text-zinc-200">
-                  Building / Society / Street Address <span className="text-zinc-400 font-normal">(Optional)</span>
-                </label>
-                <input
-                  id="prop-address"
-                  type="text"
-                  placeholder="e.g. Flat 402, Block B, Pramukh Elegance"
-                  value={addressLine}
-                  onChange={(e) => setAddressLine(e.target.value)}
-                  className="w-full px-4 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-xs sm:text-sm text-zinc-950 dark:text-white placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-zinc-950 dark:focus:ring-white transition-all"
-                />
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div className="space-y-1.5 sm:col-span-2">
+                  <label htmlFor="prop-address" className="text-xs font-semibold text-zinc-800 dark:text-zinc-200">
+                    Building / Society / Street Address <span className="text-zinc-400 font-normal">(Optional)</span>
+                  </label>
+                  <input
+                    id="prop-address"
+                    type="text"
+                    placeholder="e.g. Flat 402, Block B, Pramukh Elegance"
+                    value={addressLine}
+                    onChange={(e) => setAddressLine(e.target.value)}
+                    className="w-full px-4 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-xs sm:text-sm text-zinc-950 dark:text-white placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-zinc-950 dark:focus:ring-white transition-all"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <label htmlFor="prop-pincode" className="text-xs font-semibold text-zinc-800 dark:text-zinc-200">
+                    Pincode <span className="text-zinc-400 font-normal">(Optional)</span>
+                  </label>
+                  <input
+                    id="prop-pincode"
+                    type="text"
+                    inputMode="numeric"
+                    maxLength={12}
+                    placeholder="e.g. 560034"
+                    value={pincode}
+                    onChange={(e) => setPincode(e.target.value)}
+                    className={`w-full px-4 py-2.5 rounded-xl border bg-zinc-50 dark:bg-zinc-900 text-xs sm:text-sm text-zinc-950 dark:text-white placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-zinc-950 dark:focus:ring-white transition-all ${
+                      validationErrors.pincode ? 'border-red-500' : 'border-zinc-200 dark:border-zinc-800'
+                    }`}
+                  />
+                  {validationErrors.pincode && (
+                    <span className="text-[11px] text-red-500 block">{validationErrors.pincode}</span>
+                  )}
+                </div>
               </div>
             </div>
 

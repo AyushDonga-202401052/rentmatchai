@@ -5,6 +5,12 @@ All notable changes to RentMatch AI will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.0] - 2026-12-03
+
+### Added
+- Optional **Pincode** input in `PropertyFormModal` (Add/Edit Property) persisted to backend `postal_code` with whitespace/blank normalization and client-side length/character validation.
+- Pincode display across property listings (`PropertyCard`, `LandlordPropertiesView` grid & table views, `LandlordDashboardView`, `/dashboard/compare`, and `/properties/[id]`) and pincode search matching in Explore, Shortlist, and My Properties.
+
 ## [1.0.1] - 2026-12-03
 
 ### Fixed

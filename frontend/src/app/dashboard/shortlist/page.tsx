@@ -69,6 +69,7 @@ function DashboardShortlistContent() {
         (p) =>
           p.title.toLowerCase().includes(q) ||
           p.location.toLowerCase().includes(q) ||
+          (p.pincode && p.pincode.toLowerCase().includes(q)) ||
           p.description?.toLowerCase().includes(q)
       );
     }

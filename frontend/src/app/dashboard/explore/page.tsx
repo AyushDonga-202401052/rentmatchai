@@ -112,6 +112,7 @@ function DashboardExploreContent() {
         !q ||
         p.title.toLowerCase().includes(q) ||
         p.location.toLowerCase().includes(q) ||
+        (p.pincode && p.pincode.toLowerCase().includes(q)) ||
         p.description?.toLowerCase().includes(q);
 
       return locMatch && maxRent && bedMatch && furnMatch && verifiedMatch && textMatch;

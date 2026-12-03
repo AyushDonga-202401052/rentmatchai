@@ -89,6 +89,7 @@ export default function LandlordPropertiesView() {
           p.title.toLowerCase().includes(q) ||
           p.location.toLowerCase().includes(q) ||
           (p.addressLine && p.addressLine.toLowerCase().includes(q)) ||
+          (p.pincode && p.pincode.toLowerCase().includes(q)) ||
           p.furnishing.toLowerCase().includes(q) ||
           `${p.bedrooms} bhk`.includes(q)
       );
@@ -373,6 +374,11 @@ export default function LandlordPropertiesView() {
                         <div className="flex items-center gap-1.5 text-zinc-600 dark:text-zinc-400">
                           <MapPin size={13} className="text-zinc-400 shrink-0" />
                           <span className="truncate max-w-[180px] font-medium">{p.location}</span>
+                          {p.pincode && (
+                            <span className="text-[11px] font-mono text-zinc-400 dark:text-zinc-500 shrink-0">
+                              {p.pincode}
+                            </span>
+                          )}
                         </div>
                         {p.addressLine && (
                           <p className="text-[11px] text-zinc-400 truncate max-w-[180px] pl-4.5 mt-0.5">

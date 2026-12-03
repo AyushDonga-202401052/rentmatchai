@@ -193,7 +193,9 @@ export default function ComparePropertiesPage() {
                         </p>
                         <p className="text-[11px] font-normal text-zinc-500 dark:text-zinc-400 flex items-center gap-1 truncate">
                           <MapPin size={11} className="shrink-0" />
-                          <span className="truncate">{slot.selected.location}</span>
+                          <span className="truncate">
+                            {[slot.selected.location, slot.selected.pincode].filter(Boolean).join(' · ')}
+                          </span>
                         </p>
                       </div>
                     )}
