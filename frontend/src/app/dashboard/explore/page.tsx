@@ -15,7 +15,10 @@ import {
 } from 'lucide-react';
 import { PropertyCard, PropertyGridSkeleton } from '@/src/components/property';
 import { Skeleton } from '@/src/components/ui/skeleton';
+import { useAuth } from '@/src/context/AuthContext';
 import { useProperty } from '@/src/context/PropertyContext';
+import { PropertyService } from '@/src/services/propertyService';
+import { AVAILABLE_AMENITIES, type Property } from '@/src/constants/initialData';
 import { usePageCurtains } from '@/src/components/ui/page-curtains';
 import { Button } from '@/src/components/ui/button';
 
@@ -51,7 +54,8 @@ const SORT_OPTIONS = [
 
 function DashboardExploreContent() {
   const searchParams = useSearchParams();
-  const { activeProperties, saved, toggleSave } = useProperty();
+  const { user, token } = useAuth();
+  const { activeProperties, saved, toggleSave, showToast } = useProperty();
   const { navigateWithCurtains } = usePageCurtains();
 
   const [mounted, setMounted] = useState(false);
@@ -64,6 +68,9 @@ function DashboardExploreContent() {
   const [budget, setBudget] = useState(initialBudget);
   const [bedrooms, setBedrooms] = useState('Any');
   const [furnishing, setFurnishing] = useState('Any');
+  const [selectedAmenities, setSelectedAmenities] = useState<string[]>([]);
+  const [amenityFilteredProperties, setAmenityFilteredProperties] = useState<Property[] | null>(null);
+  const [amenitiesLoading, setAmenitiesLoading] = useState(false);
   const [verifiedOnly, setVerifiedOnly] = useState(false);
   const [sort, setSort] = useState('Best match');
   const [showFilters, setShowFilters] = useState(true);
@@ -84,9 +91,43 @@ function DashboardExploreContent() {
     setMounted(true);
   }, []);
 
+  useEffect(() => {
+    if (selectedAmenities.length === 0) {
+      setAmenityFilteredProperties(null);
+      setAmenitiesLoading(false);
+      return;
+    }
+
+    let active = true;
+    setAmenitiesLoading(true);
+    void PropertyService.getAllProperties(token, user, { amenities: selectedAmenities })
+      .then((filtered) => {
+        if (active) setAmenityFilteredProperties(filtered);
+      })
+      .catch((error: unknown) => {
+        if (!active) return;
+        const message = error instanceof Error ? error.message : 'Failed to filter properties by amenities.';
+        showToast(message, 'error', 'Amenity Filter Error');
+      })
+      .finally(() => {
+        if (active) setAmenitiesLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [selectedAmenities, token, user, activeProperties, showToast]);
+
+  const toggleAmenity = (amenity: string) => {
+    setSelectedAmenities((prev) =>
+      prev.includes(amenity) ? prev.filter((item) => item !== amenity) : [...prev, amenity]
+    );
+  };
+
   // Filter & Sort properties
   const results = useMemo(() => {
-    const list = activeProperties.filter((p) => {
+    const sourceList = amenityFilteredProperties ?? activeProperties;
+    const list = sourceList.filter((p) => {
       // 1. Location match
       const locMatch =
         selectedArea === 'All Cities' ||
@@ -112,7 +153,8 @@ function DashboardExploreContent() {
         !q ||
         p.title.toLowerCase().includes(q) ||
         p.location.toLowerCase().includes(q) ||
-        p.description?.toLowerCase().includes(q);
+        p.description?.toLowerCase().includes(q) ||
+        (p.amenities || []).some((a) => a.toLowerCase().includes(q));
 
       return locMatch && maxRent && bedMatch && furnMatch && verifiedMatch && textMatch;
     });
@@ -128,7 +170,7 @@ function DashboardExploreContent() {
     }
 
     return list;
-  }, [activeProperties, selectedArea, budget, bedrooms, furnishing, verifiedOnly, query, sort]);
+  }, [amenityFilteredProperties, activeProperties, selectedArea, budget, bedrooms, furnishing, verifiedOnly, query, sort]);
 
   const activeFilterCount = useMemo(() => {
     let count = 0;
@@ -136,10 +178,11 @@ function DashboardExploreContent() {
     if (Number(budget) < 50000) count++;
     if (bedrooms !== 'Any') count++;
     if (furnishing !== 'Any') count++;
+    if (selectedAmenities.length > 0) count++;
     if (verifiedOnly) count++;
     if (query.trim()) count++;
     return count;
-  }, [selectedArea, budget, bedrooms, furnishing, verifiedOnly, query]);
+  }, [selectedArea, budget, bedrooms, furnishing, selectedAmenities, verifiedOnly, query]);
 
   const resetFilters = () => {
     setQuery('');
@@ -147,6 +190,8 @@ function DashboardExploreContent() {
     setBudget('50000');
     setBedrooms('Any');
     setFurnishing('Any');
+    setSelectedAmenities([]);
+    setAmenityFilteredProperties(null);
     setVerifiedOnly(false);
     setSort('Best match');
   };
@@ -362,6 +407,49 @@ function DashboardExploreContent() {
                 <span>₹25k</span>
                 <span>₹50k</span>
               </div>
+            </div>
+          </div>
+
+          {/* Amenities Filter */}
+          <div className="pt-2 border-t border-zinc-100 dark:border-zinc-800/80">
+            <div className="flex items-center justify-between mb-2">
+              <label className="text-[11px] font-bold uppercase tracking-wider text-zinc-500 dark:text-zinc-400 flex items-center gap-2">
+                <span>Amenities</span>
+                {amenitiesLoading && (
+                  <span className="text-[10px] font-medium normal-case tracking-normal text-zinc-400 dark:text-zinc-500">
+                    Filtering...
+                  </span>
+                )}
+              </label>
+              {selectedAmenities.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setSelectedAmenities([])}
+                  className="text-[11px] text-zinc-600 dark:text-zinc-400 hover:underline cursor-pointer font-medium"
+                >
+                  Clear Amenities ({selectedAmenities.length})
+                </button>
+              )}
+            </div>
+            <div className="flex flex-wrap items-center gap-1.5">
+              {AVAILABLE_AMENITIES.map((amenity) => {
+                const isSelected = selectedAmenities.includes(amenity);
+                return (
+                  <button
+                    key={amenity}
+                    type="button"
+                    onClick={() => toggleAmenity(amenity)}
+                    className={`inline-flex items-center gap-1 text-xs px-2.5 py-1 rounded-xl font-medium transition-all cursor-pointer active:scale-[0.98] ${
+                      isSelected
+                        ? 'bg-zinc-900 text-white dark:bg-white dark:text-zinc-900 shadow-2xs font-semibold'
+                        : 'bg-zinc-100/80 hover:bg-zinc-200/70 text-zinc-700 dark:bg-zinc-800/80 dark:hover:bg-zinc-800 dark:text-zinc-300'
+                    }`}
+                  >
+                    {isSelected && <Check size={11} strokeWidth={2.5} />}
+                    <span>{amenity}</span>
+                  </button>
+                );
+              })}
             </div>
           </div>
 

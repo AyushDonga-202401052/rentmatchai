@@ -69,32 +69,68 @@ LOCALITY_ALIASES: dict[str, str] = {
     "chiloda": "Chiloda",
 }
 
-KEYWORD_TERMS = [
-    "parking",
-    "covered parking",
-    "car parking",
-    "ev charging",
-    "gated",
-    "security",
-    "family",
-    "bachelor",
-    "student",
-    "students",
-    "furnished",
-    "balcony",
-    "garden",
-    "gym",
-    "pool",
-    "lift",
-    "wifi",
-    "wi-fi",
-    "internet",
-    "power backup",
-    "pet friendly",
-    "ac",
-    "air conditioning",
-    "laundry",
+# Canonical keyword/amenity extraction rules (ordered specific -> general)
+KEYWORD_PATTERNS: list[tuple[str, tuple[str, ...]]] = [
+    ("covered parking", (r"\bcovered\s+(?:car\s+)?parking\b",)),
+    ("car parking", (r"\bcar\s+parking\b",)),
+    ("parking", (r"\bparking\b", r"\btwo[\s-]?wheeler\s+parking\b")),
+    ("ev charging", (r"\bev\s*charg(?:ing|er)\b", r"\belectric\s+vehicle\b")),
+    ("wi-fi", (r"\bwi[\s-]?fi\b", r"\binternet\b", r"\bbroadband\b")),
+    ("air conditioning", (r"\bair[\s-]?condition(?:ing|er)\b", r"\bac\b")),
+    ("lift", (r"\blift\b", r"\belevator\b")),
+    ("gym", (r"\bgym\b", r"\bfitness\b")),
+    ("security", (r"\bsecurity\b", r"\bgated(?:\s+societ(?:y|ies)|\s+communit(?:y|ies))?\b", r"\bcctv\b", r"\bwatchman\b")),
+    ("power backup", (r"\bpower[\s-]?backup\b", r"\binverter\b", r"\bgenerator\b", r"\bdg\s*backup\b")),
+    ("balcony", (r"\bbalcony\b", r"\bterrace\b")),
+    ("washing machine", (r"\bwashing[\s-]?machine\b",)),
+    ("laundry", (r"\blaundry\b",)),
+    ("fridge", (r"\bfridge\b", r"\brefrigerator\b")),
+    ("ro water", (r"\bro[\s-]?water\b", r"\bro\b", r"\bwater[\s-]?purifier\b")),
+    ("water supply", (r"\bwater[\s-]?supply\b", r"\b24/7\s*water\b")),
+    ("pet friendly", (r"\bpet[\s-]?friendly\b", r"\bpets?\s+allowed\b")),
+    ("bachelor", (r"\bbachelor(?:s)?[\s-]?friendly\b", r"\bbachelor(?:s)?\b", r"\bstudent(?:s)?[\s-]?friendly\b", r"\bstudent(?:s)?\b")),
+    ("family", (r"\bfamily[\s-]?only\b", r"\bfamily[\s-]?friendly\b", r"\bfamil(?:y|ies)\b")),
+    ("quiet", (r"\bquiet\b", r"\bpeaceful\b", r"\bserene\b", r"\bcalm\b")),
+    ("garden", (r"\bgarden\b",)),
+    ("pool", (r"\bswimming[\s-]?pool\b", r"\bpool\b")),
+    ("study nook", (r"\bstudy[\s-]?nook\b", r"\bstudy[\s-]?desk\b")),
+    ("furnished", (r"\bfurnished\b",)),
 ]
+
+# Synonym groups used when matching a query keyword against persisted property amenities & text
+KEYWORD_SYNONYM_GROUPS: dict[str, tuple[str, ...]] = {
+    "wi-fi": ("wi-fi", "wifi", "internet", "broadband"),
+    "wifi": ("wi-fi", "wifi", "internet", "broadband"),
+    "air conditioning": ("air conditioning", "air conditioner", "ac"),
+    "ac": ("air conditioning", "air conditioner", "ac"),
+    "covered parking": ("covered parking", "car parking", "parking"),
+    "car parking": ("car parking", "covered parking", "parking"),
+    "parking": ("parking", "covered parking", "car parking"),
+    "ev charging": ("ev charging", "ev charger", "electric vehicle"),
+    "lift": ("lift", "elevator"),
+    "elevator": ("lift", "elevator"),
+    "security": ("security", "gated", "cctv", "watchman"),
+    "gated": ("security", "gated", "cctv"),
+    "power backup": ("power backup", "inverter", "generator"),
+    "balcony": ("balcony", "terrace"),
+    "washing machine": ("washing machine", "laundry"),
+    "laundry": ("laundry", "washing machine"),
+    "fridge": ("fridge", "refrigerator"),
+    "refrigerator": ("fridge", "refrigerator"),
+    "ro water": ("ro water", "ro", "water purifier", "water supply"),
+    "water supply": ("water supply", "ro water", "24/7 water"),
+    "pet friendly": ("pet friendly", "pet-friendly", "pets allowed"),
+    "pet-friendly": ("pet friendly", "pet-friendly", "pets allowed"),
+    "bachelor": ("bachelor", "bachelor-friendly", "bachelor friendly", "student", "students", "student-friendly"),
+    "bachelor-friendly": ("bachelor", "bachelor-friendly", "bachelor friendly", "student", "students", "student-friendly"),
+    "student": ("student", "students", "student-friendly", "bachelor", "bachelor-friendly"),
+    "family": ("family", "family-only", "family only", "family-friendly", "families"),
+    "family-only": ("family", "family-only", "family only", "family-friendly"),
+    "quiet": ("quiet", "peaceful", "serene", "calm"),
+    "peaceful": ("quiet", "peaceful", "serene", "calm"),
+    "pool": ("pool", "swimming pool"),
+    "swimming pool": ("pool", "swimming pool"),
+}
 
 
 def _haversine_km(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
@@ -349,11 +385,13 @@ def fallback_parse_query(query: str) -> ParsedSearchFilters:
     city = "Gandhinagar" if ("gandhinagar" in ql or localities) else None
 
     keywords: list[str] = []
-    for term in KEYWORD_TERMS:
-        if term in ql and term not in keywords:
-            if term == "furnished" and furnishing_status:
-                continue
-            keywords.append(term)
+    for canonical, patterns in KEYWORD_PATTERNS:
+        if canonical == "furnished" and furnishing_status:
+            continue
+        if canonical in keywords:
+            continue
+        if any(re.search(pat, ql) for pat in patterns):
+            keywords.append(canonical)
 
     return ParsedSearchFilters(
         intent=intent,  # type: ignore[arg-type]
@@ -388,7 +426,7 @@ def parse_query_to_filters(
         "property_type ('apartment'|'house'|'studio'|'pg'|'room'|'other'|null), "
         "landmark (string or null, e.g. 'Infocity', 'DA-IICT', 'PDEU', 'GIFT City'), "
         "property_name (string or null, the specific property title/name if mentioned for visit questions), "
-        "keywords (array of amenity/lifestyle keywords such as 'parking', 'gated', 'security', 'balcony', 'ev charging', 'family', 'bachelor')."
+        "keywords (array of amenity/lifestyle keywords such as 'wi-fi', 'air conditioning', 'parking', 'ev charging', 'lift', 'gym', 'security', 'power backup', 'balcony', 'washing machine', 'fridge', 'ro water', 'pet friendly', 'bachelor', 'family', 'quiet')."
     )
     user_payload = f"<USER_QUERY>\n{query}\n</USER_QUERY>"
     raw = _call_llm(system_prompt, user_payload, expect_json=True)
@@ -418,8 +456,12 @@ def parse_query_to_filters(
             parsed.furnishing_status = det.furnishing_status
         if parsed.property_type is None and det.property_type is not None:
             parsed.property_type = det.property_type
-        if not parsed.keywords and det.keywords:
-            parsed.keywords = det.keywords
+        if det.keywords:
+            existing_kw = {k.lower() for k in parsed.keywords}
+            for kw in det.keywords:
+                if kw.lower() not in existing_kw:
+                    parsed.keywords.append(kw)
+                    existing_kw.add(kw.lower())
         if det.intent == "visit_questions" or det.intent != "search":
             parsed.intent = det.intent
 
@@ -492,6 +534,29 @@ def compute_locality_stats(properties: list[Property], target_localities: list[s
         )
     stats.sort(key=lambda item: (-item["count"], item["avg_rent"]))
     return stats
+
+
+def _keyword_matches_property(keyword: str, amenities: list[str], prop_text: str) -> bool:
+    kw_norm = re.sub(r"\s+", " ", keyword.strip().lower())
+    if not kw_norm:
+        return False
+    kw_compact = kw_norm.replace("-", "").replace(" ", "")
+    candidates = KEYWORD_SYNONYM_GROUPS.get(kw_norm, (kw_norm,))
+
+    amenity_lowers = [a.strip().lower() for a in amenities if a and a.strip()]
+    amenity_compacts = [a.replace("-", "").replace(" ", "") for a in amenity_lowers]
+
+    for cand in candidates:
+        cand_compact = cand.replace("-", "").replace(" ", "")
+        if any(cand in a or a in cand or cand_compact == ac for a, ac in zip(amenity_lowers, amenity_compacts)):
+            return True
+        if len(cand) <= 3:
+            if re.search(rf"\b{re.escape(cand)}\b", prop_text):
+                return True
+        elif cand in prop_text:
+            return True
+
+    return kw_compact in prop_text.replace("-", "").replace(" ", "")
 
 
 def _score_property(
@@ -602,7 +667,7 @@ def _score_property(
     # 6. Keywords / amenities fit (weight 10)
     if filters.keywords:
         possible += 10.0
-        matched_kw = [kw for kw in filters.keywords if kw.lower() in prop_text]
+        matched_kw = [kw for kw in filters.keywords if _keyword_matches_property(kw, amenities, prop_text)]
         if matched_kw:
             earned += 10.0 * (len(matched_kw) / len(filters.keywords))
             reasons.append(f"Matches: {', '.join(matched_kw[:2])}")

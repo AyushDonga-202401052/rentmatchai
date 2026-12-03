@@ -1,8 +1,10 @@
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile, status
+from sqlalchemy import func, or_
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 from typing import List, Optional
-from uuid import UUID
+from uuid import UUID, uuid4
+from datetime import datetime, timezone
 from decimal import Decimal
 
 from app.core.database import get_db
@@ -26,6 +28,7 @@ from app.schemas.property import (
     PropertyUpdate,
     ShortlistSyncRequest,
     ThumbnailUploadResponse,
+    normalize_amenity_list,
 )
 from app.schemas.visit_questions import (
     SaveVisitQuestionsRequest,
@@ -227,6 +230,47 @@ def _persist_property_images(
             next_order += 1
 
 
+def _parse_amenity_query(raw_values: Optional[List[str]]) -> List[str]:
+    if not raw_values:
+        return []
+    tokens: List[str] = []
+    for entry in raw_values:
+        for part in entry.split(","):
+            tokens.append(part)
+    return normalize_amenity_list(tokens) or []
+
+
+def _sync_property_amenities(db: Session, property_id: UUID, amenity_names: List[str]) -> None:
+    normalized = normalize_amenity_list(amenity_names) or []
+
+    db.query(PropertyAmenity).filter(PropertyAmenity.property_id == property_id).delete(
+        synchronize_session=False
+    )
+    if not normalized:
+        return
+
+    lower_names = [name.lower() for name in normalized]
+    existing_rows = (
+        db.query(Amenity)
+        .filter(func.lower(Amenity.name).in_(lower_names))
+        .all()
+    )
+    amenities_by_lower = {row.name.lower(): row for row in existing_rows}
+
+    now = datetime.now(timezone.utc)
+    for name in normalized:
+        key = name.lower()
+        if key not in amenities_by_lower:
+            new_amenity = Amenity(id=uuid4(), name=name, created_at=now)
+            db.add(new_amenity)
+            amenities_by_lower[key] = new_amenity
+    db.flush()
+
+    for name in normalized:
+        amenity_obj = amenities_by_lower[name.lower()]
+        db.add(PropertyAmenity(property_id=property_id, amenity_id=amenity_obj.id))
+
+
 def _serialize_properties_with_images(db: Session, props: List[Property]) -> List[PropertyResponse]:
     if not props:
         return []
@@ -242,6 +286,17 @@ def _serialize_properties_with_images(db: Session, props: List[Property]) -> Lis
     for row in rows:
         images_by_prop.setdefault(row.property_id, []).append(row)
 
+    amenity_rows = (
+        db.query(PropertyAmenity.property_id, Amenity.name)
+        .join(Amenity, Amenity.id == PropertyAmenity.amenity_id)
+        .filter(PropertyAmenity.property_id.in_(prop_ids))
+        .order_by(Amenity.name.asc())
+        .all()
+    )
+    amenities_by_prop: dict[UUID, list[str]] = {}
+    for prop_id, amenity_name in amenity_rows:
+        amenities_by_prop.setdefault(prop_id, []).append(amenity_name)
+
     owners = db.query(User).filter(User.id.in_(owner_ids)).all()
     owners_by_id = {u.id: u for u in owners}
 
@@ -254,6 +309,7 @@ def _serialize_properties_with_images(db: Session, props: List[Property]) -> Lis
             full_name = " ".join(part for part in [owner.first_name, safe_last] if part).strip()
             resp.owner_name = full_name or "Property Owner"
             resp.owner_phone = owner.phone
+        resp.amenities = amenities_by_prop.get(prop.id, [])
         img_rows = images_by_prop.get(prop.id, [])
         if img_rows:
             resp.image_url = img_rows[0].image_url
@@ -563,7 +619,11 @@ def get_properties(
     property_type: Optional[str] = None,
     budget_min: Optional[Decimal] = None,
     budget_max: Optional[Decimal] = None,
-    status: Optional[str] = "published"
+    status: Optional[str] = "published",
+    amenities: Optional[List[str]] = Query(
+        default=None,
+        description="Filter by amenities (comma-separated or repeated query params)",
+    ),
 ):
     """Fetch a list of properties with optional filters and pagination."""
     query = db.query(Property)
@@ -578,7 +638,25 @@ def get_properties(
         query = query.filter(Property.monthly_rent >= budget_min)
     if budget_max is not None:
         query = query.filter(Property.monthly_rent <= budget_max)
-        
+
+    requested_amenities = _parse_amenity_query(amenities)
+    for req_amenity in requested_amenities:
+        req_lower = req_amenity.lower()
+        req_compact = req_lower.replace("-", "").replace(" ", "")
+        amenity_match_exists = (
+            db.query(PropertyAmenity.property_id)
+            .join(Amenity, Amenity.id == PropertyAmenity.amenity_id)
+            .filter(
+                PropertyAmenity.property_id == Property.id,
+                or_(
+                    func.lower(Amenity.name) == req_lower,
+                    func.replace(func.replace(func.lower(Amenity.name), "-", ""), " ", "") == req_compact,
+                ),
+            )
+            .exists()
+        )
+        query = query.filter(amenity_match_exists)
+
     return _serialize_properties_with_images(db, query.offset(skip).limit(limit).all())
 
 @router.get("/mine", response_model=List[PropertyResponse])
@@ -624,10 +702,13 @@ def create_property(
     uploaded_image_id = data.pop("uploaded_image_id", None)
     image_url = data.pop("image_url", None)
     uploaded_photo_ids = data.pop("uploaded_photo_ids", None)
+    amenities_in = data.pop("amenities", [])
 
     new_prop = Property(**data, owner_id=current_user.id, status="published")
     db.add(new_prop)
     db.flush()
+    if amenities_in:
+        _sync_property_amenities(db, new_prop.id, amenities_in)
     _persist_property_images(
         db,
         new_prop,
@@ -641,6 +722,7 @@ def create_property(
     return _serialize_properties_with_images(db, [new_prop])[0]
 
 @router.put("/{property_id}", response_model=PropertyResponse)
+@router.patch("/{property_id}", response_model=PropertyResponse)
 def update_property(
     property_id: UUID,
     property_in: PropertyUpdate,
@@ -670,9 +752,14 @@ def update_property(
     image_url = update_data.pop("image_url", None)
     uploaded_photo_ids = update_data.pop("uploaded_photo_ids", None)
     retained_photo_ids = update_data.pop("retained_photo_ids", None)
+    has_amenities = "amenities" in update_data
+    amenities_in = update_data.pop("amenities", None)
 
     for key, value in update_data.items():
         setattr(prop, key, value)
+
+    if has_amenities and amenities_in is not None:
+        _sync_property_amenities(db, prop.id, amenities_in)
 
     if image_fields_present:
         _persist_property_images(

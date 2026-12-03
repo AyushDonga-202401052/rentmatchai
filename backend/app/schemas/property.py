@@ -3,12 +3,31 @@ from typing import List, Literal, Optional
 from uuid import UUID
 from decimal import Decimal
 from datetime import date, datetime
+import re
 
 PropertyType = Literal["apartment", "house", "studio", "pg", "room", "other"]
 ListingType = Literal["rent", "lease"]
 FurnishingStatus = Literal["furnished", "semi-furnished", "unfurnished"]
 PropertyStatus = Literal["draft", "published", "rented", "archived"]
 PhotoCategory = Literal["all", "washroom", "hall", "kitchen", "outdoor"]
+
+
+def normalize_amenity_list(values: Optional[List[str]]) -> Optional[List[str]]:
+    if values is None:
+        return None
+    cleaned: List[str] = []
+    seen: set[str] = set()
+    for raw in values:
+        if not isinstance(raw, str):
+            continue
+        name = re.sub(r"\s+", " ", raw.strip())
+        if not name:
+            continue
+        key = name.lower()
+        if key not in seen:
+            seen.add(key)
+            cleaned.append(name[:100])
+    return cleaned
 
 
 class PropertyBase(BaseModel):
@@ -66,6 +85,14 @@ class PropertyCreate(PropertyBase):
     uploaded_image_id: Optional[UUID] = None
     image_url: Optional[str] = None
     uploaded_photo_ids: List[UUID] = Field(default_factory=list)
+    amenities: List[str] = Field(default_factory=list)
+
+    @field_validator("amenities", mode="before")
+    @classmethod
+    def clean_amenities(cls, value):
+        if value is None:
+            return []
+        return normalize_amenity_list(value) or []
 
 
 class PropertyUpdate(BaseModel):
@@ -92,6 +119,12 @@ class PropertyUpdate(BaseModel):
     image_url: Optional[str] = None
     uploaded_photo_ids: Optional[List[UUID]] = None
     retained_photo_ids: Optional[List[UUID]] = None
+    amenities: Optional[List[str]] = None
+
+    @field_validator("amenities", mode="before")
+    @classmethod
+    def clean_amenities(cls, value):
+        return normalize_amenity_list(value)
 
     @model_validator(mode="before")
     @classmethod
@@ -130,6 +163,7 @@ class PropertyResponse(PropertyBase):
     status: str
     image_url: Optional[str] = None
     gallery_images: List[PropertyPhotoItem] = Field(default_factory=list)
+    amenities: List[str] = Field(default_factory=list)
     created_at: datetime
     updated_at: datetime
     

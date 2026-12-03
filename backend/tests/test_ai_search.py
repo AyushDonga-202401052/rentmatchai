@@ -18,7 +18,7 @@ from sqlalchemy.pool import StaticPool
 
 from app.api.deps import get_current_user
 from app.core.database import get_db
-from app.db.models import Property, RentalPreference, SavedProperty, SavedVisitQuestion, SearchMessage, SearchSession, User
+from app.db.models import Amenity, Property, PropertyAmenity, RentalPreference, SavedProperty, SavedVisitQuestion, SearchMessage, SearchSession, User
 from app.main import app
 from app.schemas.ai_search import ParsedSearchFilters
 from app.services.ai_search import (
@@ -671,6 +671,76 @@ def test_min_match_score_validation_rejects_out_of_range(test_env):
     client, *_ = test_env
     assert client.post("/api/v1/ai-search/query", json={"query": "2 BHK", "min_match_score": -1}).status_code == 422
     assert client.post("/api/v1/ai-search/query", json={"query": "2 BHK", "min_match_score": 101}).status_code == 422
+
+
+def test_ai_search_extracts_expanded_amenities_and_avoids_substring_false_positives():
+    f = fallback_parse_query(
+        "Quiet peaceful bachelor-friendly 2 BHK with WiFi, AC, elevator, washing machine, fridge, RO water, and pet-friendly"
+    )
+    kws = set(f.keywords)
+    assert {"quiet", "bachelor", "wi-fi", "air conditioning", "lift", "washing machine", "fridge", "ro water", "pet friendly"}.issubset(kws)
+
+    # Ensure word-boundary matching does NOT falsely trigger 'ac' from 'spacious' or 'ro' from 'bedroom'
+    f_clean = fallback_parse_query("Spacious 2 bedroom flat in Kudasan")
+    assert "air conditioning" not in f_clean.keywords
+    assert "ro water" not in f_clean.keywords
+
+
+def test_ai_search_scores_persisted_property_amenities(test_env):
+    client, db, _tenant, other_user, _box = test_env
+
+    # Two identical Kudasan 2 BHK listings in title/description; only one has persisted Wi-Fi + Lift + Power Backup amenities
+    prop_with_amenities = Property(
+        id=uuid.uuid4(),
+        owner_id=other_user.id,
+        title="Kudasan Prime 2 BHK",
+        description="Modern 2 BHK residence in Kudasan.",
+        property_type="apartment",
+        listing_type="rent",
+        monthly_rent=Decimal("20000.00"),
+        bedrooms=2,
+        bathrooms=Decimal("2.0"),
+        furnishing_status="furnished",
+        locality="Kudasan",
+        city="Gandhinagar",
+        state="Gujarat",
+        status="published",
+    )
+    prop_without_amenities = Property(
+        id=uuid.uuid4(),
+        owner_id=other_user.id,
+        title="Kudasan Plain 2 BHK",
+        description="Modern 2 BHK residence in Kudasan.",
+        property_type="apartment",
+        listing_type="rent",
+        monthly_rent=Decimal("19500.00"),
+        bedrooms=2,
+        bathrooms=Decimal("2.0"),
+        furnishing_status="furnished",
+        locality="Kudasan",
+        city="Gandhinagar",
+        state="Gujarat",
+        status="published",
+    )
+    db.add_all([prop_with_amenities, prop_without_amenities])
+    db.flush()
+
+    now = datetime.now(timezone.utc)
+    for name in ("Wi-Fi", "Lift", "Power Backup"):
+        amen = Amenity(id=uuid.uuid4(), name=name, created_at=now)
+        db.add(amen)
+        db.flush()
+        db.add(PropertyAmenity(property_id=prop_with_amenities.id, amenity_id=amen.id))
+    db.commit()
+
+    res = client.post(
+        "/api/v1/ai-search/query",
+        json={"query": "2 BHK furnished in Kudasan under ₹22,000 with WiFi, elevator, and power backup"},
+    )
+    assert res.status_code == 200, res.text
+    cards = res.json()["assistant_message"]["properties"]
+    assert cards[0]["title"] == "Kudasan Prime 2 BHK"
+    assert cards[0]["matchScore"] > next(c["matchScore"] for c in cards if c["title"] == "Kudasan Plain 2 BHK")
 
 
 def test_shortlist_and_visit_questions_in_ai_search(test_env):

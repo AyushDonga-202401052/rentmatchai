@@ -758,7 +758,7 @@ export default function PropertyFormModal({
               </div>
 
               <div className="flex flex-wrap gap-2">
-                {AVAILABLE_AMENITIES.map((item) => {
+                {Array.from(new Set([...AVAILABLE_AMENITIES, ...amenities])).map((item) => {
                   const checked = amenities.includes(item);
                   return (
                     <button

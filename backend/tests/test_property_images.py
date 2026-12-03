@@ -117,6 +117,21 @@ def _setup_sqlite_schema(conn) -> None:
             created_at DATETIME NOT NULL
         )
     """))
+    conn.execute(text("""
+        CREATE TABLE amenities (
+            id CHAR(36) PRIMARY KEY,
+            name VARCHAR(100) NOT NULL,
+            category VARCHAR(50),
+            created_at DATETIME NOT NULL
+        )
+    """))
+    conn.execute(text("""
+        CREATE TABLE property_amenities (
+            property_id CHAR(36) NOT NULL,
+            amenity_id CHAR(36) NOT NULL,
+            PRIMARY KEY (property_id, amenity_id)
+        )
+    """))
 
 
 def _make_png_bytes(width: int = 1600, height: int = 1200) -> bytes:
