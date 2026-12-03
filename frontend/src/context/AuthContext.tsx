@@ -15,7 +15,11 @@ interface AuthContextValue {
   loading: boolean;
   login: (email: string, password: string) => Promise<{ user: User; token: string }>;
   register: (data: RegisterData) => Promise<{ user: User; token: string }>;
-  loginWithGoogle: (idToken: string, preferredRole?: UserRole) => Promise<AuthSession>;
+  loginWithGoogle: (
+    idToken: string,
+    preferredRole?: UserRole,
+    mode?: 'signin' | 'signup',
+  ) => Promise<AuthSession>;
   logout: () => void;
   updateProfile: (profileData: Partial<Pick<User, 'firstName' | 'lastName' | 'phone' | 'company' | 'preferences'>>) => Promise<User>;
   changePassword: (oldPass: string, newPass: string) => Promise<boolean>;
@@ -87,8 +91,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return res;
   }, [closeAuthModal]);
 
-  const loginWithGoogle = useCallback(async (idToken: string, preferredRole?: UserRole) => {
-    const res = await AuthService.loginWithGoogle(idToken, preferredRole);
+  const loginWithGoogle = useCallback(async (
+    idToken: string,
+    preferredRole?: UserRole,
+    mode: 'signin' | 'signup' = 'signin',
+  ) => {
+    const res = await AuthService.loginWithGoogle(idToken, preferredRole, mode);
     setUser(res.user);
     setToken(res.token);
     closeAuthModal();

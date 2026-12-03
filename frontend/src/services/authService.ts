@@ -136,6 +136,7 @@ export const AuthService = {
   async loginWithGoogle(
     idToken: string,
     preferredRole?: UserRole,
+    mode: 'signin' | 'signup' = 'signin',
   ): Promise<AuthSession> {
     if (!idToken || typeof idToken !== 'string') {
       throw new Error('Google authentication failed: no credentials were provided.');
@@ -148,6 +149,7 @@ export const AuthService = {
       ...jsonBody({
         token: idToken,
         role: backendRole,
+        mode,
       }),
     });
 
