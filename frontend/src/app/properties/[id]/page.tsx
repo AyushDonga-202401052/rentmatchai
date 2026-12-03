@@ -337,10 +337,9 @@ function PropertyDetailsContent() {
           </p>
         </div>
 
-        {/* Gallery Section */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 mb-12">
-          {/* Main Photo Container */}
-          <div className="lg:col-span-8 relative aspect-[16/10] sm:aspect-[16/9] rounded-3xl overflow-hidden border border-zinc-200/80 dark:border-zinc-800/80 bg-zinc-100 dark:bg-zinc-900 shadow-sm group">
+        {/* Main Property Photo Container */}
+        <div className="mb-10">
+          <div className="relative aspect-[16/10] sm:aspect-[16/9] max-h-[540px] w-full rounded-3xl overflow-hidden border border-zinc-200/80 dark:border-zinc-800/80 bg-zinc-100 dark:bg-zinc-900 shadow-sm group">
             <img
               src={images[safeImageIndex] || property.image}
               alt={`${property.title} - ${activeCategoryLabel}`}
@@ -393,37 +392,6 @@ function PropertyDetailsContent() {
                 <Images size={14} />
                 <span>See all photos</span>
               </Button>
-            </div>
-          </div>
-
-          {/* Side Thumbnail & Host Card */}
-          <div className="lg:col-span-4 flex flex-col gap-4">
-            <div
-              className="relative aspect-[16/10] sm:aspect-[16/8] lg:aspect-auto lg:flex-1 rounded-3xl overflow-hidden border border-zinc-200/80 dark:border-zinc-800/80 bg-zinc-100 dark:bg-zinc-900 cursor-pointer group"
-              onClick={() => images.length > 0 && setActiveImageIndex((1) % images.length)}
-            >
-              <img
-                src={images[1] || images[0] || property.image}
-                alt="Secondary property view"
-                className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-              />
-              <span className="absolute bottom-3 left-3 text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-md bg-black/60 backdrop-blur-md text-white">
-                {PHOTO_CATEGORIES.find((c) => c.id === allPhotoItems[1]?.category)?.label || 'Gallery view'}
-              </span>
-            </div>
-
-            <div className="p-5 rounded-3xl border border-zinc-200/80 dark:border-zinc-800/80 bg-zinc-50/70 dark:bg-zinc-950/70 backdrop-blur-sm flex items-center gap-3.5">
-              <div className="w-11 h-11 rounded-2xl bg-zinc-950 text-white dark:bg-white dark:text-zinc-950 flex items-center justify-center shrink-0 font-bold text-sm shadow-2xs">
-                <Building2 size={20} />
-              </div>
-              <div className="min-w-0 flex-1">
-                <b className="block text-xs font-bold text-zinc-950 dark:text-white truncate">
-                  {property.propertyType || 'Apartment'} in {property.location}
-                </b>
-                <small className="block text-[11px] text-zinc-500 dark:text-zinc-400 truncate mt-0.5">
-                  Lister: {property.listerName || 'Verified Host'}
-                </small>
-              </div>
             </div>
           </div>
         </div>

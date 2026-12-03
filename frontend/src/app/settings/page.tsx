@@ -1,20 +1,11 @@
 'use client';
 
-import React, { useState, useEffect, Suspense, useRef } from 'react';
+import React, { useState, useEffect, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '@/src/context/AuthContext';
 import { useProperty } from '@/src/context/PropertyContext';
 import {
   Search,
-  HelpCircle,
-  Mail,
-  Bold,
-  Italic,
-  Underline,
-  Link2,
-  AlignLeft,
-  AlignCenter,
-  List,
   KeyRound,
 } from 'lucide-react';
 import { BlurFade } from '@/src/components/ui/blur-fade';
@@ -22,18 +13,16 @@ import { Button } from '@/src/components/ui/button';
 import { Card, CardContent } from '@/src/components/ui/card';
 import { ForgotPasswordModal } from '@/src/components/auth';
 
-type SettingsTab = 'my-details' | 'profile' | 'password';
+type SettingsTab = 'my-details' | 'password';
 
 const TABS: { id: SettingsTab; label: string }[] = [
   { id: 'my-details', label: 'My details' },
-  { id: 'profile', label: 'Profile' },
   { id: 'password', label: 'Password' },
 ];
 
 function resolveSettingsTab(tabParam: string | null): SettingsTab {
   if (tabParam === 'security' || tabParam === 'password') return 'password';
-  if (tabParam === 'personal' || tabParam === 'my-details') return 'my-details';
-  return 'profile';
+  return 'my-details';
 }
 
 function SettingsContent() {
@@ -46,20 +35,10 @@ function SettingsContent() {
   const [activeTab, setActiveTab] = useState<SettingsTab>(() => resolveSettingsTab(tabParam));
   const [searchQuery, setSearchQuery] = useState('');
 
-  // Profile fields
-  const [username, setUsername] = useState('');
-  const [website, setWebsite] = useState('');
-  const [photoUrl, setPhotoUrl] = useState<string>('/images/profile-avatar.png');
-  const [bio, setBio] = useState('');
-  const [jobTitle, setJobTitle] = useState('');
-  const [showJobTitle, setShowJobTitle] = useState(true);
-  const [altEmail, setAltEmail] = useState('');
-
   // Account details
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
   const [phone, setPhone] = useState('');
-  const [company, setCompany] = useState('');
 
   // Password & Forgot Password modal state
   const [currentPassword, setCurrentPassword] = useState('');
@@ -69,39 +48,13 @@ function SettingsContent() {
   const [isForgotPasswordOpen, setIsForgotPasswordOpen] = useState(false);
 
   const [isSaving, setIsSaving] = useState(false);
-  const fileInputRef = useRef<HTMLInputElement>(null);
 
-  // Sync state with authenticated user & saved local profile settings
+  // Sync state with authenticated user
   useEffect(() => {
-    let localProfile: Record<string, unknown> = {};
-    if (typeof window !== 'undefined') {
-      try {
-        localProfile = JSON.parse(localStorage.getItem('user_settings_profile') || '{}') as Record<string, unknown>;
-      } catch {
-        localProfile = {};
-      }
-    }
-
-    if (typeof localProfile.website === 'string') setWebsite(localProfile.website);
-    if (typeof localProfile.bio === 'string') setBio(localProfile.bio);
-    if (typeof localProfile.jobTitle === 'string') setJobTitle(localProfile.jobTitle);
-    if (typeof localProfile.showJobTitle === 'boolean') setShowJobTitle(localProfile.showJobTitle);
-    if (typeof localProfile.altEmail === 'string') setAltEmail(localProfile.altEmail);
-    if (typeof localProfile.photoUrl === 'string' && localProfile.photoUrl) setPhotoUrl(localProfile.photoUrl);
-
     if (user) {
       setFirstName(user.firstName || '');
       setLastName(user.lastName && user.lastName !== 'User' ? user.lastName : '');
       setPhone(user.phone || '');
-      setCompany(user.company || '');
-      if (user.avatar && !user.avatar.includes('dicebear')) {
-        setPhotoUrl(user.avatar);
-      }
-      if (typeof localProfile.username === 'string' && localProfile.username) {
-        setUsername(localProfile.username);
-      } else if (user.email) {
-        setUsername(user.email.split('@')[0] || '');
-      }
     }
   }, [user]);
 
@@ -112,39 +65,6 @@ function SettingsContent() {
   const handleSelectTab = (tabId: SettingsTab) => {
     setActiveTab(tabId);
     router.replace(`/settings?tab=${tabId}`, { scroll: false });
-  };
-
-  const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      if (file.size > 5 * 1024 * 1024) {
-        showToast('Image size must be less than 5MB.', 'error');
-        return;
-      }
-      const reader = new FileReader();
-      reader.onload = (event) => {
-        if (event.target?.result) {
-          setPhotoUrl(event.target.result as string);
-          showToast('Profile photo updated.', 'success');
-        }
-      };
-      reader.readAsDataURL(file);
-    }
-  };
-
-  const handleDeletePhoto = () => {
-    setPhotoUrl('/images/profile-avatar.png');
-    showToast('Photo reset to default.', 'info');
-  };
-
-  const applyFormat = (format: string) => {
-    if (format === 'bold') setBio((b) => `**${b}**`);
-    else if (format === 'italic') setBio((b) => `*${b}*`);
-    else if (format === 'underline') setBio((b) => `_${b}_`);
-    else if (format === 'link') setBio((b) => `${b} [link](https://)`);
-    else if (format === 'list') setBio((b) => `${b}\n- Item 1\n- Item 2`);
-    else if (format === 'align-left') showToast('Aligned left', 'info');
-    else if (format === 'align-center') showToast('Aligned center', 'info');
   };
 
   const handleSaveChanges = async (e: React.FormEvent) => {
@@ -160,15 +80,7 @@ function SettingsContent() {
         firstName: firstName || user?.firstName || 'User',
         lastName: lastName || user?.lastName,
         phone,
-        company: company || jobTitle,
       });
-
-      if (typeof window !== 'undefined') {
-        localStorage.setItem(
-          'user_settings_profile',
-          JSON.stringify({ username, website, bio, jobTitle, showJobTitle, altEmail, photoUrl }),
-        );
-      }
 
       showToast('Settings saved successfully!', 'success');
     } catch (err: unknown) {
@@ -260,285 +172,6 @@ function SettingsContent() {
 
       {/* 3. Tab Content Area */}
       <BlurFade key={activeTab} delay={0.04} inView>
-        {activeTab === 'profile' && (
-          <form onSubmit={handleSaveChanges} className="space-y-0">
-            <div className="pt-6 pb-5 border-b border-border">
-              <h2 className="text-lg font-semibold text-foreground">Profile</h2>
-              <p className="text-sm text-muted-foreground mt-0.5">
-                Update your photo and personal details here.
-              </p>
-            </div>
-
-            {/* Row 1: Username */}
-            <div className="py-5 border-b border-border flex flex-col md:flex-row md:items-center justify-between gap-4">
-              <div className="w-full md:w-72 lg:w-80 shrink-0">
-                <label className="text-sm font-medium text-foreground">
-                  Username <span className="text-zinc-500">*</span>
-                </label>
-              </div>
-              <div className="flex-1 max-w-xl">
-                <div className="flex rounded-lg shadow-2xs overflow-hidden">
-                  <span className="inline-flex items-center px-3.5 text-sm text-muted-foreground bg-muted/60 border border-r-0 border-border rounded-l-lg select-none">
-                    rentmatch.ai/
-                  </span>
-                  <input
-                    type="text"
-                    required
-                    value={username}
-                    onChange={(e) => setUsername(e.target.value)}
-                    placeholder="username"
-                    className="flex-1 min-w-0 px-3.5 py-2 text-sm bg-card/60 dark:bg-zinc-950/60 border border-border rounded-r-lg text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-ring transition-colors"
-                  />
-                </div>
-              </div>
-            </div>
-
-            {/* Row 2: Website */}
-            <div className="py-5 border-b border-border flex flex-col md:flex-row md:items-center justify-between gap-4">
-              <div className="w-full md:w-72 lg:w-80 shrink-0">
-                <label className="text-sm font-medium text-foreground">
-                  Website
-                </label>
-              </div>
-              <div className="flex-1 max-w-xl">
-                <div className="flex rounded-lg shadow-2xs overflow-hidden">
-                  <span className="inline-flex items-center px-3.5 text-sm text-muted-foreground bg-muted/60 border border-r-0 border-border rounded-l-lg select-none">
-                    https://
-                  </span>
-                  <input
-                    type="text"
-                    value={website}
-                    onChange={(e) => setWebsite(e.target.value)}
-                    placeholder="your-website.com"
-                    className="flex-1 min-w-0 px-3.5 py-2 text-sm bg-card/60 dark:bg-zinc-950/60 border border-border rounded-r-lg text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-ring transition-colors"
-                  />
-                </div>
-              </div>
-            </div>
-
-            {/* Row 3: Your photo */}
-            <div className="py-5 border-b border-border flex flex-col md:flex-row md:items-start justify-between gap-4">
-              <div className="w-full md:w-72 lg:w-80 shrink-0 space-y-0.5">
-                <label className="text-sm font-medium text-foreground">
-                  Your photo
-                </label>
-                <p className="text-xs text-muted-foreground">
-                  This will be displayed on your profile.
-                </p>
-              </div>
-              <div className="flex-1 max-w-xl">
-                <div className="flex items-center gap-6">
-                  <div className="size-16 rounded-full overflow-hidden border border-border shadow-xs shrink-0 bg-muted flex items-center justify-center">
-                    {photoUrl ? (
-                      <img
-                        src={photoUrl}
-                        alt={fullName}
-                        className="w-full h-full object-cover"
-                      />
-                    ) : (
-                      <span className="text-base font-bold text-foreground">
-                        {userInitials}
-                      </span>
-                    )}
-                  </div>
-
-                  <div className="flex items-center gap-4 text-sm">
-                    <button
-                      type="button"
-                      onClick={handleDeletePhoto}
-                      className="font-medium text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
-                    >
-                      Delete
-                    </button>
-                    <label className="font-semibold text-foreground hover:text-foreground/80 transition-colors cursor-pointer">
-                      Update
-                      <input
-                        ref={fileInputRef}
-                        type="file"
-                        accept="image/*"
-                        className="sr-only"
-                        onChange={handlePhotoUpload}
-                      />
-                    </label>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* Row 4: Your bio */}
-            <div className="py-5 border-b border-border flex flex-col md:flex-row md:items-start justify-between gap-4">
-              <div className="w-full md:w-72 lg:w-80 shrink-0 space-y-0.5">
-                <div className="flex items-center gap-1.5">
-                  <label className="text-sm font-medium text-foreground">
-                    Your bio
-                  </label>
-                  <HelpCircle
-                    size={14}
-                    className="text-muted-foreground hover:text-foreground transition-colors cursor-help"
-                  />
-                </div>
-                <p className="text-xs text-muted-foreground">
-                  Write a short introduction.
-                </p>
-              </div>
-              <div className="flex-1 max-w-xl space-y-2">
-                <div className="flex items-center gap-1 text-muted-foreground pb-1">
-                  <button
-                    type="button"
-                    onClick={() => applyFormat('bold')}
-                    className="p-1.5 hover:text-foreground hover:bg-muted rounded transition-colors cursor-pointer"
-                    title="Bold"
-                  >
-                    <Bold size={15} />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => applyFormat('italic')}
-                    className="p-1.5 hover:text-foreground hover:bg-muted rounded transition-colors cursor-pointer"
-                    title="Italic"
-                  >
-                    <Italic size={15} />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => applyFormat('underline')}
-                    className="p-1.5 hover:text-foreground hover:bg-muted rounded transition-colors cursor-pointer"
-                    title="Underline"
-                  >
-                    <Underline size={15} />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => applyFormat('link')}
-                    className="p-1.5 hover:text-foreground hover:bg-muted rounded transition-colors cursor-pointer"
-                    title="Insert Link"
-                  >
-                    <Link2 size={15} />
-                  </button>
-                  <span className="h-4 w-px bg-border mx-1" />
-                  <button
-                    type="button"
-                    onClick={() => applyFormat('align-left')}
-                    className="p-1.5 hover:text-foreground hover:bg-muted rounded transition-colors cursor-pointer"
-                    title="Align Left"
-                  >
-                    <AlignLeft size={15} />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => applyFormat('align-center')}
-                    className="p-1.5 hover:text-foreground hover:bg-muted rounded transition-colors cursor-pointer"
-                    title="Align Center"
-                  >
-                    <AlignCenter size={15} />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => applyFormat('list')}
-                    className="p-1.5 hover:text-foreground hover:bg-muted rounded transition-colors cursor-pointer"
-                    title="Bulleted List"
-                  >
-                    <List size={15} />
-                  </button>
-                </div>
-
-                <textarea
-                  rows={4}
-                  value={bio}
-                  onChange={(e) => setBio(e.target.value)}
-                  placeholder="Tell landlords or tenants a bit about yourself..."
-                  className="w-full bg-card/60 dark:bg-zinc-950/60 border border-border rounded-lg p-3.5 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-ring resize-y leading-relaxed shadow-2xs transition-colors"
-                />
-
-                <p className="text-xs text-muted-foreground">
-                  {Math.max(0, 400 - bio.length)} characters left
-                </p>
-              </div>
-            </div>
-
-            {/* Row 5: Job title */}
-            <div className="py-5 border-b border-border flex flex-col md:flex-row md:items-start justify-between gap-4">
-              <div className="w-full md:w-72 lg:w-80 shrink-0">
-                <label className="text-sm font-medium text-foreground">
-                  Job title
-                </label>
-              </div>
-              <div className="flex-1 max-w-xl space-y-3">
-                <input
-                  type="text"
-                  value={jobTitle}
-                  onChange={(e) => setJobTitle(e.target.value)}
-                  placeholder="Software Engineer"
-                  className="w-full px-3.5 py-2 text-sm bg-card/60 dark:bg-zinc-950/60 border border-border rounded-lg text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-ring shadow-2xs transition-colors"
-                />
-                <label className="flex items-center gap-2.5 cursor-pointer select-none">
-                  <input
-                    type="checkbox"
-                    checked={showJobTitle}
-                    onChange={(e) => setShowJobTitle(e.target.checked)}
-                    className="h-4 w-4 rounded border-border text-foreground accent-primary focus:ring-ring"
-                  />
-                  <span className="text-sm text-muted-foreground">
-                    Show my job title in my profile
-                  </span>
-                </label>
-              </div>
-            </div>
-
-            {/* Row 6: Alternative contact email */}
-            <div className="py-5 border-b border-border flex flex-col md:flex-row md:items-start justify-between gap-4">
-              <div className="w-full md:w-72 lg:w-80 shrink-0 space-y-0.5">
-                <label className="text-sm font-medium text-foreground">
-                  Alternative contact email
-                </label>
-                <p className="text-xs text-muted-foreground">
-                  Enter an alternative email if you&apos;d like to receive notifications elsewhere.
-                </p>
-              </div>
-              <div className="flex-1 max-w-xl">
-                <div className="relative">
-                  <Mail
-                    size={16}
-                    className="absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none"
-                  />
-                  <input
-                    type="email"
-                    value={altEmail}
-                    onChange={(e) => setAltEmail(e.target.value)}
-                    placeholder="you@example.com"
-                    className="w-full pl-10 pr-3.5 py-2 text-sm bg-card/60 dark:bg-zinc-950/60 border border-border rounded-lg text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-ring shadow-2xs transition-colors"
-                  />
-                </div>
-              </div>
-            </div>
-
-            {/* Form Action Buttons */}
-            <div className="pt-6 flex items-center justify-end gap-3">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => {
-                  setWebsite('');
-                  setBio('');
-                  setJobTitle('');
-                  setAltEmail('');
-                  showToast('Changes discarded', 'info');
-                }}
-                className="cursor-pointer"
-              >
-                Cancel
-              </Button>
-              <Button
-                type="submit"
-                disabled={isSaving}
-                className="cursor-pointer"
-              >
-                {isSaving ? 'Saving...' : 'Save changes'}
-              </Button>
-            </div>
-          </form>
-        )}
-
         {/* Tab: My details */}
         {activeTab === 'my-details' && (
           <div className="space-y-6 pt-6">

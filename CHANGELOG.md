@@ -5,6 +5,19 @@ All notable changes to RentMatch AI will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.0] - 2026-12-03
+
+### Added
+- Mandatory `LandlordPhoneModal` prompt for landlords without a saved phone number (including Google OAuth accounts) and server-side/client-side property creation lock until a valid 10-digit WhatsApp/phone number is added.
+
+### Changed
+- Rebuilt `/dashboard/compare` into a side-by-side 2-property specification comparison (without photos) with top dropdown selectors preventing selection of the same property in both columns.
+- Removed the secondary `Gallery view` box from `/properties/[id]` while preserving the main property thumbnail and `See all photos` modal.
+
+### Removed
+- Removed the smaller duplicate footer from `/` (`frontend/src/app/page.tsx`), leaving the primary global footer in `RootClientLayout`.
+- Removed the `Profile` tab from `/settings`, leaving `My details` and `Password`.
+
 ## [0.9.2] - 2026-12-03
 
 ### Changed

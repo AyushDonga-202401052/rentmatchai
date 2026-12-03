@@ -4,7 +4,7 @@ import React from 'react';
 import { usePathname } from 'next/navigation';
 import { Home, Check } from 'lucide-react';
 import { Navbar, BrandLogo } from '../components/layout';
-import { AuthModal } from '../components/auth';
+import { AuthModal, LandlordPhoneModal } from '../components/auth';
 import { PropertyFormModal, DeleteConfirmModal, EnquiryModal } from '../components/property';
 import { ToastNotification } from '../components/feedback';
 import { DevToolbar } from '../components/dev/DevToolbar';
@@ -84,6 +84,8 @@ export default function RootClientLayout({ children }: { children: React.ReactNo
     isEnquiryModalOpen,
     enquiryProperty,
     closeEnquiryModal,
+    isPhonePromptOpen,
+    closePhonePrompt,
     refreshProperties,
     showToast
   } = useProperty();
@@ -147,6 +149,12 @@ export default function RootClientLayout({ children }: { children: React.ReactNo
           onClose={closeEnquiryModal}
         />
       )}
+
+      {/* Mandatory Landlord Phone Prompt */}
+      <LandlordPhoneModal
+        isOpen={isPhonePromptOpen}
+        onClose={closePhonePrompt}
+      />
 
       {/* Floating Toast Notification */}
       <ToastNotification toast={toast} onClose={clearToast} />

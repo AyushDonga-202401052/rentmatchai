@@ -40,9 +40,11 @@ export default function LandlordPropertiesView() {
     openEditProperty,
     openDeleteProperty,
     togglePropertyStatus,
+    openPhonePrompt,
     saved,
     toggleSave,
   } = useProperty();
+  const hasValidPhone = Boolean(user?.phone && user.phone.replace(/\D/g, '').length >= 10);
   const { navigateWithCurtains } = usePageCurtains();
 
   const [viewMode, setViewMode] = useState<'table' | 'grid'>('table');
@@ -109,6 +111,27 @@ export default function LandlordPropertiesView() {
 
   return (
     <div className="w-full max-w-7xl mx-auto space-y-8 select-none">
+      {isLister && !hasValidPhone && (
+        <div className="rounded-xl border border-amber-300/80 dark:border-amber-800/70 bg-amber-50/80 dark:bg-amber-950/30 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="space-y-0.5">
+            <p className="text-sm font-bold text-amber-950 dark:text-amber-200">
+              Add Your Phone Number to List Properties
+            </p>
+            <p className="text-xs text-amber-800 dark:text-amber-300/90">
+              Landlords must add a valid WhatsApp / phone number before adding any property.
+            </p>
+          </div>
+          <Button
+            type="button"
+            size="sm"
+            onClick={openPhonePrompt}
+            className="shrink-0 rounded-lg cursor-pointer"
+          >
+            Add Phone Number
+          </Button>
+        </div>
+      )}
+
       {/* 1. Page Header & Actions */}
       <div className="relative overflow-hidden rounded-xl border border-zinc-200/90 dark:border-zinc-800/90 bg-white/80 dark:bg-zinc-900/60 backdrop-blur-md p-6 sm:p-8 shadow-xs">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">

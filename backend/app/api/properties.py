@@ -1,3 +1,4 @@
+import re
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile, status
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
@@ -618,6 +619,11 @@ def create_property(
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Only landlords can create property listings.",
+        )
+    if len(re.sub(r"\D", "", current_user.phone or "")) < 10:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Please add your WhatsApp / phone number before adding a property.",
         )
 
     data = property_in.model_dump()

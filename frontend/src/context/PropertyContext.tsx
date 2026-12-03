@@ -2,7 +2,7 @@
 
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { PropertyService } from '../services/propertyService';
-import { buildLandlordWhatsAppUrl } from '../utils/whatsapp';
+import { buildLandlordWhatsAppUrl, formatWhatsAppPhone } from '../utils/whatsapp';
 import { PROPERTY_STATUS, USER_ROLES, type Property } from '../constants/initialData';
 import { useAuth } from './AuthContext';
 import { useToast } from '@/src/components/ui/notifications';
@@ -49,6 +49,11 @@ interface PropertyContextValue {
 
   // Property Status Lifecycle Toggle
   togglePropertyStatus: (propertyId: string) => Promise<void>;
+
+  // Mandatory Landlord Phone Prompt
+  isPhonePromptOpen: boolean;
+  openPhonePrompt: () => void;
+  closePhonePrompt: () => void;
 }
 
 const PropertyContext = createContext<PropertyContextValue | null>(null);
@@ -88,6 +93,9 @@ export function PropertyProvider({ children }: { children: React.ReactNode }) {
 
   const [isEnquiryModalOpen, setIsEnquiryModalOpen] = useState(false);
   const [enquiryProperty, setEnquiryProperty] = useState<Property | null>(null);
+
+  const [isPhonePromptOpen, setIsPhonePromptOpen] = useState(false);
+  const promptedLandlordRef = React.useRef<string | null>(null);
 
   const { notify } = useToast();
 
@@ -209,6 +217,25 @@ export function PropertyProvider({ children }: { children: React.ReactNode }) {
     return saved.includes(propertyId);
   }, [saved]);
 
+  const openPhonePrompt = useCallback(() => {
+    setIsPhonePromptOpen(true);
+  }, []);
+
+  const closePhonePrompt = useCallback(() => {
+    setIsPhonePromptOpen(false);
+  }, []);
+
+  useEffect(() => {
+    if (authLoading || !isAuthenticated || !isLister || !user?.id) {
+      if (!isAuthenticated) promptedLandlordRef.current = null;
+      return;
+    }
+    if (!formatWhatsAppPhone(user.phone) && promptedLandlordRef.current !== String(user.id)) {
+      promptedLandlordRef.current = String(user.id);
+      setIsPhonePromptOpen(true);
+    }
+  }, [authLoading, isAuthenticated, isLister, user]);
+
   // Add Property Handler
   const openAddProperty = useCallback(() => {
     if (!isAuthenticated) {
@@ -222,9 +249,15 @@ export function PropertyProvider({ children }: { children: React.ReactNode }) {
       return;
     }
 
+    if (!formatWhatsAppPhone(user?.phone)) {
+      showToast('Please add your WhatsApp / phone number before adding any property.', 'error');
+      setIsPhonePromptOpen(true);
+      return;
+    }
+
     setEditingProperty(null);
     setIsPropertyModalOpen(true);
-  }, [isAuthenticated, isLister, openAuthModal, showToast]);
+  }, [isAuthenticated, isLister, user?.phone, openAuthModal, showToast]);
 
   // Edit Property Handler
   const openEditProperty = useCallback((property: Property) => {
@@ -350,7 +383,10 @@ export function PropertyProvider({ children }: { children: React.ReactNode }) {
         enquiryProperty,
         openEnquiry,
         closeEnquiryModal,
-        togglePropertyStatus
+        togglePropertyStatus,
+        isPhonePromptOpen,
+        openPhonePrompt,
+        closePhonePrompt,
       }}
     >
       {children}
