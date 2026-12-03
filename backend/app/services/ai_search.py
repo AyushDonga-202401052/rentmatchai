@@ -17,6 +17,12 @@ from sqlalchemy.orm import Session
 from app.core.config import settings
 from app.db.models import Amenity, Property, PropertyAmenity, RentalPreference
 from app.schemas.ai_search import ParsedSearchFilters, PropertyMatchCard
+from app.services.embeddings import (
+    EMBEDDING_MODEL,
+    build_property_embedding_text,
+    cosine_similarity,
+    generate_embedding,
+)
 
 logger = logging.getLogger("rentmatch.ai_search")
 
@@ -698,8 +704,25 @@ class SearchMatchOutcome:
     suggested_match_count: int = 0
 
 
+def _has_structured_filters(filters: ParsedSearchFilters) -> bool:
+    """Return True if any deterministic constraint was extracted from the query or preferences."""
+    return any(
+        [
+            filters.budget_min is not None,
+            filters.budget_max is not None,
+            filters.bedrooms is not None,
+            bool(filters.localities),
+            bool(filters.landmark),
+            bool(filters.city),
+            filters.furnishing_status is not None,
+            filters.property_type is not None,
+            bool(filters.keywords),
+        ]
+    )
+
+
 def _compute_smart_recovery(
-    scored: list[tuple[int, float, Property, list[str], Optional[str]]],
+    scored: list[tuple[int, float, Property, list[str], Optional[str], Optional[int]]],
 ) -> tuple[Optional[int], Optional[int], int]:
     """Compute highest score, clean multiple-of-5 recovery threshold, and matching count."""
     if not scored:
@@ -719,8 +742,9 @@ def search_and_score_properties(
     filters: ParsedSearchFilters,
     user_id: Any,
     min_match_score: int = MATCH_SCORE_THRESHOLD,
+    query_text: Optional[str] = None,
 ) -> SearchMatchOutcome:
-    """Query published DB listings, score deterministically, and return all matches > min_match_score sorted descending."""
+    """Query published DB listings, combine rule + semantic similarity scores, and return matches > min_match_score."""
     published = list(
         db.execute(select(Property).where(Property.status == "published")).scalars().all()
     )
@@ -753,15 +777,55 @@ def search_and_score_properties(
 
     amenities_by_prop = _load_property_amenities(db, [p.id for p in published])
     stats = compute_locality_stats(published, effective_filters.localities)
+    has_structured = _has_structured_filters(effective_filters)
 
-    scored: list[tuple[int, float, Property, list[str], Optional[str]]] = []
+    query_vec: Optional[list[float]] = None
+    if query_text and query_text.strip():
+        query_vec = generate_embedding(query_text.strip())
+
+    embeddings_updated = False
+    scored: list[tuple[int, float, Property, list[str], Optional[str], Optional[int]]] = []
     for prop in published:
-        score, reasons, distance_note = _score_property(
+        prop_amenities = amenities_by_prop.get(prop.id, [])
+        rule_score, reasons, distance_note = _score_property(
             prop,
-            amenities_by_prop.get(prop.id, []),
+            prop_amenities,
             effective_filters,
         )
-        scored.append((score, float(prop.monthly_rent), prop, reasons, distance_note))
+
+        semantic_score: Optional[int] = None
+        prop_vec = prop.embedding if isinstance(prop.embedding, list) and prop.embedding else None
+        if prop_vec is None and query_vec is not None and settings.GEMINI_API_KEY:
+            emb_text = build_property_embedding_text(prop, prop_amenities)
+            generated_vec = generate_embedding(emb_text)
+            if generated_vec:
+                prop.embedding = generated_vec
+                prop.embedding_model = EMBEDDING_MODEL
+                prop_vec = generated_vec
+                embeddings_updated = True
+
+        if query_vec is not None and prop_vec is not None:
+            raw_sim = max(0.0, min(1.0, cosine_similarity(query_vec, prop_vec)))
+            semantic_score = max(0, min(100, round(raw_sim * 100)))
+            if has_structured:
+                # Hybrid blend: 70% deterministic constraints + 30% semantic similarity
+                final_score = round(0.70 * rule_score + 0.30 * semantic_score)
+            else:
+                # Purely descriptive query: 80% semantic similarity + 20% baseline
+                final_score = round(0.80 * semantic_score + 0.20 * rule_score)
+            final_score = max(0, min(100, final_score))
+            if semantic_score >= 60:
+                reasons.append(f"Semantic similarity: {semantic_score}%")
+        else:
+            final_score = rule_score
+
+        scored.append((final_score, float(prop.monthly_rent), prop, reasons, distance_note, semantic_score))
+
+    if embeddings_updated:
+        try:
+            db.flush()
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("Failed to flush lazy property embeddings: %s", exc)
 
     scored.sort(key=lambda item: (-item[0], item[1]))
     highest_available_score = scored[0][0] if scored else None
@@ -776,7 +840,7 @@ def search_and_score_properties(
         highest_available_score, suggested_threshold, suggested_match_count = _compute_smart_recovery(scored)
 
     cards: list[PropertyMatchCard] = []
-    for idx, (score, rent, prop, reasons, distance_note) in enumerate(selected):
+    for idx, (score, rent, prop, reasons, distance_note, semantic_score) in enumerate(selected):
         loc_base = prop.locality or prop.city
         location_display = f"{loc_base} • {distance_note}" if distance_note else (
             f"{prop.locality}, {prop.city}" if prop.locality else prop.city
@@ -800,6 +864,7 @@ def search_and_score_properties(
                 furnishing_status=prop.furnishing_status,
                 property_type=prop.property_type,
                 matchScore=score,
+                semanticScore=semantic_score,
                 badge=badge,
                 match_reasons=reasons,
             )

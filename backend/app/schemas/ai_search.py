@@ -85,6 +85,7 @@ class PropertyMatchCard(BaseModel):
     furnishing_status: Optional[str] = None
     property_type: str
     matchScore: int = Field(ge=0, le=100)
+    semanticScore: Optional[int] = Field(default=None, ge=0, le=100)
     badge: Optional[str] = None
     match_reasons: list[str] = Field(default_factory=list)
 

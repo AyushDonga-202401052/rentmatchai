@@ -185,6 +185,7 @@ def run_ai_search(
             filters=filters,
             user_id=current_user.id,
             min_match_score=payload.min_match_score,
+            query_text=payload.query,
         )
         cards = outcome.cards
         visit_questions_block = None
