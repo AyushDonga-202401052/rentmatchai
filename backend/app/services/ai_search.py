@@ -18,8 +18,6 @@ from app.core.config import settings
 from app.db.models import Amenity, Property, PropertyAmenity, RentalPreference
 from app.schemas.ai_search import ParsedSearchFilters, PropertyMatchCard
 from app.services.embeddings import (
-    EMBEDDING_MODEL,
-    build_property_embedding_text,
     cosine_similarity,
     generate_embedding,
 )
@@ -783,7 +781,6 @@ def search_and_score_properties(
     if query_text and query_text.strip():
         query_vec = generate_embedding(query_text.strip())
 
-    embeddings_updated = False
     scored: list[tuple[int, float, Property, list[str], Optional[str], Optional[int]]] = []
     for prop in published:
         prop_amenities = amenities_by_prop.get(prop.id, [])
@@ -795,14 +792,6 @@ def search_and_score_properties(
 
         semantic_score: Optional[int] = None
         prop_vec = prop.embedding if isinstance(prop.embedding, list) and prop.embedding else None
-        if prop_vec is None and query_vec is not None and settings.GEMINI_API_KEY:
-            emb_text = build_property_embedding_text(prop, prop_amenities)
-            generated_vec = generate_embedding(emb_text)
-            if generated_vec:
-                prop.embedding = generated_vec
-                prop.embedding_model = EMBEDDING_MODEL
-                prop_vec = generated_vec
-                embeddings_updated = True
 
         if query_vec is not None and prop_vec is not None:
             raw_sim = max(0.0, min(1.0, cosine_similarity(query_vec, prop_vec)))
@@ -820,12 +809,6 @@ def search_and_score_properties(
             final_score = rule_score
 
         scored.append((final_score, float(prop.monthly_rent), prop, reasons, distance_note, semantic_score))
-
-    if embeddings_updated:
-        try:
-            db.flush()
-        except Exception as exc:  # noqa: BLE001
-            logger.warning("Failed to flush lazy property embeddings: %s", exc)
 
     scored.sort(key=lambda item: (-item[0], item[1]))
     highest_available_score = scored[0][0] if scored else None
