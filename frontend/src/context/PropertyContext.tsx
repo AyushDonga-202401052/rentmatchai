@@ -2,7 +2,7 @@
 
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { PropertyService } from '../services/propertyService';
-import { buildLandlordWhatsAppUrl } from '../utils/whatsapp';
+import { buildLandlordWhatsAppUrl, formatWhatsAppPhone } from '../utils/whatsapp';
 import { PROPERTY_STATUS, USER_ROLES, type Property } from '../constants/initialData';
 import { useAuth } from './AuthContext';
 import { useToast } from '@/src/components/ui/notifications';
@@ -49,6 +49,11 @@ interface PropertyContextValue {
 
   // Property Status Lifecycle Toggle
   togglePropertyStatus: (propertyId: string) => Promise<void>;
+
+  // Mandatory Landlord Phone Prompt
+  isPhonePromptOpen: boolean;
+  openPhonePrompt: () => void;
+  closePhonePrompt: () => void;
 }
 
 const PropertyContext = createContext<PropertyContextValue | null>(null);
@@ -88,6 +93,9 @@ export function PropertyProvider({ children }: { children: React.ReactNode }) {
 
   const [isEnquiryModalOpen, setIsEnquiryModalOpen] = useState(false);
   const [enquiryProperty, setEnquiryProperty] = useState<Property | null>(null);
+
+  const [isPhonePromptOpen, setIsPhonePromptOpen] = useState(false);
+  const promptedLandlordRef = React.useRef<string | null>(null);
 
   const { notify } = useToast();
 
@@ -209,6 +217,25 @@ export function PropertyProvider({ children }: { children: React.ReactNode }) {
     return saved.includes(propertyId);
   }, [saved]);
 
+  const openPhonePrompt = useCallback(() => {
+    setIsPhonePromptOpen(true);
+  }, []);
+
+  const closePhonePrompt = useCallback(() => {
+    setIsPhonePromptOpen(false);
+  }, []);
+
+  useEffect(() => {
+    if (authLoading || !isAuthenticated || !isLister || !user?.id) {
+      if (!isAuthenticated) promptedLandlordRef.current = null;
+      return;
+    }
+    if (!formatWhatsAppPhone(user.phone, 10) && promptedLandlordRef.current !== String(user.id)) {
+      promptedLandlordRef.current = String(user.id);
+      setIsPhonePromptOpen(true);
+    }
+  }, [authLoading, isAuthenticated, isLister, user]);
+
   // Add Property Handler
   const openAddProperty = useCallback(() => {
     if (!isAuthenticated) {
@@ -222,9 +249,15 @@ export function PropertyProvider({ children }: { children: React.ReactNode }) {
       return;
     }
 
+    if (!formatWhatsAppPhone(user?.phone, 10)) {
+      showToast('Please add your WhatsApp / phone number before adding any property.', 'error');
+      setIsPhonePromptOpen(true);
+      return;
+    }
+
     setEditingProperty(null);
     setIsPropertyModalOpen(true);
-  }, [isAuthenticated, isLister, openAuthModal, showToast]);
+  }, [isAuthenticated, isLister, user?.phone, openAuthModal, showToast]);
 
   // Edit Property Handler
   const openEditProperty = useCallback((property: Property) => {
@@ -303,16 +336,31 @@ export function PropertyProvider({ children }: { children: React.ReactNode }) {
     }
   }, [user, token, properties, refreshProperties, showToast]);
 
-  // Open WhatsApp with the landlord's phone number and pre-filled message when available, else fallback to EnquiryModal
-  const openEnquiry = useCallback((property: Property) => {
-    const whatsappUrl = buildLandlordWhatsAppUrl(property);
-    if (whatsappUrl && typeof window !== 'undefined') {
-      window.open(whatsappUrl, '_blank', 'noopener,noreferrer');
+  // Open WhatsApp directly with the landlord's phone number and pre-filled message (never open the Send Enquiry modal)
+  const openEnquiry = useCallback(async (property: Property) => {
+    const directUrl = buildLandlordWhatsAppUrl(property);
+    if (directUrl && typeof window !== 'undefined') {
+      window.open(directUrl, '_blank', 'noopener,noreferrer');
       return;
     }
-    setEnquiryProperty(property);
-    setIsEnquiryModalOpen(true);
-  }, []);
+
+    try {
+      const freshProperty = await PropertyService.getProperty(property.id, token, user);
+      const freshUrl = buildLandlordWhatsAppUrl(freshProperty);
+      if (freshUrl && typeof window !== 'undefined') {
+        window.open(freshUrl, '_blank', 'noopener,noreferrer');
+        return;
+      }
+    } catch {
+      // Ignore refresh error and fall through to toast notice
+    }
+
+    showToast(
+      'Landlord WhatsApp number is not available for this property yet.',
+      'info',
+      'WhatsApp Unavailable',
+    );
+  }, [token, user, showToast]);
 
   const closeEnquiryModal = useCallback(() => {
     setIsEnquiryModalOpen(false);
@@ -350,7 +398,10 @@ export function PropertyProvider({ children }: { children: React.ReactNode }) {
         enquiryProperty,
         openEnquiry,
         closeEnquiryModal,
-        togglePropertyStatus
+        togglePropertyStatus,
+        isPhonePromptOpen,
+        openPhonePrompt,
+        closePhonePrompt,
       }}
     >
       {children}

@@ -32,6 +32,7 @@ interface ApiProperty {
   locality?: string | null;
   city: string;
   state: string;
+  postal_code?: string | null;
   available_from?: string | null;
   status: string;
   image_url?: string | null;
@@ -69,6 +70,7 @@ export interface PropertyFormData {
   deposit?: string | number;
   location?: string;
   addressLine?: string;
+  pincode?: string;
   bedrooms?: string | number;
   bathrooms?: string | number;
   sqft?: string | number;
@@ -144,6 +146,7 @@ function mapProperty(apiProperty: ApiProperty, user?: User | null): Property {
     furnishing: apiProperty.furnishing_status || 'Unfurnished',
     location: [apiProperty.locality, apiProperty.city].filter(Boolean).join(', '),
     addressLine: apiProperty.address_line || '',
+    pincode: apiProperty.postal_code?.trim() || '',
     amenities: Array.isArray(apiProperty.amenities) ? apiProperty.amenities : [],
     status: apiProperty.status === 'published' ? PROPERTY_STATUS.ACTIVE : PROPERTY_STATUS.INACTIVE,
     availableFrom: apiProperty.available_from || 'Available now',
@@ -191,6 +194,7 @@ function mapPropertyInput(data: PropertyFormData, partial = false): Record<strin
   add('sqft', 'area_sqft', data.sqft ? Number(data.sqft) : null);
   add('furnishing', 'furnishing_status', data.furnishing?.toLowerCase().replace('fully ', ''));
   add('addressLine', 'address_line', data.addressLine?.trim() || null);
+  add('pincode', 'postal_code', data.pincode?.trim() || null);
   add('location', 'city', location.city);
   add('location', 'locality', location.locality);
   if (!partial) result.state = location.state;
@@ -226,6 +230,9 @@ export const PropertyValidator = {
     }
     if (!(Number(data.rent) > 0)) errors.rent = 'Please enter a valid monthly rent greater than 0.';
     if (!data.location?.trim() || data.location.trim().length < 3) errors.location = 'Please enter a location or locality.';
+    if (data.pincode?.trim() && !/^[A-Za-z0-9\s-]{4,12}$/.test(data.pincode.trim())) {
+      errors.pincode = 'Please enter a valid pincode (4–12 characters).';
+    }
     if (!(Number(data.bedrooms) >= 1)) errors.bedrooms = 'Bedrooms count must be at least 1.';
     if (!data.propertyType) errors.propertyType = 'Please select a property type.';
     return { isValid: Object.keys(errors).length === 0, errors };

@@ -324,6 +324,30 @@ def test_tenant_cannot_create_listing(image_env):
     assert db.query(Property).count() == 0
 
 
+def test_landlord_without_phone_cannot_create_property(image_env):
+    client, db, landlord = image_env
+    landlord.phone = None
+    db.commit()
+
+    response = client.post(
+        "/api/v1/properties/",
+        json={
+            "title": "Blocked Without Phone",
+            "description": "A valid property description for phone gating test.",
+            "property_type": "apartment",
+            "monthly_rent": 18500,
+            "bedrooms": 2,
+            "bathrooms": 1,
+            "city": "Gandhinagar",
+            "state": "Gujarat",
+        },
+    )
+
+    assert response.status_code == 403
+    assert response.json()["detail"] == "Please add your WhatsApp / phone number before adding a property."
+    assert db.query(Property).count() == 0
+
+
 @pytest.mark.parametrize(
     ("field", "value"),
     [

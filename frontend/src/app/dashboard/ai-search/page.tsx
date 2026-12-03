@@ -355,14 +355,7 @@ export default function AISearchPage() {
         {/* Sub-header inside Chat Pane */}
         <div className="h-12 border-b border-zinc-200 dark:border-zinc-800/80 px-4 sm:px-6 flex items-center justify-between bg-white/80 dark:bg-zinc-900/40 backdrop-blur-xs shrink-0 transition-colors duration-200">
           <div className="flex items-center gap-2 text-xs">
-            <span className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-zinc-100 dark:bg-zinc-800 text-zinc-800 dark:text-zinc-200 border border-zinc-200 dark:border-zinc-700/60 font-semibold">
-              <Sparkles size={13} className="text-zinc-700 dark:text-zinc-300" />
-              <span>RentMatch AI Agent</span>
-            </span>
-            <span className="text-zinc-400 dark:text-zinc-500 hidden sm:inline">•</span>
-            <span className="text-zinc-500 dark:text-zinc-400 hidden sm:inline text-[11px]">
-              Natural language rental search · Pan-India
-            </span>
+          
           </div>
 
           <div className="flex items-center gap-2">

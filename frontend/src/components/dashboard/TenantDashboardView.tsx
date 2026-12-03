@@ -103,7 +103,7 @@ export default function TenantDashboardView() {
 
           <button
             type="button"
-            onClick={() => navigateWithCurtains('/settings?tab=profile', 'Settings')}
+            onClick={() => navigateWithCurtains('/settings?tab=my-details', 'Settings')}
             className="inline-flex items-center gap-1.5 text-zinc-600 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white transition-colors cursor-pointer font-medium active:scale-95"
           >
             <SlidersHorizontal size={13} />

@@ -143,9 +143,14 @@ export default function PropertyCard({
       <div className="p-5 flex flex-col flex-1 bg-white dark:bg-zinc-900">
         {/* Locality Kicker */}
         <div className="flex items-center justify-between gap-2 text-[11px] font-semibold tracking-wider uppercase text-zinc-500 dark:text-zinc-400 mb-1.5">
-          <span className="flex items-center gap-1 min-w-0 truncate">
+          <span className="flex items-center gap-1 min-w-0">
             <MapPin size={12} className="text-zinc-400 shrink-0" />
             <span className="truncate">{p.location}</span>
+            {p.pincode && (
+              <span className="shrink-0 font-mono text-zinc-500 dark:text-zinc-400">
+                · {p.pincode}
+              </span>
+            )}
           </span>
           {p.furnishing && (
             <span className="text-[10px] font-medium tracking-normal text-zinc-600 dark:text-zinc-400 shrink-0">

@@ -155,6 +155,8 @@ function DashboardExploreContent() {
         p.location.toLowerCase().includes(q) ||
         p.description?.toLowerCase().includes(q) ||
         (p.amenities || []).some((a) => a.toLowerCase().includes(q));
+        (p.pincode && p.pincode.toLowerCase().includes(q)) ||
+        p.description?.toLowerCase().includes(q);
 
       return locMatch && maxRent && bedMatch && furnMatch && verifiedMatch && textMatch;
     });
@@ -210,9 +212,6 @@ function DashboardExploreContent() {
       <div className="flex flex-col gap-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-zinc-900 dark:text-white">
-              Find Properties
-            </h2>
             <p className="text-xs sm:text-sm text-zinc-500 dark:text-zinc-400 mt-0.5">
               Explore verified direct-owner listings across India with zero brokerage.
             </p>

@@ -28,6 +28,11 @@ def normalize_amenity_list(values: Optional[List[str]]) -> Optional[List[str]]:
             seen.add(key)
             cleaned.append(name[:100])
     return cleaned
+def _normalize_postal_code(value: Optional[str]) -> Optional[str]:
+    if value is None:
+        return None
+    cleaned = value.strip()
+    return cleaned or None
 
 
 class PropertyBase(BaseModel):
@@ -56,6 +61,11 @@ class PropertyBase(BaseModel):
         if not value.strip():
             raise ValueError("Field must not be blank.")
         return value
+
+    @field_validator("postal_code")
+    @classmethod
+    def normalize_postal_code(cls, value: Optional[str]) -> Optional[str]:
+        return _normalize_postal_code(value)
 
     @model_validator(mode="after")
     def validate_coordinate_pair(self):
@@ -153,6 +163,11 @@ class PropertyUpdate(BaseModel):
         if value is not None and not value.strip():
             raise ValueError("Field must not be blank.")
         return value
+
+    @field_validator("postal_code")
+    @classmethod
+    def normalize_postal_code(cls, value: Optional[str]) -> Optional[str]:
+        return _normalize_postal_code(value)
 
 
 class PropertyResponse(PropertyBase):

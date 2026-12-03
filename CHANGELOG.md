@@ -5,6 +5,35 @@ All notable changes to RentMatch AI will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.0] - 2026-12-03
+
+### Added
+- Optional **Pincode** input in `PropertyFormModal` (Add/Edit Property) persisted to backend `postal_code` with whitespace/blank normalization and client-side length/character validation.
+- Pincode display across property listings (`PropertyCard`, `LandlordPropertiesView` grid & table views, `LandlordDashboardView`, `/dashboard/compare`, and `/properties/[id]`) and pincode search matching in Explore, Shortlist, and My Properties.
+
+## [1.0.1] - 2026-12-03
+
+### Fixed
+- Updated **Contact / Enquire** (`PropertyContext.openEnquiry`) to fetch fresh property details if `listerPhone` is missing, open WhatsApp directly with the landlord's phone number and pre-filled message, and never fall back to opening the **Send Enquiry** modal prompt.
+
+## [1.0.0] - 2026-12-03
+
+### Added
+- Mandatory `LandlordPhoneModal` prompt for landlords without a saved phone number (including Google OAuth accounts) and server-side/client-side property creation lock until a valid 10-digit WhatsApp/phone number is added.
+
+### Changed
+- Rebuilt `/dashboard/compare` into a side-by-side 2-property specification comparison (without photos) with top dropdown selectors preventing selection of the same property in both columns.
+- Removed the secondary `Gallery view` box from `/properties/[id]` while preserving the main property thumbnail and `See all photos` modal.
+
+### Removed
+- Removed the smaller duplicate footer from `/` (`frontend/src/app/page.tsx`), leaving the primary global footer in `RootClientLayout`.
+- Removed the `Profile` tab from `/settings`, leaving `My details` and `Password`.
+
+## [0.9.2] - 2026-12-03
+
+### Changed
+- Removed the **All photos** upload group from `PropertyFormModal` so landlords upload directly into **Washroom**, **Hall**, **Kitchen**, and **Outdoor**, with support for selecting and uploading multiple photos per room group at once.
+
 ## [0.9.1] - 2026-12-03
 
 ### Changed

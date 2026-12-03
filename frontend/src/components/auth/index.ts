@@ -6,4 +6,5 @@ export { default as ForgotPasswordModal } from './ForgotPasswordModal';
 export { default as VerifyEmailOtpModal } from './VerifyEmailOtpModal';
 export { OtpInput } from './OtpInput';
 export { GoogleAuthButton } from './GoogleAuthButton';
+export { default as LandlordPhoneModal } from './LandlordPhoneModal';
 
