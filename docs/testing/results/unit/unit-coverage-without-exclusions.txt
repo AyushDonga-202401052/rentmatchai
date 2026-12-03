@@ -1,0 +1,46 @@
+........................................................................ [ 19%]
+...x.................................................................... [ 38%]
+........................................................................ [ 58%]
+........................................................................ [ 77%]
+..............................xxxxxx.................................... [ 97%]
+..........                                                               [100%]
+================================ tests coverage ================================
+_______________ coverage: platform linux, python 3.13.18-final-0 _______________
+
+Name                              Stmts   Miss Branch BrPart  Cover   Missing
+-----------------------------------------------------------------------------
+app/__init__.py                       0      0      0      0   100%
+app/api/__init__.py                   0      0      0      0   100%
+app/api/admin.py                     61      0     16      0   100%
+app/api/ai_search.py                147      0     36      0   100%
+app/api/auth.py                     242      0     60      0   100%
+app/api/deps.py                      30      0      8      0   100%
+app/api/profile.py                   82      0     24      0   100%
+app/api/properties.py               344      0    126      0   100%
+app/core/__init__.py                  0      0      0      0   100%
+app/core/config.py                   53      0      6      0   100%
+app/core/database.py                 12      0      0      0   100%
+app/core/security.py                 36      0      6      0   100%
+app/create_admin.py                  28      0      6      0   100%
+app/db/__init__.py                    0      0      0      0   100%
+app/db/base.py                        3      0      0      0   100%
+app/db/models.py                    166      0      0      0   100%
+app/db/session.py                    13      0      2      0   100%
+app/main.py                          37      0      0      0   100%
+app/schemas/__init__.py               0      0      0      0   100%
+app/schemas/admin.py                 33      0      0      0   100%
+app/schemas/ai_search.py            140      0     34      0   100%
+app/schemas/auth.py                  24      0      0      0   100%
+app/schemas/profile.py               26      0      2      0   100%
+app/schemas/property.py             152      0     26      0   100%
+app/schemas/user.py                  30      0      2      0   100%
+app/schemas/visit_questions.py       15      0      0      0   100%
+app/services/account.py              10      0      4      0   100%
+app/services/ai_search.py           657      1    384      7    99%   295->297, 502->506, 519->521, 648->650, 652->654, 855->861, 1221
+app/services/email.py                64      0     18      0   100%
+app/services/embeddings.py           74      0     22      0   100%
+app/services/images.py               33      1     12      1    96%   42
+app/services/visit_questions.py     158      2     78      2    98%   143, 162
+-----------------------------------------------------------------------------
+TOTAL                              2670      4    872     10    99%
+363 passed, 7 xfailed in 29.96s

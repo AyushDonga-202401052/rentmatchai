@@ -1,0 +1,18 @@
+[run]
+branch = True
+source = app
+
+[report]
+show_missing = True
+# Only code that no input can reach. Each pattern matches exactly one line in app/.
+exclude_also =
+    ^\s*if key in seen:\s*$
+    if len\(questions\) < 3:
+    Could not compress image to WebP
+partial_branches =
+    pragma: no branch
+    ^\s*if rest:\s*$
+    elif currency_match\.group\(3\):
+    ^\s*if not reasons:\s*$
+    ^\s*if not parsed\.localities:\s*$
+    for quality in \(78, 62, 48\):

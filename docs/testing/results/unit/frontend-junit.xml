@@ -1,0 +1,1211 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<testsuites name="vitest tests" tests="590" failures="0" errors="0" time="127.167450486">
+    <testsuite name="unit-tests/context.test.tsx" timestamp="2026-12-03T17:40:20.203Z" hostname="vm" tests="31" failures="0" errors="0" skipped="0" time="1.714604871">
+        <testcase classname="unit-tests/context.test.tsx" name="hooks outside their provider &gt; useAuth throws" time="0.014959394">
+        </testcase>
+        <testcase classname="unit-tests/context.test.tsx" name="hooks outside their provider &gt; useProperty throws" time="0.001625742">
+        </testcase>
+        <testcase classname="unit-tests/context.test.tsx" name="AuthProvider &gt; starts signed out and refuses profile changes" time="0.071607979">
+        </testcase>
+        <testcase classname="unit-tests/context.test.tsx" name="AuthProvider &gt; opens and closes the sign-in window" time="0.057159269">
+        </testcase>
+        <testcase classname="unit-tests/context.test.tsx" name="AuthProvider &gt; login signs the user in, then logout clears it" time="0.061533799">
+        </testcase>
+        <testcase classname="unit-tests/context.test.tsx" name="AuthProvider &gt; register signs the user in, then logout clears it" time="0.058913828">
+        </testcase>
+        <testcase classname="unit-tests/context.test.tsx" name="AuthProvider &gt; loginWithGoogle signs the user in, then logout clears it" time="0.058719494">
+        </testcase>
+        <testcase classname="unit-tests/context.test.tsx" name="AuthProvider &gt; clears the session when restoring throws" time="0.055977675">
+        </testcase>
+        <testcase classname="unit-tests/context.test.tsx" name="AuthProvider &gt; ignores a session that arrives after unmount" time="0.001905596">
+        </testcase>
+        <testcase classname="unit-tests/context.test.tsx" name="PropertyProvider &gt; loads listings and shows only active ones as active" time="0.056026659">
+        </testcase>
+        <testcase classname="unit-tests/context.test.tsx" name="PropertyProvider &gt; reports a load failure" time="0.015150034">
+        </testcase>
+        <testcase classname="unit-tests/context.test.tsx" name="PropertyProvider &gt; reports a load failure" time="0.007896026">
+        </testcase>
+        <testcase classname="unit-tests/context.test.tsx" name="PropertyProvider &gt; keeps a visitor shortlist in the browser" time="0.068638214">
+        </testcase>
+        <testcase classname="unit-tests/context.test.tsx" name="PropertyProvider &gt; ignores a damaged saved list {" time="0.055680474">
+        </testcase>
+        <testcase classname="unit-tests/context.test.tsx" name="PropertyProvider &gt; ignores a damaged saved list {&quot;a&quot;:1}" time="0.056364242">
+        </testcase>
+        <testcase classname="unit-tests/context.test.tsx" name="PropertyProvider &gt; removes toasts after a few seconds or on request" time="0.078269301">
+        </testcase>
+        <testcase classname="unit-tests/context.test.tsx" name="PropertyProvider &gt; syncs the browser shortlist once after sign-in" time="0.05793256">
+        </testcase>
+        <testcase classname="unit-tests/context.test.tsx" name="PropertyProvider &gt; falls back to the browser list when the shortlist cannot load" time="0.057985193">
+        </testcase>
+        <testcase classname="unit-tests/context.test.tsx" name="PropertyProvider &gt; adds and removes on the server" time="0.076555155">
+        </testcase>
+        <testcase classname="unit-tests/context.test.tsx" name="PropertyProvider &gt; undoes a failed save" time="0.063258334">
+        </testcase>
+        <testcase classname="unit-tests/context.test.tsx" name="PropertyProvider &gt; undoes a failed save" time="0.064293161">
+        </testcase>
+        <testcase classname="unit-tests/context.test.tsx" name="PropertyProvider &gt; asks a visitor to sign in before adding a property" time="0.089707253">
+        </testcase>
+        <testcase classname="unit-tests/context.test.tsx" name="PropertyProvider &gt; does not let a tenant add a property" time="0.063937315">
+        </testcase>
+        <testcase classname="unit-tests/context.test.tsx" name="PropertyProvider &gt; asks a lister without a phone for one" time="0.063197632">
+        </testcase>
+        <testcase classname="unit-tests/context.test.tsx" name="PropertyProvider &gt; opens the add, edit and delete windows for the owner" time="0.084719215">
+        </testcase>
+        <testcase classname="unit-tests/context.test.tsx" name="PropertyProvider &gt; shows delete and status errors" time="0.064089459">
+        </testcase>
+        <testcase classname="unit-tests/context.test.tsx" name="PropertyProvider &gt; shows delete and status errors" time="0.066208253">
+        </testcase>
+        <testcase classname="unit-tests/context.test.tsx" name="PropertyProvider &gt; opens WhatsApp with the stored phone" time="0.066160442">
+        </testcase>
+        <testcase classname="unit-tests/context.test.tsx" name="PropertyProvider &gt; looks up a missing phone before giving up" time="0.056130307">
+        </testcase>
+        <testcase classname="unit-tests/context.test.tsx" name="PropertyProvider &gt; looks up a missing phone before giving up" time="0.058855537">
+        </testcase>
+        <testcase classname="unit-tests/context.test.tsx" name="PropertyProvider &gt; looks up a missing phone before giving up" time="0.058911586">
+        </testcase>
+    </testsuite>
+    <testsuite name="unit-tests/flows.test.tsx" timestamp="2026-12-03T17:40:20.209Z" hostname="vm" tests="36" failures="0" errors="0" skipped="0" time="15.349647332">
+        <testcase classname="unit-tests/flows.test.tsx" name="AI search page &gt; asks a question and shows the answer" time="0.254587104">
+        </testcase>
+        <testcase classname="unit-tests/flows.test.tsx" name="AI search page &gt; opens a saved search, saves its questions and manages history" time="1.257905255">
+        </testcase>
+        <testcase classname="unit-tests/flows.test.tsx" name="AI search page &gt; shows errors from every history action" time="0.320821519">
+        </testcase>
+        <testcase classname="unit-tests/flows.test.tsx" name="AI search page &gt; reports a failed question save and a failed history load" time="0.31414303">
+        </testcase>
+        <testcase classname="unit-tests/flows.test.tsx" name="AI search page &gt; asks a visitor to sign in, and focuses a property from the address" time="0.257789734">
+        </testcase>
+        <testcase classname="unit-tests/flows.test.tsx" name="AI search page &gt; works on a narrow screen" time="0.347451362">
+        </testcase>
+        <testcase classname="unit-tests/flows.test.tsx" name="compare and shortlist &gt; swaps the two compared homes" time="0.189682221">
+        </testcase>
+        <testcase classname="unit-tests/flows.test.tsx" name="compare and shortlist &gt; sorts and searches the shortlist by price-asc" time="0.150305231">
+        </testcase>
+        <testcase classname="unit-tests/flows.test.tsx" name="compare and shortlist &gt; sorts and searches the shortlist by price-desc" time="0.110991412">
+        </testcase>
+        <testcase classname="unit-tests/flows.test.tsx" name="compare and shortlist &gt; sorts and searches the shortlist by match" time="0.099961926">
+        </testcase>
+        <testcase classname="unit-tests/flows.test.tsx" name="compare and shortlist &gt; sorts and searches the shortlist by recent" time="0.099315017">
+        </testcase>
+        <testcase classname="unit-tests/flows.test.tsx" name="settings page &gt; saves profile and password with a working server" time="0.214441722">
+        </testcase>
+        <testcase classname="unit-tests/flows.test.tsx" name="settings page &gt; saves profile and password with a failing server" time="0.169483728">
+        </testcase>
+        <testcase classname="unit-tests/flows.test.tsx" name="settings page &gt; checks the phone number with a working server" time="0.09972974">
+        </testcase>
+        <testcase classname="unit-tests/flows.test.tsx" name="settings page &gt; checks the phone number with a failing server" time="0.097649131">
+        </testcase>
+        <testcase classname="unit-tests/flows.test.tsx" name="settings page &gt; wraps pages in their route layouts" time="0.074424634">
+        </testcase>
+        <testcase classname="unit-tests/flows.test.tsx" name="sign up form &gt; validates step by step ()" time="1.041377568">
+        </testcase>
+        <testcase classname="unit-tests/flows.test.tsx" name="sign up form &gt; validates step by step (role=landlord)" time="0.806130731">
+        </testcase>
+        <testcase classname="unit-tests/flows.test.tsx" name="sign up form &gt; validates step by step (role=tenant&amp;redirect=/dashboard/tenant)" time="0.736146">
+        </testcase>
+        <testcase classname="unit-tests/flows.test.tsx" name="sign up form &gt; validates step by step (redirect=/settings)" time="0.668803678">
+        </testcase>
+        <testcase classname="unit-tests/flows.test.tsx" name="sign up form &gt; validates step by step (redirect=//evil.com)" time="0.582854433">
+        </testcase>
+        <testcase classname="unit-tests/flows.test.tsx" name="sign up form &gt; handles a send failure" time="0.709002908">
+        </testcase>
+        <testcase classname="unit-tests/flows.test.tsx" name="sign up form &gt; handles a register failure" time="0.760904181">
+        </testcase>
+        <testcase classname="unit-tests/flows.test.tsx" name="sign up form &gt; handles a nothing failure" time="0.780266668">
+        </testcase>
+        <testcase classname="unit-tests/flows.test.tsx" name="sign up form &gt; login form handles wrong details" time="0.237716432">
+        </testcase>
+        <testcase classname="unit-tests/flows.test.tsx" name="register window &gt; validates each field with a working server" time="0.952369758">
+        </testcase>
+        <testcase classname="unit-tests/flows.test.tsx" name="register window &gt; validates each field with a failing server" time="0.816812121">
+        </testcase>
+        <testcase classname="unit-tests/flows.test.tsx" name="register window &gt; validates each field with a rejecting server" time="0.888076052">
+        </testcase>
+        <testcase classname="unit-tests/flows.test.tsx" name="lister dashboard &gt; shows the phone warning and the table view" time="0.165667816">
+        </testcase>
+        <testcase classname="unit-tests/flows.test.tsx" name="developer toolbar in development &gt; opens with the keyboard and triggers every preview" time="1.168214454">
+        </testcase>
+        <testcase classname="unit-tests/flows.test.tsx" name="particles &gt; animates and follows the mouse" time="0.817945213">
+        </testcase>
+        <testcase classname="unit-tests/flows.test.tsx" name="Google button &gt; explains a missing client id" time="0.014065799">
+        </testcase>
+        <testcase classname="unit-tests/flows.test.tsx" name="Google button &gt; explains when Google cannot be reached" time="0.095323158">
+        </testcase>
+        <testcase classname="unit-tests/flows.test.tsx" name="Google button &gt; renders the Google button and handles its answer" time="0.016844545">
+        </testcase>
+        <testcase classname="unit-tests/flows.test.tsx" name="Google button &gt; reports a library failure" time="0.01426315">
+        </testcase>
+        <testcase classname="unit-tests/flows.test.tsx" name="Google button &gt; reports a library failure" time="0.015513915">
+        </testcase>
+    </testsuite>
+    <testsuite name="unit-tests/flows2.test.tsx" timestamp="2026-12-03T17:40:20.213Z" hostname="vm" tests="38" failures="0" errors="0" skipped="0" time="13.171574171">
+        <testcase classname="unit-tests/flows2.test.tsx" name="property form &gt; uploads a cover and room photos, then removes them" time="1.011263631">
+        </testcase>
+        <testcase classname="unit-tests/flows2.test.tsx" name="property form &gt; reports upload failures" time="0.686046369">
+        </testcase>
+        <testcase classname="unit-tests/flows2.test.tsx" name="property form &gt; asks for sign-in before uploading" time="0.441154938">
+        </testcase>
+        <testcase classname="unit-tests/flows2.test.tsx" name="property form &gt; server accepts a complete listing" time="1.329604725">
+        </testcase>
+        <testcase classname="unit-tests/flows2.test.tsx" name="property form &gt; server rejects a complete listing" time="1.489045571">
+        </testcase>
+        <testcase classname="unit-tests/flows2.test.tsx" name="property form &gt; opens every drop-down choice" time="1.52614845">
+        </testcase>
+        <testcase classname="unit-tests/flows2.test.tsx" name="forgot password steps &gt; goes through every step" time="0.266288219">
+        </testcase>
+        <testcase classname="unit-tests/flows2.test.tsx" name="forgot password steps &gt; copes when sending fails" time="0.094606955">
+        </testcase>
+        <testcase classname="unit-tests/flows2.test.tsx" name="forgot password steps &gt; copes when the code is wrong" time="0.259813138">
+        </testcase>
+        <testcase classname="unit-tests/flows2.test.tsx" name="forgot password steps &gt; copes when checking fails" time="0.305802967">
+        </testcase>
+        <testcase classname="unit-tests/flows2.test.tsx" name="forgot password steps &gt; copes when reset fails" time="0.333142714">
+        </testcase>
+        <testcase classname="unit-tests/flows2.test.tsx" name="email verification steps &gt; goes through every step" time="0.211367189">
+        </testcase>
+        <testcase classname="unit-tests/flows2.test.tsx" name="email verification steps &gt; copes when sending fails" time="0.094375631">
+        </testcase>
+        <testcase classname="unit-tests/flows2.test.tsx" name="email verification steps &gt; copes when the code is wrong" time="0.301112918">
+        </testcase>
+        <testcase classname="unit-tests/flows2.test.tsx" name="email verification steps &gt; copes when checking fails" time="0.384763232">
+        </testcase>
+        <testcase classname="unit-tests/flows2.test.tsx" name="email verification steps &gt; copes when reset fails" time="0.25020506">
+        </testcase>
+        <testcase classname="unit-tests/flows2.test.tsx" name="navigation bar menus &gt; works for a visitor at /" time="0.083891067">
+        </testcase>
+        <testcase classname="unit-tests/flows2.test.tsx" name="navigation bar menus &gt; works for a tenant at /" time="0.393520279">
+        </testcase>
+        <testcase classname="unit-tests/flows2.test.tsx" name="navigation bar menus &gt; works for a landlord at /" time="0.335571968">
+        </testcase>
+        <testcase classname="unit-tests/flows2.test.tsx" name="navigation bar menus &gt; works for a tenant at /dashboard" time="0.29894819">
+        </testcase>
+        <testcase classname="unit-tests/flows2.test.tsx" name="property page &gt; lets a tenant use the gallery and saved questions" time="0.336179403">
+        </testcase>
+        <testcase classname="unit-tests/flows2.test.tsx" name="property page &gt; lets a landlord use the gallery and saved questions" time="0.174900009">
+        </testcase>
+        <testcase classname="unit-tests/flows2.test.tsx" name="property page &gt; reports a failure to load saved questions" time="0.059663636">
+        </testcase>
+        <testcase classname="unit-tests/flows2.test.tsx" name="property page &gt; reports a failure to remove saved questions" time="0.068762526">
+        </testcase>
+        <testcase classname="unit-tests/flows2.test.tsx" name="property page &gt; fetches a property that is not in the list" time="0.044276371">
+        </testcase>
+        <testcase classname="unit-tests/flows2.test.tsx" name="explore filters &gt; asks the server once when an amenity is chosen, and again when it is removed and added" time="0.354467252">
+        </testcase>
+        <testcase classname="unit-tests/flows2.test.tsx" name="explore filters &gt; DEF-11: sends one request when the amenity filter fails" time="0.222788213">
+        </testcase>
+        <testcase classname="unit-tests/flows2.test.tsx" name="admin page and dashboard frame &gt; moves between pages and tabs" time="0.204365431">
+        </testcase>
+        <testcase classname="unit-tests/flows2.test.tsx" name="admin page and dashboard frame &gt; retries after an error" time="0.07282539">
+        </testcase>
+        <testcase classname="unit-tests/flows2.test.tsx" name="admin page and dashboard frame &gt; frame at /dashboard" time="0.173712106">
+        </testcase>
+        <testcase classname="unit-tests/flows2.test.tsx" name="admin page and dashboard frame &gt; frame at /dashboard/explore" time="0.12029422">
+        </testcase>
+        <testcase classname="unit-tests/flows2.test.tsx" name="admin page and dashboard frame &gt; frame at /dashboard/shortlist" time="0.182636377">
+        </testcase>
+        <testcase classname="unit-tests/flows2.test.tsx" name="admin page and dashboard frame &gt; frame at /dashboard/compare" time="0.176128175">
+        </testcase>
+        <testcase classname="unit-tests/flows2.test.tsx" name="admin page and dashboard frame &gt; frame at /dashboard/properties" time="0.138833659">
+        </testcase>
+        <testcase classname="unit-tests/flows2.test.tsx" name="admin page and dashboard frame &gt; frame at /dashboard/ai-search" time="0.181231192">
+        </testcase>
+        <testcase classname="unit-tests/flows2.test.tsx" name="admin page and dashboard frame &gt; frame at /dashboard/admin" time="0.185552718">
+        </testcase>
+        <testcase classname="unit-tests/flows2.test.tsx" name="admin page and dashboard frame &gt; frame at /settings" time="0.185222086">
+        </testcase>
+        <testcase classname="unit-tests/flows2.test.tsx" name="admin page and dashboard frame &gt; frame at /" time="0.189949974">
+        </testcase>
+    </testsuite>
+    <testsuite name="unit-tests/flows3.test.tsx" timestamp="2026-12-03T17:40:20.219Z" hostname="vm" tests="29" failures="0" errors="0" skipped="0" time="19.115243014">
+        <testcase classname="unit-tests/flows3.test.tsx" name="lister properties &gt; searches, filters and sorts in table view" time="0.923008917">
+        </testcase>
+        <testcase classname="unit-tests/flows3.test.tsx" name="lister properties &gt; searches, filters and sorts in grid view" time="0.470396455">
+        </testcase>
+        <testcase classname="unit-tests/flows3.test.tsx" name="dashboard title &gt; follows the page for a tenant" time="0.92377783">
+        </testcase>
+        <testcase classname="unit-tests/flows3.test.tsx" name="dashboard title &gt; follows the page for a landlord" time="0.637342605">
+        </testcase>
+        <testcase classname="unit-tests/flows3.test.tsx" name="dashboard title &gt; follows the page for a admin" time="0.698230055">
+        </testcase>
+        <testcase classname="unit-tests/flows3.test.tsx" name="admin lists &gt; pages forward and back and switches list" time="0.268382253">
+        </testcase>
+        <testcase classname="unit-tests/flows3.test.tsx" name="admin lists &gt; shows an empty list and an error for GET /admin/users" time="0.105430316">
+        </testcase>
+        <testcase classname="unit-tests/flows3.test.tsx" name="admin lists &gt; shows an empty list and an error for GET /admin/properties" time="0.106133728">
+        </testcase>
+        <testcase classname="unit-tests/flows3.test.tsx" name="AI search cards &gt; saves a home to the shortlist and asks again" time="0.269412358">
+        </testcase>
+        <testcase classname="unit-tests/flows3.test.tsx" name="AI search cards &gt; offers a new search when nothing matched" time="0.149988362">
+        </testcase>
+        <testcase classname="unit-tests/flows3.test.tsx" name="AI search cards &gt; saves a single visit question" time="0.135669672">
+        </testcase>
+        <testcase classname="unit-tests/flows3.test.tsx" name="AI search cards &gt; reports a history entry that cannot load" time="0.081891423">
+        </testcase>
+        <testcase classname="unit-tests/flows3.test.tsx" name="sign-in and sign-up redirects &gt; signs in with &quot;&quot; as tenant" time="0.538227541">
+        </testcase>
+        <testcase classname="unit-tests/flows3.test.tsx" name="sign-in and sign-up redirects &gt; signs in with &quot;&quot; as admin" time="0.089427197">
+        </testcase>
+        <testcase classname="unit-tests/flows3.test.tsx" name="sign-in and sign-up redirects &gt; signs in with &quot;redirect=/dashboard/tenant&quot; as tenant" time="0.498608621">
+        </testcase>
+        <testcase classname="unit-tests/flows3.test.tsx" name="sign-in and sign-up redirects &gt; signs in with &quot;redirect=/settings&quot; as tenant" time="0.090692743">
+        </testcase>
+        <testcase classname="unit-tests/flows3.test.tsx" name="sign-in and sign-up redirects &gt; signs in with &quot;redirect=//x.com&quot; as tenant" time="0.484312235">
+        </testcase>
+        <testcase classname="unit-tests/flows3.test.tsx" name="sign-in and sign-up redirects &gt; handles Google success and failure on login" time="1.354834844">
+        </testcase>
+        <testcase classname="unit-tests/flows3.test.tsx" name="sign-in and sign-up redirects &gt; handles Google success and failure on signup" time="1.388364138">
+        </testcase>
+        <testcase classname="unit-tests/flows3.test.tsx" name="sign-in and sign-up redirects &gt; handles Google success and failure on modal" time="1.354899874">
+        </testcase>
+        <testcase classname="unit-tests/flows3.test.tsx" name="page curtains &gt; names the route /" time="0.001193808">
+        </testcase>
+        <testcase classname="unit-tests/flows3.test.tsx" name="page curtains &gt; names the route /login" time="0.00050313">
+        </testcase>
+        <testcase classname="unit-tests/flows3.test.tsx" name="page curtains &gt; names the route /dashboard" time="0.000483831">
+        </testcase>
+        <testcase classname="unit-tests/flows3.test.tsx" name="page curtains &gt; names the route /properties/1" time="0.000544803">
+        </testcase>
+        <testcase classname="unit-tests/flows3.test.tsx" name="page curtains &gt; names the route /some-page" time="0.000448173">
+        </testcase>
+        <testcase classname="unit-tests/flows3.test.tsx" name="page curtains &gt; names the route " time="0.000437491">
+        </testcase>
+        <testcase classname="unit-tests/flows3.test.tsx" name="page curtains &gt; names the route /signup" time="0.00034725">
+        </testcase>
+        <testcase classname="unit-tests/flows3.test.tsx" name="page curtains &gt; names the route /settings?tab=x" time="0.000692172">
+        </testcase>
+        <testcase classname="unit-tests/flows3.test.tsx" name="page curtains &gt; intercepts inner links only and handles the back button" time="8.53885484">
+        </testcase>
+    </testsuite>
+    <testsuite name="unit-tests/flows4.test.tsx" timestamp="2026-12-03T17:40:20.223Z" hostname="vm" tests="30" failures="0" errors="0" skipped="0" time="8.654425877">
+        <testcase classname="unit-tests/flows4.test.tsx" name="sign-up form validation &gt; names the first missing or wrong field and sends nothing" time="0.382092934">
+        </testcase>
+        <testcase classname="unit-tests/flows4.test.tsx" name="sign-up form validation &gt; after registering with redirect null goes to /dashboard" time="0.608067189">
+        </testcase>
+        <testcase classname="unit-tests/flows4.test.tsx" name="sign-up form validation &gt; after registering with redirect /dashboard/tenant goes to /dashboard" time="0.12893948">
+        </testcase>
+        <testcase classname="unit-tests/flows4.test.tsx" name="sign-up form validation &gt; after registering with redirect /dashboard/landlord goes to /dashboard" time="0.433172353">
+        </testcase>
+        <testcase classname="unit-tests/flows4.test.tsx" name="sign-up form validation &gt; after registering with redirect /dashboard/renter goes to /dashboard" time="0.213718509">
+        </testcase>
+        <testcase classname="unit-tests/flows4.test.tsx" name="sign-up form validation &gt; after registering with redirect /dashboard/Renter goes to /dashboard" time="0.343609145">
+        </testcase>
+        <testcase classname="unit-tests/flows4.test.tsx" name="sign-up form validation &gt; after registering with redirect /settings goes to /settings" time="0.517940394">
+        </testcase>
+        <testcase classname="unit-tests/flows4.test.tsx" name="sign-up form validation &gt; after registering with redirect //evil.com goes to /dashboard" time="0.513225352">
+        </testcase>
+        <testcase classname="unit-tests/flows4.test.tsx" name="sign-up form validation &gt; after registering with redirect /a\b goes to /dashboard" time="0.195047832">
+        </testcase>
+        <testcase classname="unit-tests/flows4.test.tsx" name="sign-up form validation &gt; after registering with redirect http://x goes to /dashboard" time="0.491462336">
+        </testcase>
+        <testcase classname="unit-tests/flows4.test.tsx" name="sign-in window &gt; requires both fields" time="0.084482319">
+        </testcase>
+        <testcase classname="unit-tests/flows4.test.tsx" name="sign-in window &gt; signs in, reports the name and closes" time="0.466160613">
+        </testcase>
+        <testcase classname="unit-tests/flows4.test.tsx" name="sign-in window &gt; shows the server message when sign-in fails" time="0.055920965">
+        </testcase>
+        <testcase classname="unit-tests/flows4.test.tsx" name="forgot password messages &gt; checks the code length and the new password" time="0.152101976">
+        </testcase>
+        <testcase classname="unit-tests/flows4.test.tsx" name="forgot password messages &gt; rejects a bad code (POST /verify-otp)" time="0.05535748">
+        </testcase>
+        <testcase classname="unit-tests/flows4.test.tsx" name="forgot password messages &gt; rejects a bad code (POST /verify-otp)" time="0.055297234">
+        </testcase>
+        <testcase classname="unit-tests/flows4.test.tsx" name="forgot password messages &gt; reports a failed resend and a failed save" time="0.268938641">
+        </testcase>
+        <testcase classname="unit-tests/flows4.test.tsx" name="explore search and sort &gt; narrows by words, city, budget, bedrooms, furnishing and verification" time="1.343092061">
+        </testcase>
+        <testcase classname="unit-tests/flows4.test.tsx" name="property page owner and gallery &gt; shows owner controls for a published listing" time="0.105112016">
+        </testcase>
+        <testcase classname="unit-tests/flows4.test.tsx" name="property page owner and gallery &gt; shows owner controls for a inactive listing" time="0.094066842">
+        </testcase>
+        <testcase classname="unit-tests/flows4.test.tsx" name="property page owner and gallery &gt; shows owner controls for a draft listing" time="0.098740089">
+        </testcase>
+        <testcase classname="unit-tests/flows4.test.tsx" name="property page owner and gallery &gt; opens all photos, filters by room and picks one" time="1.047933376">
+        </testcase>
+        <testcase classname="unit-tests/flows4.test.tsx" name="property page owner and gallery &gt; works with a listing that has no gallery" time="0.029188759">
+        </testcase>
+        <testcase classname="unit-tests/flows4.test.tsx" name="lister without a phone number &gt; is asked to add one" time="0.095482573">
+        </testcase>
+        <testcase classname="unit-tests/flows4.test.tsx" name="table component &gt; draws sm rows with multiple selection and sorting" time="0.057965875">
+        </testcase>
+        <testcase classname="unit-tests/flows4.test.tsx" name="table component &gt; draws md rows with single selection and sorting" time="0.034314429">
+        </testcase>
+        <testcase classname="unit-tests/flows4.test.tsx" name="table component &gt; draws md rows with none selection and sorting" time="0.022949011">
+        </testcase>
+        <testcase classname="unit-tests/flows4.test.tsx" name="table component &gt; has a header without extras and a row menu" time="0.120737396">
+        </testcase>
+        <testcase classname="unit-tests/flows4.test.tsx" name="date range picker buttons &gt; Apply closes the picker and tells the caller" time="0.32273266">
+        </testcase>
+        <testcase classname="unit-tests/flows4.test.tsx" name="date range picker buttons &gt; Cancel closes the picker and tells the caller" time="0.314049672">
+        </testcase>
+    </testsuite>
+    <testsuite name="unit-tests/flows5.test.tsx" timestamp="2026-12-03T17:40:20.228Z" hostname="vm" tests="23" failures="0" errors="0" skipped="0" time="4.371912726">
+        <testcase classname="unit-tests/flows5.test.tsx" name="explore search by pincode &gt; DEF-12: finds listings by their pincode" time="0.205713065">
+        </testcase>
+        <testcase classname="unit-tests/flows5.test.tsx" name="page frame sign-in window &gt; shows a message after signing in from the window" time="0.851750893">
+        </testcase>
+        <testcase classname="unit-tests/flows5.test.tsx" name="property card &gt; fades a broken picture, saves without opening and counts extra amenities" time="0.061798349">
+        </testcase>
+        <testcase classname="unit-tests/flows5.test.tsx" name="one-time code boxes &gt; types, pastes, deletes and moves with the arrows" time="0.052864962">
+        </testcase>
+        <testcase classname="unit-tests/flows5.test.tsx" name="background grid &gt; starts a ripple from the clicked cell" time="0.007542656">
+        </testcase>
+        <testcase classname="unit-tests/flows5.test.tsx" name="account menu &gt; signs out and returns to login" time="0.151100806">
+        </testcase>
+        <testcase classname="unit-tests/flows5.test.tsx" name="account menu &gt; opens the settings page" time="0.104499392">
+        </testcase>
+        <testcase classname="unit-tests/flows5.test.tsx" name="page titles and safety timer &gt; title of /explore" time="0.000367027">
+        </testcase>
+        <testcase classname="unit-tests/flows5.test.tsx" name="page titles and safety timer &gt; title of /shortlist" time="0.000128315">
+        </testcase>
+        <testcase classname="unit-tests/flows5.test.tsx" name="page titles and safety timer &gt; title of /profile" time="0.000320746">
+        </testcase>
+        <testcase classname="unit-tests/flows5.test.tsx" name="page titles and safety timer &gt; title of /register" time="0.000145995">
+        </testcase>
+        <testcase classname="unit-tests/flows5.test.tsx" name="page titles and safety timer &gt; title of /results" time="0.00012059">
+        </testcase>
+        <testcase classname="unit-tests/flows5.test.tsx" name="page titles and safety timer &gt; title of //" time="0.000146261">
+        </testcase>
+        <testcase classname="unit-tests/flows5.test.tsx" name="page titles and safety timer &gt; falls back for a value that is not a path" time="0.000912891">
+        </testcase>
+        <testcase classname="unit-tests/flows5.test.tsx" name="page titles and safety timer &gt; opens again if the route never changes" time="2.908727659">
+        </testcase>
+        <testcase classname="unit-tests/flows5.test.tsx" name="parts used outside their parent &gt; pin input hook explains the mistake or draws nothing" time="0.001522711">
+        </testcase>
+        <testcase classname="unit-tests/flows5.test.tsx" name="parts used outside their parent &gt; button group item explains the mistake or draws nothing" time="0.005628619">
+        </testcase>
+        <testcase classname="unit-tests/flows5.test.tsx" name="parts used outside their parent &gt; previous trigger explains the mistake or draws nothing" time="0.00660834">
+        </testcase>
+        <testcase classname="unit-tests/flows5.test.tsx" name="parts used outside their parent &gt; next trigger explains the mistake or draws nothing" time="0.001198875">
+        </testcase>
+        <testcase classname="unit-tests/flows5.test.tsx" name="parts used outside their parent &gt; page item explains the mistake or draws nothing" time="0.001225041">
+        </testcase>
+        <testcase classname="unit-tests/flows5.test.tsx" name="parts used outside their parent &gt; ellipsis explains the mistake or draws nothing" time="0.001196395">
+        </testcase>
+        <testcase classname="unit-tests/flows5.test.tsx" name="parts used outside their parent &gt; page context explains the mistake or draws nothing" time="0.001137119">
+        </testcase>
+        <testcase classname="unit-tests/flows5.test.tsx" name="toast store &gt; updates, dismisses and removes toasts, one or all" time="0.005262487">
+        </testcase>
+    </testsuite>
+    <testsuite name="unit-tests/flows6.test.tsx" timestamp="2026-12-03T17:40:20.231Z" hostname="vm" tests="22" failures="0" errors="0" skipped="0" time="4.223989754">
+        <testcase classname="unit-tests/flows6.test.tsx" name="select and dropdown rows &gt; draws picture, icon and extra text with the tick box on the left" time="0.253868287">
+        </testcase>
+        <testcase classname="unit-tests/flows6.test.tsx" name="select and dropdown rows &gt; draws picture, icon and extra text with the tick box on the right" time="0.110261282">
+        </testcase>
+        <testcase classname="unit-tests/flows6.test.tsx" name="select and dropdown rows &gt; marks chosen menu rows with a checkmark" time="0.064525613">
+        </testcase>
+        <testcase classname="unit-tests/flows6.test.tsx" name="select and dropdown rows &gt; marks chosen menu rows with a checkbox" time="0.05504502">
+        </testcase>
+        <testcase classname="unit-tests/flows6.test.tsx" name="select and dropdown rows &gt; marks chosen menu rows with a radio" time="0.053366248">
+        </testcase>
+        <testcase classname="unit-tests/flows6.test.tsx" name="select and dropdown rows &gt; marks chosen menu rows with a toggle" time="0.046298846">
+        </testcase>
+        <testcase classname="unit-tests/flows6.test.tsx" name="code entry slots &gt; shows digits and a caret" time="0.089802302">
+        </testcase>
+        <testcase classname="unit-tests/flows6.test.tsx" name="date picker &gt; Apply tells the caller" time="0.227563757">
+        </testcase>
+        <testcase classname="unit-tests/flows6.test.tsx" name="date picker &gt; Cancel tells the caller" time="0.180565409">
+        </testcase>
+        <testcase classname="unit-tests/flows6.test.tsx" name="globe &gt; fades in and follows visibility" time="0.010609056">
+        </testcase>
+        <testcase classname="unit-tests/flows6.test.tsx" name="side menu &gt; opens on hover and every link works for a tenant" time="0.156818603">
+        </testcase>
+        <testcase classname="unit-tests/flows6.test.tsx" name="side menu &gt; opens on hover and every link works for a landlord" time="0.079167414">
+        </testcase>
+        <testcase classname="unit-tests/flows6.test.tsx" name="side menu &gt; opens on hover and every link works for a admin" time="0.074695001">
+        </testcase>
+        <testcase classname="unit-tests/flows6.test.tsx" name="navigation bar account &gt; a landlord choosing /propert/i goes to /dashboard/properties" time="0.612434552">
+        </testcase>
+        <testcase classname="unit-tests/flows6.test.tsx" name="navigation bar account &gt; a landlord choosing /sign out|log out/i goes to /" time="0.539554406">
+        </testcase>
+        <testcase classname="unit-tests/flows6.test.tsx" name="navigation bar account &gt; a tenant choosing /profile|account|settings/i goes to /settings?tab=my-details" time="0.557135749">
+        </testcase>
+        <testcase classname="unit-tests/flows6.test.tsx" name="editing a listing with room photos &gt; lists the saved photos by room" time="0.143203531">
+        </testcase>
+        <testcase classname="unit-tests/flows6.test.tsx" name="asking the assistant from a property &gt; opens the assistant for that property" time="0.515045957">
+        </testcase>
+        <testcase classname="unit-tests/flows6.test.tsx" name="assistant history and focus &gt; drops the chosen property after a question about it" time="0.162710051">
+        </testcase>
+        <testcase classname="unit-tests/flows6.test.tsx" name="assistant history and focus &gt; closes the history on a narrow screen and clears the chat when the open entry is deleted" time="0.159663658">
+        </testcase>
+        <testcase classname="unit-tests/flows6.test.tsx" name="toast removal &gt; removes one toast after it closes" time="0.007988107">
+        </testcase>
+        <testcase classname="unit-tests/flows6.test.tsx" name="sign-up button while Google is working &gt; says the account is being created" time="0.120745635">
+        </testcase>
+    </testsuite>
+    <testsuite name="unit-tests/flows7.test.tsx" timestamp="2026-12-03T17:40:20.234Z" hostname="vm" tests="10" failures="0" errors="0" skipped="0" time="1.603133335">
+        <testcase classname="unit-tests/flows7.test.tsx" name="shortlist &gt; opens a saved home" time="0.543125516">
+        </testcase>
+        <testcase classname="unit-tests/flows7.test.tsx" name="admin with nothing to show &gt; says there are no records" time="0.050300176">
+        </testcase>
+        <testcase classname="unit-tests/flows7.test.tsx" name="property with no saved questions &gt; offers to generate them in the assistant" time="0.545969311">
+        </testcase>
+        <testcase classname="unit-tests/flows7.test.tsx" name="navigation bar picture and sign-out &gt; shows the picture and signs out a user without a first name" time="0.19028452">
+        </testcase>
+        <testcase classname="unit-tests/flows7.test.tsx" name="email code resend failure &gt; says the code could not be sent again" time="0.235917693">
+        </testcase>
+        <testcase classname="unit-tests/flows7.test.tsx" name="long page lists &gt; line style leaves gaps in the middle" time="0.005018163">
+        </testcase>
+        <testcase classname="unit-tests/flows7.test.tsx" name="long page lists &gt; dot style leaves gaps in the middle" time="0.002579152">
+        </testcase>
+        <testcase classname="unit-tests/flows7.test.tsx" name="searchable drop-down &gt; shows a custom leading icon" time="0.024200845">
+        </testcase>
+        <testcase classname="unit-tests/flows7.test.tsx" name="border light &gt; draws with reverse=true" time="0.002202037">
+        </testcase>
+        <testcase classname="unit-tests/flows7.test.tsx" name="border light &gt; draws with reverse=false" time="0.001973183">
+        </testcase>
+    </testsuite>
+    <testsuite name="unit-tests/forced.test.tsx" timestamp="2026-12-03T17:40:20.236Z" hostname="vm" tests="2" failures="0" errors="0" skipped="0" time="0.916224072">
+        <testcase classname="unit-tests/forced.test.tsx" name="code with no way in from the screen &gt; landlord dashboard table view (its view switch is never called)" time="0.907285826">
+        </testcase>
+        <testcase classname="unit-tests/forced.test.tsx" name="code with no way in from the screen &gt; loading skeleton of the properties page" time="0.006690395">
+        </testcase>
+    </testsuite>
+    <testsuite name="unit-tests/library.test.tsx" timestamp="2026-12-03T17:40:20.237Z" hostname="vm" tests="71" failures="0" errors="0" skipped="0" time="24.378252468">
+        <testcase classname="unit-tests/library.test.tsx" name="on desktop &gt; pagination PaginationPageDefault moves between pages" time="0.108552765">
+        </testcase>
+        <testcase classname="unit-tests/library.test.tsx" name="on desktop &gt; pagination PaginationPageMinimalCenter moves between pages" time="0.064951499">
+        </testcase>
+        <testcase classname="unit-tests/library.test.tsx" name="on desktop &gt; pagination PaginationCardDefault moves between pages" time="0.054626453">
+        </testcase>
+        <testcase classname="unit-tests/library.test.tsx" name="on desktop &gt; pagination PaginationCardMinimal moves between pages" time="0.408775603">
+        </testcase>
+        <testcase classname="unit-tests/library.test.tsx" name="on desktop &gt; pagination PaginationButtonGroup moves between pages" time="0.15304849">
+        </testcase>
+        <testcase classname="unit-tests/library.test.tsx" name="on desktop &gt; pagination PaginationCardAdvanced moves between pages" time="0.369509649">
+        </testcase>
+        <testcase classname="unit-tests/library.test.tsx" name="on desktop &gt; dot and line pagination" time="0.021235389">
+        </testcase>
+        <testcase classname="unit-tests/library.test.tsx" name="on desktop &gt; calendars and date pickers" time="9.414141771">
+        </testcase>
+        <testcase classname="unit-tests/library.test.tsx" name="on mobile &gt; pagination PaginationPageDefault moves between pages" time="0.065380794">
+        </testcase>
+        <testcase classname="unit-tests/library.test.tsx" name="on mobile &gt; pagination PaginationPageMinimalCenter moves between pages" time="0.059331377">
+        </testcase>
+        <testcase classname="unit-tests/library.test.tsx" name="on mobile &gt; pagination PaginationCardDefault moves between pages" time="0.055665773">
+        </testcase>
+        <testcase classname="unit-tests/library.test.tsx" name="on mobile &gt; pagination PaginationCardMinimal moves between pages" time="0.300275899">
+        </testcase>
+        <testcase classname="unit-tests/library.test.tsx" name="on mobile &gt; pagination PaginationButtonGroup moves between pages" time="0.084791516">
+        </testcase>
+        <testcase classname="unit-tests/library.test.tsx" name="on mobile &gt; pagination PaginationCardAdvanced moves between pages" time="0.339430591">
+        </testcase>
+        <testcase classname="unit-tests/library.test.tsx" name="on mobile &gt; dot and line pagination" time="0.025876249">
+        </testcase>
+        <testcase classname="unit-tests/library.test.tsx" name="on mobile &gt; calendars and date pickers" time="6.661489002">
+        </testcase>
+        <testcase classname="unit-tests/library.test.tsx" name="base pagination &gt; supports render functions, plain children and asChild" time="0.016677194">
+        </testcase>
+        <testcase classname="unit-tests/library.test.tsx" name="base pagination &gt; lists pages for page 1 of 3" time="0.001987309">
+        </testcase>
+        <testcase classname="unit-tests/library.test.tsx" name="base pagination &gt; lists pages for page 1 of 20" time="0.001519972">
+        </testcase>
+        <testcase classname="unit-tests/library.test.tsx" name="base pagination &gt; lists pages for page 20 of 20" time="0.001563129">
+        </testcase>
+        <testcase classname="unit-tests/library.test.tsx" name="base pagination &gt; lists pages for page 10 of 20" time="0.001330854">
+        </testcase>
+        <testcase classname="unit-tests/library.test.tsx" name="buttons &gt; colour primary in every state" time="0.012024326">
+        </testcase>
+        <testcase classname="unit-tests/library.test.tsx" name="buttons &gt; colour secondary in every state" time="0.013918889">
+        </testcase>
+        <testcase classname="unit-tests/library.test.tsx" name="buttons &gt; colour tertiary in every state" time="0.009211873">
+        </testcase>
+        <testcase classname="unit-tests/library.test.tsx" name="buttons &gt; colour link-gray in every state" time="0.009774268">
+        </testcase>
+        <testcase classname="unit-tests/library.test.tsx" name="buttons &gt; colour link-color in every state" time="0.015491034">
+        </testcase>
+        <testcase classname="unit-tests/library.test.tsx" name="buttons &gt; colour primary-destructive in every state" time="0.016788023">
+        </testcase>
+        <testcase classname="unit-tests/library.test.tsx" name="buttons &gt; colour secondary-destructive in every state" time="0.014238461">
+        </testcase>
+        <testcase classname="unit-tests/library.test.tsx" name="buttons &gt; colour tertiary-destructive in every state" time="0.01914903">
+        </testcase>
+        <testcase classname="unit-tests/library.test.tsx" name="buttons &gt; colour link-destructive in every state" time="0.013823707">
+        </testcase>
+        <testcase classname="unit-tests/library.test.tsx" name="form fields &gt; text inputs with every option" time="0.260312501">
+        </testcase>
+        <testcase classname="unit-tests/library.test.tsx" name="form fields &gt; date input base on its own" time="0.01457929">
+        </testcase>
+        <testcase classname="unit-tests/library.test.tsx" name="form fields &gt; pin input" time="0.152638819">
+        </testcase>
+        <testcase classname="unit-tests/library.test.tsx" name="form fields &gt; select and combo box, size sm" time="0.974065467">
+        </testcase>
+        <testcase classname="unit-tests/library.test.tsx" name="form fields &gt; select and combo box, size md" time="0.924577817">
+        </testcase>
+        <testcase classname="unit-tests/library.test.tsx" name="form fields &gt; select and combo box, size lg" time="0.816597494">
+        </testcase>
+        <testcase classname="unit-tests/library.test.tsx" name="form fields &gt; dropdown menu" time="0.317162022">
+        </testcase>
+        <testcase classname="unit-tests/library.test.tsx" name="form fields &gt; button group, radios, toggles and checkboxes" time="0.315774025">
+        </testcase>
+        <testcase classname="unit-tests/library.test.tsx" name="avatars, badges and tooltips &gt; avatar xs" time="0.069950569">
+        </testcase>
+        <testcase classname="unit-tests/library.test.tsx" name="avatars, badges and tooltips &gt; avatar sm" time="0.009169468">
+        </testcase>
+        <testcase classname="unit-tests/library.test.tsx" name="avatars, badges and tooltips &gt; avatar md" time="0.00853576">
+        </testcase>
+        <testcase classname="unit-tests/library.test.tsx" name="avatars, badges and tooltips &gt; avatar lg" time="0.008825245">
+        </testcase>
+        <testcase classname="unit-tests/library.test.tsx" name="avatars, badges and tooltips &gt; avatar xl" time="0.008662527">
+        </testcase>
+        <testcase classname="unit-tests/library.test.tsx" name="avatars, badges and tooltips &gt; avatar 2xl" time="0.008363583">
+        </testcase>
+        <testcase classname="unit-tests/library.test.tsx" name="avatars, badges and tooltips &gt; avatar parts" time="0.045849811">
+        </testcase>
+        <testcase classname="unit-tests/library.test.tsx" name="avatars, badges and tooltips &gt; Badge in every colour" time="0.115868908">
+        </testcase>
+        <testcase classname="unit-tests/library.test.tsx" name="avatars, badges and tooltips &gt; BadgeWithDot in every colour" time="0.106009153">
+        </testcase>
+        <testcase classname="unit-tests/library.test.tsx" name="avatars, badges and tooltips &gt; BadgeWithIcon in every colour" time="0.117751052">
+        </testcase>
+        <testcase classname="unit-tests/library.test.tsx" name="avatars, badges and tooltips &gt; BadgeWithFlag in every colour" time="0.093844579">
+        </testcase>
+        <testcase classname="unit-tests/library.test.tsx" name="avatars, badges and tooltips &gt; BadgeWithImage in every colour" time="0.080694947">
+        </testcase>
+        <testcase classname="unit-tests/library.test.tsx" name="avatars, badges and tooltips &gt; BadgeWithButton in every colour" time="0.136884126">
+        </testcase>
+        <testcase classname="unit-tests/library.test.tsx" name="avatars, badges and tooltips &gt; BadgeIcon in every colour" time="0.126941113">
+        </testcase>
+        <testcase classname="unit-tests/library.test.tsx" name="avatars, badges and tooltips &gt; dots and tooltips" time="0.047041733">
+        </testcase>
+        <testcase classname="unit-tests/library.test.tsx" name="remaining parts &gt; draws cards, bubbles, messages and effects" time="0.235176395">
+        </testcase>
+        <testcase classname="unit-tests/library.test.tsx" name="decorations &gt; moves the 3d card with the mouse" time="0.009238476">
+        </testcase>
+        <testcase classname="unit-tests/library.test.tsx" name="decorations &gt; spins the globe and follows dragging" time="0.026240449">
+        </testcase>
+        <testcase classname="unit-tests/library.test.tsx" name="decorations &gt; draws text, cards, buttons and backgrounds" time="0.277349942">
+        </testcase>
+        <testcase classname="unit-tests/library.test.tsx" name="decorations &gt; menu, field, avatar and input group parts" time="0.300202581">
+        </testcase>
+        <testcase classname="unit-tests/library.test.tsx" name="decorations &gt; switches theme with none" time="0.048597396">
+        </testcase>
+        <testcase classname="unit-tests/library.test.tsx" name="decorations &gt; switches theme with circle-spread" time="0.035408046">
+        </testcase>
+        <testcase classname="unit-tests/library.test.tsx" name="decorations &gt; switches theme with round-morph" time="0.03534262">
+        </testcase>
+        <testcase classname="unit-tests/library.test.tsx" name="decorations &gt; switches theme with swipe-left" time="0.039412458">
+        </testcase>
+        <testcase classname="unit-tests/library.test.tsx" name="decorations &gt; switches theme with swipe-up" time="0.033344826">
+        </testcase>
+        <testcase classname="unit-tests/library.test.tsx" name="decorations &gt; switches theme with diag-down-right" time="0.032958133">
+        </testcase>
+        <testcase classname="unit-tests/library.test.tsx" name="decorations &gt; switches theme with fade-in-out" time="0.041828484">
+        </testcase>
+        <testcase classname="unit-tests/library.test.tsx" name="decorations &gt; switches theme with shrink-grow" time="0.033209983">
+        </testcase>
+        <testcase classname="unit-tests/library.test.tsx" name="decorations &gt; switches theme with flip-x-in" time="0.024617847">
+        </testcase>
+        <testcase classname="unit-tests/library.test.tsx" name="decorations &gt; switches theme with split-vertical" time="0.029103377">
+        </testcase>
+        <testcase classname="unit-tests/library.test.tsx" name="decorations &gt; switches theme with swipe-right" time="0.024216759">
+        </testcase>
+        <testcase classname="unit-tests/library.test.tsx" name="decorations &gt; switches theme with swipe-down" time="0.025839226">
+        </testcase>
+        <testcase classname="unit-tests/library.test.tsx" name="decorations &gt; switches theme with wave-ripple" time="0.028069633">
+        </testcase>
+    </testsuite>
+    <testsuite name="unit-tests/modals.test.tsx" timestamp="2026-12-03T17:40:20.247Z" hostname="vm" tests="90" failures="0" errors="0" skipped="0" time="20.378716638">
+        <testcase classname="unit-tests/modals.test.tsx" name="sign-in window &gt; can be used with a working server" time="0.667691775">
+        </testcase>
+        <testcase classname="unit-tests/modals.test.tsx" name="sign-in window &gt; can be used with a failing server" time="0.312926942">
+        </testcase>
+        <testcase classname="unit-tests/modals.test.tsx" name="register window for a lister &gt; can be used with a working server" time="0.398221727">
+        </testcase>
+        <testcase classname="unit-tests/modals.test.tsx" name="register window for a lister &gt; can be used with a failing server" time="0.314912967">
+        </testcase>
+        <testcase classname="unit-tests/modals.test.tsx" name="register window without a role &gt; can be used with a working server" time="0.279506892">
+        </testcase>
+        <testcase classname="unit-tests/modals.test.tsx" name="register window without a role &gt; can be used with a failing server" time="0.2528394">
+        </testcase>
+        <testcase classname="unit-tests/modals.test.tsx" name="forgot password window &gt; can be used with a working server" time="0.504464931">
+        </testcase>
+        <testcase classname="unit-tests/modals.test.tsx" name="forgot password window &gt; can be used with a failing server" time="0.130178719">
+        </testcase>
+        <testcase classname="unit-tests/modals.test.tsx" name="forgot password code step &gt; can be used with a working server" time="0.478862542">
+        </testcase>
+        <testcase classname="unit-tests/modals.test.tsx" name="forgot password code step &gt; can be used with a failing server" time="0.286199674">
+        </testcase>
+        <testcase classname="unit-tests/modals.test.tsx" name="forgot password new password step &gt; can be used with a working server" time="0.154592449">
+        </testcase>
+        <testcase classname="unit-tests/modals.test.tsx" name="forgot password new password step &gt; can be used with a failing server" time="0.227683694">
+        </testcase>
+        <testcase classname="unit-tests/modals.test.tsx" name="email verification window &gt; can be used with a working server" time="0.530157587">
+        </testcase>
+        <testcase classname="unit-tests/modals.test.tsx" name="email verification window &gt; can be used with a failing server" time="0.224259165">
+        </testcase>
+        <testcase classname="unit-tests/modals.test.tsx" name="email verification from the start &gt; can be used with a working server" time="0.515699426">
+        </testcase>
+        <testcase classname="unit-tests/modals.test.tsx" name="email verification from the start &gt; can be used with a failing server" time="0.12820476">
+        </testcase>
+        <testcase classname="unit-tests/modals.test.tsx" name="phone window &gt; can be used with a working server" time="0.120203913">
+        </testcase>
+        <testcase classname="unit-tests/modals.test.tsx" name="phone window &gt; can be used with a failing server" time="0.118771498">
+        </testcase>
+        <testcase classname="unit-tests/modals.test.tsx" name="add property window &gt; can be used with a working server" time="1.991095823">
+        </testcase>
+        <testcase classname="unit-tests/modals.test.tsx" name="add property window &gt; can be used with a failing server" time="1.418468137">
+        </testcase>
+        <testcase classname="unit-tests/modals.test.tsx" name="edit property window &gt; can be used with a working server" time="1.565410656">
+        </testcase>
+        <testcase classname="unit-tests/modals.test.tsx" name="edit property window &gt; can be used with a failing server" time="1.335623514">
+        </testcase>
+        <testcase classname="unit-tests/modals.test.tsx" name="property card for a tenant &gt; can be used with a working server" time="0.042890329">
+        </testcase>
+        <testcase classname="unit-tests/modals.test.tsx" name="property card for a tenant &gt; can be used with a failing server" time="0.041725091">
+        </testcase>
+        <testcase classname="unit-tests/modals.test.tsx" name="property card for the owner &gt; can be used with a working server" time="0.042677554">
+        </testcase>
+        <testcase classname="unit-tests/modals.test.tsx" name="property card for the owner &gt; can be used with a failing server" time="0.049018895">
+        </testcase>
+        <testcase classname="unit-tests/modals.test.tsx" name="delete window &gt; can be used with a working server" time="0.038105446">
+        </testcase>
+        <testcase classname="unit-tests/modals.test.tsx" name="delete window &gt; can be used with a failing server" time="0.045459575">
+        </testcase>
+        <testcase classname="unit-tests/modals.test.tsx" name="delete window while deleting &gt; can be used with a working server" time="0.038852333">
+        </testcase>
+        <testcase classname="unit-tests/modals.test.tsx" name="delete window while deleting &gt; can be used with a failing server" time="0.040873393">
+        </testcase>
+        <testcase classname="unit-tests/modals.test.tsx" name="enquiry window &gt; can be used with a working server" time="0.181052147">
+        </testcase>
+        <testcase classname="unit-tests/modals.test.tsx" name="enquiry window &gt; can be used with a failing server" time="0.216930812">
+        </testcase>
+        <testcase classname="unit-tests/modals.test.tsx" name="navigation bar for a visitor &gt; can be used with a working server" time="0.076126006">
+        </testcase>
+        <testcase classname="unit-tests/modals.test.tsx" name="navigation bar for a visitor &gt; can be used with a failing server" time="0.071238646">
+        </testcase>
+        <testcase classname="unit-tests/modals.test.tsx" name="navigation bar for a tenant &gt; can be used with a working server" time="0.184916976">
+        </testcase>
+        <testcase classname="unit-tests/modals.test.tsx" name="navigation bar for a tenant &gt; can be used with a failing server" time="0.189284215">
+        </testcase>
+        <testcase classname="unit-tests/modals.test.tsx" name="navigation bar for a lister &gt; can be used with a working server" time="0.185088587">
+        </testcase>
+        <testcase classname="unit-tests/modals.test.tsx" name="navigation bar for a lister &gt; can be used with a failing server" time="0.146450919">
+        </testcase>
+        <testcase classname="unit-tests/modals.test.tsx" name="tenant dashboard &gt; can be used with a working server" time="0.19004558">
+        </testcase>
+        <testcase classname="unit-tests/modals.test.tsx" name="tenant dashboard &gt; can be used with a failing server" time="0.092850489">
+        </testcase>
+        <testcase classname="unit-tests/modals.test.tsx" name="lister dashboard &gt; can be used with a working server" time="0.20407327">
+        </testcase>
+        <testcase classname="unit-tests/modals.test.tsx" name="lister dashboard &gt; can be used with a failing server" time="0.075370757">
+        </testcase>
+        <testcase classname="unit-tests/modals.test.tsx" name="lister properties &gt; can be used with a working server" time="0.600799443">
+        </testcase>
+        <testcase classname="unit-tests/modals.test.tsx" name="lister properties &gt; can be used with a failing server" time="0.14413386">
+        </testcase>
+        <testcase classname="unit-tests/modals.test.tsx" name="dashboard frame for a tenant &gt; can be used with a working server" time="0.337102159">
+        </testcase>
+        <testcase classname="unit-tests/modals.test.tsx" name="dashboard frame for a tenant &gt; can be used with a failing server" time="0.304715574">
+        </testcase>
+        <testcase classname="unit-tests/modals.test.tsx" name="dashboard frame for a lister &gt; can be used with a working server" time="0.176067831">
+        </testcase>
+        <testcase classname="unit-tests/modals.test.tsx" name="dashboard frame for a lister &gt; can be used with a failing server" time="0.282732061">
+        </testcase>
+        <testcase classname="unit-tests/modals.test.tsx" name="dashboard frame for an admin &gt; can be used with a working server" time="0.239904974">
+        </testcase>
+        <testcase classname="unit-tests/modals.test.tsx" name="dashboard frame for an admin &gt; can be used with a failing server" time="0.246833906">
+        </testcase>
+        <testcase classname="unit-tests/modals.test.tsx" name="mobile side menu &gt; can be used with a working server" time="0.212286733">
+        </testcase>
+        <testcase classname="unit-tests/modals.test.tsx" name="mobile side menu &gt; can be used with a failing server" time="0.241297936">
+        </testcase>
+        <testcase classname="unit-tests/modals.test.tsx" name="lister side menu &gt; can be used with a working server" time="0.227124107">
+        </testcase>
+        <testcase classname="unit-tests/modals.test.tsx" name="lister side menu &gt; can be used with a failing server" time="0.218117324">
+        </testcase>
+        <testcase classname="unit-tests/modals.test.tsx" name="account card &gt; can be used with a working server" time="0.164550179">
+        </testcase>
+        <testcase classname="unit-tests/modals.test.tsx" name="account card &gt; can be used with a failing server" time="0.138956667">
+        </testcase>
+        <testcase classname="unit-tests/modals.test.tsx" name="small account card &gt; can be used with a working server" time="0.107499219">
+        </testcase>
+        <testcase classname="unit-tests/modals.test.tsx" name="small account card &gt; can be used with a failing server" time="0.108647334">
+        </testcase>
+        <testcase classname="unit-tests/modals.test.tsx" name="developer toolbar &gt; can be used with a working server" time="0.034574504">
+        </testcase>
+        <testcase classname="unit-tests/modals.test.tsx" name="developer toolbar &gt; can be used with a failing server" time="0.040132943">
+        </testcase>
+        <testcase classname="unit-tests/modals.test.tsx" name="developer toolbar when signed in &gt; can be used with a working server" time="0.037872585">
+        </testcase>
+        <testcase classname="unit-tests/modals.test.tsx" name="developer toolbar when signed in &gt; can be used with a failing server" time="0.039531783">
+        </testcase>
+        <testcase classname="unit-tests/modals.test.tsx" name="closed windows render nothing &gt; sign-in" time="0.012561014">
+        </testcase>
+        <testcase classname="unit-tests/modals.test.tsx" name="closed windows render nothing &gt; forgot password" time="0.012628444">
+        </testcase>
+        <testcase classname="unit-tests/modals.test.tsx" name="closed windows render nothing &gt; verification" time="0.012309486">
+        </testcase>
+        <testcase classname="unit-tests/modals.test.tsx" name="closed windows render nothing &gt; phone" time="0.011780988">
+        </testcase>
+        <testcase classname="unit-tests/modals.test.tsx" name="closed windows render nothing &gt; property form" time="0.011840804">
+        </testcase>
+        <testcase classname="unit-tests/modals.test.tsx" name="closed windows render nothing &gt; delete" time="0.011198544">
+        </testcase>
+        <testcase classname="unit-tests/modals.test.tsx" name="closed windows render nothing &gt; toast" time="0.010866407">
+        </testcase>
+        <testcase classname="unit-tests/modals.test.tsx" name="small parts &gt; shows loading placeholders" time="0.021314177">
+        </testcase>
+        <testcase classname="unit-tests/modals.test.tsx" name="small parts &gt; clears a success message after handing it over" time="0.002251295">
+        </testcase>
+        <testcase classname="unit-tests/modals.test.tsx" name="small parts &gt; clears a error message after handing it over" time="0.001460612">
+        </testcase>
+        <testcase classname="unit-tests/modals.test.tsx" name="small parts &gt; clears a info message after handing it over" time="0.0015212">
+        </testcase>
+        <testcase classname="unit-tests/modals.test.tsx" name="small parts &gt; reads a six digit code" time="0.028924722">
+        </testcase>
+        <testcase classname="unit-tests/modals.test.tsx" name="small parts &gt; has index files that export the components" time="0.001131479">
+        </testcase>
+        <testcase classname="unit-tests/modals.test.tsx" name="dashboard guard &gt; handles a visitor" time="0.076977002">
+        </testcase>
+        <testcase classname="unit-tests/modals.test.tsx" name="dashboard guard &gt; handles a tenant" time="0.086292786">
+        </testcase>
+        <testcase classname="unit-tests/modals.test.tsx" name="dashboard guard &gt; handles a landlord" time="0.08377303">
+        </testcase>
+        <testcase classname="unit-tests/modals.test.tsx" name="dashboard guard &gt; handles a admin" time="0.093942352">
+        </testcase>
+        <testcase classname="unit-tests/modals.test.tsx" name="page frame &gt; renders at /" time="0.318119004">
+        </testcase>
+        <testcase classname="unit-tests/modals.test.tsx" name="page frame &gt; renders at /login" time="0.205829785">
+        </testcase>
+        <testcase classname="unit-tests/modals.test.tsx" name="page frame &gt; renders at /dashboard" time="0.123945461">
+        </testcase>
+        <testcase classname="unit-tests/modals.test.tsx" name="page frame &gt; renders at /settings" time="0.193289878">
+        </testcase>
+        <testcase classname="unit-tests/modals.test.tsx" name="page frame &gt; renders at /settings/x" time="0.161245166">
+        </testcase>
+        <testcase classname="unit-tests/modals.test.tsx" name="page frame &gt; renders at /privacy" time="0.151928046">
+        </testcase>
+        <testcase classname="unit-tests/modals.test.tsx" name="page frame &gt; renders at /terms" time="0.121930359">
+        </testcase>
+        <testcase classname="unit-tests/modals.test.tsx" name="page frame &gt; renders at /signup" time="0.118850444">
+        </testcase>
+        <testcase classname="unit-tests/modals.test.tsx" name="page frame &gt; renders at /register" time="0.118719335">
+        </testcase>
+        <testcase classname="unit-tests/modals.test.tsx" name="page frame &gt; lets the opened windows be used" time="0.338681606">
+        </testcase>
+        <testcase classname="unit-tests/modals.test.tsx" name="page frame &gt; wraps the whole app" time="0.02778017">
+        </testcase>
+    </testsuite>
+    <testsuite name="unit-tests/screens.test.tsx" timestamp="2026-12-03T17:40:20.262Z" hostname="vm" tests="90" failures="0" errors="0" skipped="0" time="13.091299954">
+        <testcase classname="unit-tests/screens.test.tsx" name="page ../src/app/dashboard/admin/page.tsx &gt; can be used by a visitor" time="0.288855849">
+        </testcase>
+        <testcase classname="unit-tests/screens.test.tsx" name="page ../src/app/dashboard/admin/page.tsx &gt; can be used by a tenant" time="0.050369407">
+        </testcase>
+        <testcase classname="unit-tests/screens.test.tsx" name="page ../src/app/dashboard/admin/page.tsx &gt; can be used by a landlord" time="0.049696739">
+        </testcase>
+        <testcase classname="unit-tests/screens.test.tsx" name="page ../src/app/dashboard/admin/page.tsx &gt; can be used by a admin" time="0.139295083">
+        </testcase>
+        <testcase classname="unit-tests/screens.test.tsx" name="page ../src/app/dashboard/admin/page.tsx &gt; copes with server errors" time="0.046410407">
+        </testcase>
+        <testcase classname="unit-tests/screens.test.tsx" name="page ../src/app/dashboard/ai-search/page.tsx &gt; can be used by a visitor" time="0.415617539">
+        </testcase>
+        <testcase classname="unit-tests/screens.test.tsx" name="page ../src/app/dashboard/ai-search/page.tsx &gt; can be used by a tenant" time="0.498622216">
+        </testcase>
+        <testcase classname="unit-tests/screens.test.tsx" name="page ../src/app/dashboard/ai-search/page.tsx &gt; can be used by a landlord" time="0.028720305">
+        </testcase>
+        <testcase classname="unit-tests/screens.test.tsx" name="page ../src/app/dashboard/ai-search/page.tsx &gt; can be used by a admin" time="0.327707578">
+        </testcase>
+        <testcase classname="unit-tests/screens.test.tsx" name="page ../src/app/dashboard/ai-search/page.tsx &gt; copes with server errors" time="0.029026195">
+        </testcase>
+        <testcase classname="unit-tests/screens.test.tsx" name="page ../src/app/dashboard/compare/page.tsx &gt; can be used by a visitor" time="0.038335975">
+        </testcase>
+        <testcase classname="unit-tests/screens.test.tsx" name="page ../src/app/dashboard/compare/page.tsx &gt; can be used by a tenant" time="0.129402388">
+        </testcase>
+        <testcase classname="unit-tests/screens.test.tsx" name="page ../src/app/dashboard/compare/page.tsx &gt; can be used by a landlord" time="0.085303626">
+        </testcase>
+        <testcase classname="unit-tests/screens.test.tsx" name="page ../src/app/dashboard/compare/page.tsx &gt; can be used by a admin" time="0.08731923">
+        </testcase>
+        <testcase classname="unit-tests/screens.test.tsx" name="page ../src/app/dashboard/compare/page.tsx &gt; copes with server errors" time="0.031223423">
+        </testcase>
+        <testcase classname="unit-tests/screens.test.tsx" name="page ../src/app/dashboard/explore/page.tsx &gt; can be used by a visitor" time="0.169810763">
+        </testcase>
+        <testcase classname="unit-tests/screens.test.tsx" name="page ../src/app/dashboard/explore/page.tsx &gt; can be used by a tenant" time="0.197810395">
+        </testcase>
+        <testcase classname="unit-tests/screens.test.tsx" name="page ../src/app/dashboard/explore/page.tsx &gt; can be used by a landlord" time="0.153437601">
+        </testcase>
+        <testcase classname="unit-tests/screens.test.tsx" name="page ../src/app/dashboard/explore/page.tsx &gt; can be used by a admin" time="0.112625051">
+        </testcase>
+        <testcase classname="unit-tests/screens.test.tsx" name="page ../src/app/dashboard/explore/page.tsx &gt; copes with server errors" time="0.102872904">
+        </testcase>
+        <testcase classname="unit-tests/screens.test.tsx" name="page ../src/app/dashboard/landlord/page.tsx &gt; can be used by a visitor" time="0.031442213">
+        </testcase>
+        <testcase classname="unit-tests/screens.test.tsx" name="page ../src/app/dashboard/landlord/page.tsx &gt; can be used by a tenant" time="0.02617451">
+        </testcase>
+        <testcase classname="unit-tests/screens.test.tsx" name="page ../src/app/dashboard/landlord/page.tsx &gt; can be used by a landlord" time="0.024803385">
+        </testcase>
+        <testcase classname="unit-tests/screens.test.tsx" name="page ../src/app/dashboard/landlord/page.tsx &gt; can be used by a admin" time="0.025778199">
+        </testcase>
+        <testcase classname="unit-tests/screens.test.tsx" name="page ../src/app/dashboard/landlord/page.tsx &gt; copes with server errors" time="0.022887552">
+        </testcase>
+        <testcase classname="unit-tests/screens.test.tsx" name="page ../src/app/dashboard/page.tsx &gt; can be used by a visitor" time="0.438468574">
+        </testcase>
+        <testcase classname="unit-tests/screens.test.tsx" name="page ../src/app/dashboard/page.tsx &gt; can be used by a tenant" time="0.126685606">
+        </testcase>
+        <testcase classname="unit-tests/screens.test.tsx" name="page ../src/app/dashboard/page.tsx &gt; can be used by a landlord" time="0.119642195">
+        </testcase>
+        <testcase classname="unit-tests/screens.test.tsx" name="page ../src/app/dashboard/page.tsx &gt; can be used by a admin" time="0.035358778">
+        </testcase>
+        <testcase classname="unit-tests/screens.test.tsx" name="page ../src/app/dashboard/page.tsx &gt; copes with server errors" time="0.045125706">
+        </testcase>
+        <testcase classname="unit-tests/screens.test.tsx" name="page ../src/app/dashboard/profile/page.tsx &gt; can be used by a visitor" time="0.036805745">
+        </testcase>
+        <testcase classname="unit-tests/screens.test.tsx" name="page ../src/app/dashboard/profile/page.tsx &gt; can be used by a tenant" time="0.031519841">
+        </testcase>
+        <testcase classname="unit-tests/screens.test.tsx" name="page ../src/app/dashboard/profile/page.tsx &gt; can be used by a landlord" time="0.036895103">
+        </testcase>
+        <testcase classname="unit-tests/screens.test.tsx" name="page ../src/app/dashboard/profile/page.tsx &gt; can be used by a admin" time="0.029290692">
+        </testcase>
+        <testcase classname="unit-tests/screens.test.tsx" name="page ../src/app/dashboard/profile/page.tsx &gt; copes with server errors" time="0.028854904">
+        </testcase>
+        <testcase classname="unit-tests/screens.test.tsx" name="page ../src/app/dashboard/properties/page.tsx &gt; can be used by a visitor" time="0.105079394">
+        </testcase>
+        <testcase classname="unit-tests/screens.test.tsx" name="page ../src/app/dashboard/properties/page.tsx &gt; can be used by a tenant" time="0.367545994">
+        </testcase>
+        <testcase classname="unit-tests/screens.test.tsx" name="page ../src/app/dashboard/properties/page.tsx &gt; can be used by a landlord" time="0.261480919">
+        </testcase>
+        <testcase classname="unit-tests/screens.test.tsx" name="page ../src/app/dashboard/properties/page.tsx &gt; can be used by a admin" time="0.237395209">
+        </testcase>
+        <testcase classname="unit-tests/screens.test.tsx" name="page ../src/app/dashboard/properties/page.tsx &gt; copes with server errors" time="0.07144078">
+        </testcase>
+        <testcase classname="unit-tests/screens.test.tsx" name="page ../src/app/dashboard/shortlist/page.tsx &gt; can be used by a visitor" time="0.043064962">
+        </testcase>
+        <testcase classname="unit-tests/screens.test.tsx" name="page ../src/app/dashboard/shortlist/page.tsx &gt; can be used by a tenant" time="0.120368106">
+        </testcase>
+        <testcase classname="unit-tests/screens.test.tsx" name="page ../src/app/dashboard/shortlist/page.tsx &gt; can be used by a landlord" time="0.106570134">
+        </testcase>
+        <testcase classname="unit-tests/screens.test.tsx" name="page ../src/app/dashboard/shortlist/page.tsx &gt; can be used by a admin" time="0.179830668">
+        </testcase>
+        <testcase classname="unit-tests/screens.test.tsx" name="page ../src/app/dashboard/shortlist/page.tsx &gt; copes with server errors" time="0.055390495">
+        </testcase>
+        <testcase classname="unit-tests/screens.test.tsx" name="page ../src/app/dashboard/tenant/page.tsx &gt; can be used by a visitor" time="0.033158408">
+        </testcase>
+        <testcase classname="unit-tests/screens.test.tsx" name="page ../src/app/dashboard/tenant/page.tsx &gt; can be used by a tenant" time="0.030004234">
+        </testcase>
+        <testcase classname="unit-tests/screens.test.tsx" name="page ../src/app/dashboard/tenant/page.tsx &gt; can be used by a landlord" time="0.027423644">
+        </testcase>
+        <testcase classname="unit-tests/screens.test.tsx" name="page ../src/app/dashboard/tenant/page.tsx &gt; can be used by a admin" time="0.027697985">
+        </testcase>
+        <testcase classname="unit-tests/screens.test.tsx" name="page ../src/app/dashboard/tenant/page.tsx &gt; copes with server errors" time="0.02356351">
+        </testcase>
+        <testcase classname="unit-tests/screens.test.tsx" name="page ../src/app/login/page.tsx &gt; can be used by a visitor" time="0.247407853">
+        </testcase>
+        <testcase classname="unit-tests/screens.test.tsx" name="page ../src/app/login/page.tsx &gt; can be used by a tenant" time="0.182804994">
+        </testcase>
+        <testcase classname="unit-tests/screens.test.tsx" name="page ../src/app/login/page.tsx &gt; can be used by a landlord" time="0.169306133">
+        </testcase>
+        <testcase classname="unit-tests/screens.test.tsx" name="page ../src/app/login/page.tsx &gt; can be used by a admin" time="0.163161399">
+        </testcase>
+        <testcase classname="unit-tests/screens.test.tsx" name="page ../src/app/login/page.tsx &gt; copes with server errors" time="0.170515147">
+        </testcase>
+        <testcase classname="unit-tests/screens.test.tsx" name="page ../src/app/page.tsx &gt; can be used by a visitor" time="0.427671604">
+        </testcase>
+        <testcase classname="unit-tests/screens.test.tsx" name="page ../src/app/page.tsx &gt; can be used by a tenant" time="0.266316423">
+        </testcase>
+        <testcase classname="unit-tests/screens.test.tsx" name="page ../src/app/page.tsx &gt; can be used by a landlord" time="0.415958123">
+        </testcase>
+        <testcase classname="unit-tests/screens.test.tsx" name="page ../src/app/page.tsx &gt; can be used by a admin" time="0.438430524">
+        </testcase>
+        <testcase classname="unit-tests/screens.test.tsx" name="page ../src/app/page.tsx &gt; copes with server errors" time="0.203703957">
+        </testcase>
+        <testcase classname="unit-tests/screens.test.tsx" name="page ../src/app/privacy/page.tsx &gt; can be used by a visitor" time="0.076924615">
+        </testcase>
+        <testcase classname="unit-tests/screens.test.tsx" name="page ../src/app/privacy/page.tsx &gt; can be used by a tenant" time="0.05784297">
+        </testcase>
+        <testcase classname="unit-tests/screens.test.tsx" name="page ../src/app/privacy/page.tsx &gt; can be used by a landlord" time="0.05886408">
+        </testcase>
+        <testcase classname="unit-tests/screens.test.tsx" name="page ../src/app/privacy/page.tsx &gt; can be used by a admin" time="0.064967185">
+        </testcase>
+        <testcase classname="unit-tests/screens.test.tsx" name="page ../src/app/privacy/page.tsx &gt; copes with server errors" time="0.050480435">
+        </testcase>
+        <testcase classname="unit-tests/screens.test.tsx" name="page ../src/app/properties/[id]/page.tsx &gt; can be used by a visitor" time="0.143309988">
+        </testcase>
+        <testcase classname="unit-tests/screens.test.tsx" name="page ../src/app/properties/[id]/page.tsx &gt; can be used by a tenant" time="0.273074634">
+        </testcase>
+        <testcase classname="unit-tests/screens.test.tsx" name="page ../src/app/properties/[id]/page.tsx &gt; can be used by a landlord" time="0.217982357">
+        </testcase>
+        <testcase classname="unit-tests/screens.test.tsx" name="page ../src/app/properties/[id]/page.tsx &gt; can be used by a admin" time="0.227620781">
+        </testcase>
+        <testcase classname="unit-tests/screens.test.tsx" name="page ../src/app/properties/[id]/page.tsx &gt; copes with server errors" time="0.050298776">
+        </testcase>
+        <testcase classname="unit-tests/screens.test.tsx" name="page ../src/app/register/page.tsx &gt; can be used by a visitor" time="0.039850405">
+        </testcase>
+        <testcase classname="unit-tests/screens.test.tsx" name="page ../src/app/register/page.tsx &gt; can be used by a tenant" time="0.029280509">
+        </testcase>
+        <testcase classname="unit-tests/screens.test.tsx" name="page ../src/app/register/page.tsx &gt; can be used by a landlord" time="0.028358061">
+        </testcase>
+        <testcase classname="unit-tests/screens.test.tsx" name="page ../src/app/register/page.tsx &gt; can be used by a admin" time="0.029287178">
+        </testcase>
+        <testcase classname="unit-tests/screens.test.tsx" name="page ../src/app/register/page.tsx &gt; copes with server errors" time="0.027352964">
+        </testcase>
+        <testcase classname="unit-tests/screens.test.tsx" name="page ../src/app/settings/page.tsx &gt; can be used by a visitor" time="0.202466442">
+        </testcase>
+        <testcase classname="unit-tests/screens.test.tsx" name="page ../src/app/settings/page.tsx &gt; can be used by a tenant" time="0.22996159">
+        </testcase>
+        <testcase classname="unit-tests/screens.test.tsx" name="page ../src/app/settings/page.tsx &gt; can be used by a landlord" time="0.164813449">
+        </testcase>
+        <testcase classname="unit-tests/screens.test.tsx" name="page ../src/app/settings/page.tsx &gt; can be used by a admin" time="0.159316831">
+        </testcase>
+        <testcase classname="unit-tests/screens.test.tsx" name="page ../src/app/settings/page.tsx &gt; copes with server errors" time="0.129797308">
+        </testcase>
+        <testcase classname="unit-tests/screens.test.tsx" name="page ../src/app/signup/page.tsx &gt; can be used by a visitor" time="0.340411694">
+        </testcase>
+        <testcase classname="unit-tests/screens.test.tsx" name="page ../src/app/signup/page.tsx &gt; can be used by a tenant" time="0.441696509">
+        </testcase>
+        <testcase classname="unit-tests/screens.test.tsx" name="page ../src/app/signup/page.tsx &gt; can be used by a landlord" time="0.509966758">
+        </testcase>
+        <testcase classname="unit-tests/screens.test.tsx" name="page ../src/app/signup/page.tsx &gt; can be used by a admin" time="0.531866505">
+        </testcase>
+        <testcase classname="unit-tests/screens.test.tsx" name="page ../src/app/signup/page.tsx &gt; copes with server errors" time="0.304276794">
+        </testcase>
+        <testcase classname="unit-tests/screens.test.tsx" name="page ../src/app/terms/page.tsx &gt; can be used by a visitor" time="0.07581275">
+        </testcase>
+        <testcase classname="unit-tests/screens.test.tsx" name="page ../src/app/terms/page.tsx &gt; can be used by a tenant" time="0.054937872">
+        </testcase>
+        <testcase classname="unit-tests/screens.test.tsx" name="page ../src/app/terms/page.tsx &gt; can be used by a landlord" time="0.049509889">
+        </testcase>
+        <testcase classname="unit-tests/screens.test.tsx" name="page ../src/app/terms/page.tsx &gt; can be used by a admin" time="0.050588684">
+        </testcase>
+        <testcase classname="unit-tests/screens.test.tsx" name="page ../src/app/terms/page.tsx &gt; copes with server errors" time="0.048433634">
+        </testcase>
+    </testsuite>
+    <testsuite name="unit-tests/services.test.ts" timestamp="2026-12-03T17:40:20.275Z" hostname="vm" tests="97" failures="0" errors="0" skipped="0" time="0.039296617">
+        <testcase classname="unit-tests/services.test.ts" name="apiRequest &gt; adds the bearer token and returns JSON" time="0.003371002">
+        </testcase>
+        <testcase classname="unit-tests/services.test.ts" name="apiRequest &gt; returns undefined for 204" time="0.000386089">
+        </testcase>
+        <testcase classname="unit-tests/services.test.ts" name="apiRequest &gt; error body {&quot;detail&quot;:&quot;bad detail&quot;} becomes &quot;bad detail&quot;" time="0.000915691">
+        </testcase>
+        <testcase classname="unit-tests/services.test.ts" name="apiRequest &gt; error body {&quot;message&quot;:&quot;bad message&quot;} becomes &quot;bad message&quot;" time="0.000271222">
+        </testcase>
+        <testcase classname="unit-tests/services.test.ts" name="apiRequest &gt; error body {&quot;detail&quot;:[{&quot;msg&quot;:&quot;a&quot;},{&quot;msg&quot;:&quot;b&quot;}]} becomes &quot;a, b&quot;" time="0.000194851">
+        </testcase>
+        <testcase classname="unit-tests/services.test.ts" name="apiRequest &gt; error body {&quot;detail&quot;:[{}]} becomes &quot;Request failed (400)&quot;" time="0.000145675">
+        </testcase>
+        <testcase classname="unit-tests/services.test.ts" name="apiRequest &gt; error body {} becomes &quot;Request failed (400)&quot;" time="0.000140991">
+        </testcase>
+        <testcase classname="unit-tests/services.test.ts" name="apiRequest &gt; error body undefined becomes &quot;Request failed (400)&quot;" time="0.000240052">
+        </testcase>
+        <testcase classname="unit-tests/services.test.ts" name="apiRequest &gt; jsonBody sets the content type" time="0.000243202">
+        </testcase>
+        <testcase classname="unit-tests/services.test.ts" name="JWTService.isTokenExpired &gt; with a future expiry" time="0.000226413">
+        </testcase>
+        <testcase classname="unit-tests/services.test.ts" name="JWTService.isTokenExpired &gt; with a past expiry" time="0.000079824">
+        </testcase>
+        <testcase classname="unit-tests/services.test.ts" name="JWTService.isTokenExpired &gt; with no payload" time="0.000063615">
+        </testcase>
+        <testcase classname="unit-tests/services.test.ts" name="JWTService.isTokenExpired &gt; with a payload that is not JSON" time="0.000116114">
+        </testcase>
+        <testcase classname="unit-tests/services.test.ts" name="JWTService.isTokenExpired &gt; with a payload without exp" time="0.000064034">
+        </testcase>
+        <testcase classname="unit-tests/services.test.ts" name="AuthService &gt; maps role tenant" time="0.001424691">
+        </testcase>
+        <testcase classname="unit-tests/services.test.ts" name="AuthService &gt; maps role landlord" time="0.000277083">
+        </testcase>
+        <testcase classname="unit-tests/services.test.ts" name="AuthService &gt; maps role admin" time="0.000190003">
+        </testcase>
+        <testcase classname="unit-tests/services.test.ts" name="AuthService &gt; rejects role owner" time="0.000379143">
+        </testcase>
+        <testcase classname="unit-tests/services.test.ts" name="AuthService &gt; rejects role null" time="0.000219726">
+        </testcase>
+        <testcase classname="unit-tests/services.test.ts" name="AuthService &gt; registers a lister and then logs in" time="0.000922841">
+        </testcase>
+        <testcase classname="unit-tests/services.test.ts" name="AuthService &gt; registers a tenant by default" time="0.000316946">
+        </testcase>
+        <testcase classname="unit-tests/services.test.ts" name="AuthService &gt; signs in with Google and needs a token" time="0.000569337">
+        </testcase>
+        <testcase classname="unit-tests/services.test.ts" name="AuthService &gt; restores a valid session" time="0.000344532">
+        </testcase>
+        <testcase classname="unit-tests/services.test.ts" name="AuthService &gt; does not restore with nothing stored" time="0.00023333">
+        </testcase>
+        <testcase classname="unit-tests/services.test.ts" name="AuthService &gt; does not restore with broken JSON" time="0.000119162">
+        </testcase>
+        <testcase classname="unit-tests/services.test.ts" name="AuthService &gt; does not restore with no user" time="0.000158254">
+        </testcase>
+        <testcase classname="unit-tests/services.test.ts" name="AuthService &gt; does not restore with an expired token" time="0.000102229">
+        </testcase>
+        <testcase classname="unit-tests/services.test.ts" name="AuthService &gt; clears the session when the profile call fails" time="0.000239893">
+        </testcase>
+        <testcase classname="unit-tests/services.test.ts" name="AuthService &gt; does nothing without a window" time="0.000097251">
+        </testcase>
+        <testcase classname="unit-tests/services.test.ts" name="AuthService &gt; posts to /forgot-password with a clean email" time="0.000196634">
+        </testcase>
+        <testcase classname="unit-tests/services.test.ts" name="AuthService &gt; posts to /verify-otp with a clean email" time="0.000143929">
+        </testcase>
+        <testcase classname="unit-tests/services.test.ts" name="AuthService &gt; posts to /reset-password with a clean email" time="0.000205284">
+        </testcase>
+        <testcase classname="unit-tests/services.test.ts" name="AuthService &gt; posts to /send-email-otp with a clean email" time="0.000184435">
+        </testcase>
+        <testcase classname="unit-tests/services.test.ts" name="AuthService &gt; posts to /send-email-otp with a clean email" time="0.000120805">
+        </testcase>
+        <testcase classname="unit-tests/services.test.ts" name="AuthService &gt; posts to /verify-email-otp with a clean email" time="0.000133081">
+        </testcase>
+        <testcase classname="unit-tests/services.test.ts" name="ProfileService &gt; saves profile, preferences and company, and refreshes the session" time="0.000507183">
+        </testcase>
+        <testcase classname="unit-tests/services.test.ts" name="ProfileService &gt; updates without preferences or a stored session" time="0.000677212">
+        </testcase>
+        <testcase classname="unit-tests/services.test.ts" name="ProfileService &gt; changes the password" time="0.00032831">
+        </testcase>
+        <testcase classname="unit-tests/services.test.ts" name="PropertyValidator &gt; accepts a complete listing" time="0.000248174">
+        </testcase>
+        <testcase classname="unit-tests/services.test.ts" name="PropertyValidator &gt; rejects a bad title: {&quot;title&quot;:&quot;abcd&quot;}" time="0.000210767">
+        </testcase>
+        <testcase classname="unit-tests/services.test.ts" name="PropertyValidator &gt; rejects a bad title: {}" time="0.000077951">
+        </testcase>
+        <testcase classname="unit-tests/services.test.ts" name="PropertyValidator &gt; rejects a bad description: {&quot;description&quot;:&quot;short&quot;}" time="0.000083487">
+        </testcase>
+        <testcase classname="unit-tests/services.test.ts" name="PropertyValidator &gt; rejects a bad description: {}" time="0.000068851">
+        </testcase>
+        <testcase classname="unit-tests/services.test.ts" name="PropertyValidator &gt; rejects a bad rent: {&quot;rent&quot;:0}" time="0.000071979">
+        </testcase>
+        <testcase classname="unit-tests/services.test.ts" name="PropertyValidator &gt; rejects a bad rent: {&quot;rent&quot;:&quot;abc&quot;}" time="0.000132156">
+        </testcase>
+        <testcase classname="unit-tests/services.test.ts" name="PropertyValidator &gt; rejects a bad location: {&quot;location&quot;:&quot;ab&quot;}" time="0.000078347">
+        </testcase>
+        <testcase classname="unit-tests/services.test.ts" name="PropertyValidator &gt; rejects a bad location: {}" time="0.000067744">
+        </testcase>
+        <testcase classname="unit-tests/services.test.ts" name="PropertyValidator &gt; rejects a bad pincode: {&quot;pincode&quot;:&quot;12&quot;}" time="0.00010451">
+        </testcase>
+        <testcase classname="unit-tests/services.test.ts" name="PropertyValidator &gt; rejects a bad bedrooms: {&quot;bedrooms&quot;:0}" time="0.000069964">
+        </testcase>
+        <testcase classname="unit-tests/services.test.ts" name="PropertyValidator &gt; rejects a bad propertyType: {&quot;propertyType&quot;:&quot;&quot;}" time="0.000069465">
+        </testcase>
+        <testcase classname="unit-tests/services.test.ts" name="PropertyService &gt; merges public and own listings and maps fields" time="0.000876816">
+        </testcase>
+        <testcase classname="unit-tests/services.test.ts" name="PropertyService &gt; shows a general owner name to others" time="0.000227694">
+        </testcase>
+        <testcase classname="unit-tests/services.test.ts" name="PropertyService &gt; uses the full name and phone of the owner" time="0.000266377">
+        </testcase>
+        <testcase classname="unit-tests/services.test.ts" name="PropertyService &gt; sends amenity filters and skips own listings" time="0.000587307">
+        </testcase>
+        <testcase classname="unit-tests/services.test.ts" name="PropertyService &gt; sends property type Studio as studio" time="0.00044287">
+        </testcase>
+        <testcase classname="unit-tests/services.test.ts" name="PropertyService &gt; sends property type PG as pg" time="0.000234015">
+        </testcase>
+        <testcase classname="unit-tests/services.test.ts" name="PropertyService &gt; sends property type Single room as room" time="0.00012595">
+        </testcase>
+        <testcase classname="unit-tests/services.test.ts" name="PropertyService &gt; sends property type Villa as house" time="0.000114692">
+        </testcase>
+        <testcase classname="unit-tests/services.test.ts" name="PropertyService &gt; sends property type House as house" time="0.000118635">
+        </testcase>
+        <testcase classname="unit-tests/services.test.ts" name="PropertyService &gt; sends property type Independent Floor as house" time="0.000115457">
+        </testcase>
+        <testcase classname="unit-tests/services.test.ts" name="PropertyService &gt; sends property type Penthouse as house" time="0.00011532">
+        </testcase>
+        <testcase classname="unit-tests/services.test.ts" name="PropertyService &gt; sends property type Apartment as apartment" time="0.000116867">
+        </testcase>
+        <testcase classname="unit-tests/services.test.ts" name="PropertyService &gt; sends property type Tent as other" time="0.000172701">
+        </testcase>
+        <testcase classname="unit-tests/services.test.ts" name="PropertyService &gt; sends property type undefined as apartment" time="0.00011584">
+        </testcase>
+        <testcase classname="unit-tests/services.test.ts" name="PropertyService &gt; splits location &quot;&quot;" time="0.000250166">
+        </testcase>
+        <testcase classname="unit-tests/services.test.ts" name="PropertyService &gt; splits location &quot;Pune&quot;" time="0.000150107">
+        </testcase>
+        <testcase classname="unit-tests/services.test.ts" name="PropertyService &gt; splits location &quot;Koba, Gandhinagar&quot;" time="0.000137718">
+        </testcase>
+        <testcase classname="unit-tests/services.test.ts" name="PropertyService &gt; splits location &quot;A, B, City, State&quot;" time="0.00014147">
+        </testcase>
+        <testcase classname="unit-tests/services.test.ts" name="PropertyService &gt; creates a listing with every field" time="0.000855298">
+        </testcase>
+        <testcase classname="unit-tests/services.test.ts" name="PropertyService &gt; uses defaults for empty optional fields" time="0.000427777">
+        </testcase>
+        <testcase classname="unit-tests/services.test.ts" name="PropertyService &gt; sends retained photos and archive status on update" time="0.000302449">
+        </testcase>
+        <testcase classname="unit-tests/services.test.ts" name="PropertyService &gt; refuses to create an invalid listing" time="0.000331988">
+        </testcase>
+        <testcase classname="unit-tests/services.test.ts" name="PropertyService &gt; toggles ACTIVE to archived" time="0.000355201">
+        </testcase>
+        <testcase classname="unit-tests/services.test.ts" name="PropertyService &gt; toggles INACTIVE to published" time="0.0001458">
+        </testcase>
+        <testcase classname="unit-tests/services.test.ts" name="PropertyService &gt; calls POST /properties/thumbnail/upload" time="0.001061374">
+        </testcase>
+        <testcase classname="unit-tests/services.test.ts" name="PropertyService &gt; calls POST /properties/thumbnail/upload" time="0.000292805">
+        </testcase>
+        <testcase classname="unit-tests/services.test.ts" name="PropertyService &gt; calls POST /properties/photos/upload" time="0.000321445">
+        </testcase>
+        <testcase classname="unit-tests/services.test.ts" name="PropertyService &gt; calls POST /properties/photos/upload" time="0.000238775">
+        </testcase>
+        <testcase classname="unit-tests/services.test.ts" name="PropertyService &gt; calls GET /properties/shortlist" time="0.000171352">
+        </testcase>
+        <testcase classname="unit-tests/services.test.ts" name="PropertyService &gt; calls POST /properties/shortlist/sync" time="0.000173565">
+        </testcase>
+        <testcase classname="unit-tests/services.test.ts" name="PropertyService &gt; calls POST /properties/p/shortlist" time="0.000268876">
+        </testcase>
+        <testcase classname="unit-tests/services.test.ts" name="PropertyService &gt; calls DELETE /properties/p/shortlist" time="0.000222197">
+        </testcase>
+        <testcase classname="unit-tests/services.test.ts" name="PropertyService &gt; calls GET /properties/p/visit-questions/saved" time="0.000164166">
+        </testcase>
+        <testcase classname="unit-tests/services.test.ts" name="PropertyService &gt; calls POST /properties/p/visit-questions/saved" time="0.00023352">
+        </testcase>
+        <testcase classname="unit-tests/services.test.ts" name="PropertyService &gt; calls DELETE /properties/p/visit-questions/saved/q" time="0.000219246">
+        </testcase>
+        <testcase classname="unit-tests/services.test.ts" name="PropertyService &gt; calls DELETE /properties/p" time="0.004577916">
+        </testcase>
+        <testcase classname="unit-tests/services.test.ts" name="PropertyService &gt; calls GET /admin/users" time="0.000778255">
+        </testcase>
+        <testcase classname="unit-tests/services.test.ts" name="PropertyService &gt; calls GET /admin/properties" time="0.000305088">
+        </testcase>
+        <testcase classname="unit-tests/services.test.ts" name="PropertyService &gt; calls POST /ai-search/query" time="0.000210068">
+        </testcase>
+        <testcase classname="unit-tests/services.test.ts" name="PropertyService &gt; calls POST /ai-search/query" time="0.000144899">
+        </testcase>
+        <testcase classname="unit-tests/services.test.ts" name="PropertyService &gt; calls GET /ai-search/history" time="0.000221011">
+        </testcase>
+        <testcase classname="unit-tests/services.test.ts" name="PropertyService &gt; calls GET /ai-search/history" time="0.00019896">
+        </testcase>
+        <testcase classname="unit-tests/services.test.ts" name="PropertyService &gt; calls GET /ai-search/history/s" time="0.000176765">
+        </testcase>
+        <testcase classname="unit-tests/services.test.ts" name="PropertyService &gt; calls POST /ai-search/history" time="0.004058498">
+        </testcase>
+        <testcase classname="unit-tests/services.test.ts" name="PropertyService &gt; calls DELETE /ai-search/history/s" time="0.000475532">
+        </testcase>
+        <testcase classname="unit-tests/services.test.ts" name="PropertyService &gt; calls DELETE /ai-search/history" time="0.000210346">
+        </testcase>
+        <testcase classname="unit-tests/services.test.ts" name="PropertyService &gt; returns generated questions" time="0.000262025">
+        </testcase>
+    </testsuite>
+    <testsuite name="unit-tests/utils.test.tsx" timestamp="2026-12-03T17:40:20.289Z" hostname="vm" tests="21" failures="0" errors="0" skipped="0" time="0.159129657">
+        <testcase classname="unit-tests/utils.test.tsx" name="formatWhatsAppPhone &gt; null becomes null" time="0.001577056">
+        </testcase>
+        <testcase classname="unit-tests/utils.test.tsx" name="formatWhatsAppPhone &gt;  becomes null" time="0.000180141">
+        </testcase>
+        <testcase classname="unit-tests/utils.test.tsx" name="formatWhatsAppPhone &gt; 123 becomes null" time="0.000102265">
+        </testcase>
+        <testcase classname="unit-tests/utils.test.tsx" name="formatWhatsAppPhone &gt; 9876543210 becomes 919876543210" time="0.000087379">
+        </testcase>
+        <testcase classname="unit-tests/utils.test.tsx" name="formatWhatsAppPhone &gt; 09876543210 becomes 919876543210" time="0.0000627">
+        </testcase>
+        <testcase classname="unit-tests/utils.test.tsx" name="formatWhatsAppPhone &gt; +91 98765-43210 becomes 919876543210" time="0.000057757">
+        </testcase>
+        <testcase classname="unit-tests/utils.test.tsx" name="formatWhatsAppPhone &gt; 1234567 becomes 1234567" time="0.000055517">
+        </testcase>
+        <testcase classname="unit-tests/utils.test.tsx" name="formatWhatsAppPhone &gt; builds a link with or without optional parts" time="0.010182674">
+        </testcase>
+        <testcase classname="unit-tests/utils.test.tsx" name="component checks &gt; recognises each kind" time="0.001009491">
+        </testcase>
+        <testcase classname="unit-tests/utils.test.tsx" name="class and text helpers &gt; merges classes" time="0.004512212">
+        </testcase>
+        <testcase classname="unit-tests/utils.test.tsx" name="class and text helpers &gt; root utils" time="0.005305051">
+        </testcase>
+        <testcase classname="unit-tests/utils.test.tsx" name="class and text helpers &gt; src utils" time="0.000532833">
+        </testcase>
+        <testcase classname="unit-tests/utils.test.tsx" name="class and text helpers &gt; debounce and throttle limit calls" time="0.002282326">
+        </testcase>
+        <testcase classname="unit-tests/utils.test.tsx" name="screen size hooks &gt; useBreakpoint follows the media query" time="0.011642423">
+        </testcase>
+        <testcase classname="unit-tests/utils.test.tsx" name="screen size hooks &gt; useIsMobile follows the window width" time="0.002944439">
+        </testcase>
+        <testcase classname="unit-tests/utils.test.tsx" name="screen size hooks &gt; useResizeObserver does nothing without an element" time="0.001180167">
+        </testcase>
+        <testcase classname="unit-tests/utils.test.tsx" name="screen size hooks &gt; useResizeObserver reports size changes" time="0.001499138">
+        </testcase>
+        <testcase classname="unit-tests/utils.test.tsx" name="screen size hooks &gt; useResizeObserver falls back to window resize" time="0.001504985">
+        </testcase>
+        <testcase classname="unit-tests/utils.test.tsx" name="ToastProvider &gt; throws outside the provider" time="0.004886329">
+        </testcase>
+        <testcase classname="unit-tests/utils.test.tsx" name="ToastProvider &gt; shows, expands, acts on and dismisses notifications" time="0.094148084">
+        </testcase>
+        <testcase classname="unit-tests/utils.test.tsx" name="older toast hook &gt; adds, updates and removes toasts" time="0.014050507">
+        </testcase>
+    </testsuite>
+</testsuites>

@@ -1,0 +1,343 @@
+
+ RUN  v3.2.7 /tmp/forkp/frontend
+      Coverage enabled with v8
+
+ ✓ unit-tests/flows5.test.tsx (23 tests) 4372ms
+   ✓ page frame sign-in window > shows a message after signing in from the window  852ms
+   ✓ page titles and safety timer > opens again if the route never changes  2909ms
+ ✓ unit-tests/library.test.tsx (71 tests) 24378ms
+   ✓ on desktop > pagination PaginationCardMinimal moves between pages  409ms
+   ✓ on desktop > pagination PaginationCardAdvanced moves between pages  370ms
+   ✓ on desktop > calendars and date pickers  9414ms
+   ✓ on mobile > pagination PaginationCardMinimal moves between pages  300ms
+   ✓ on mobile > pagination PaginationCardAdvanced moves between pages  339ms
+   ✓ on mobile > calendars and date pickers  6661ms
+   ✓ form fields > select and combo box, size sm  974ms
+   ✓ form fields > select and combo box, size md  925ms
+   ✓ form fields > select and combo box, size lg  817ms
+   ✓ form fields > dropdown menu  317ms
+   ✓ form fields > button group, radios, toggles and checkboxes  316ms
+   ✓ decorations > menu, field, avatar and input group parts  300ms
+ ✓ unit-tests/modals.test.tsx (90 tests) 20379ms
+   ✓ sign-in window > can be used with a working server  668ms
+   ✓ sign-in window > can be used with a failing server  313ms
+   ✓ register window for a lister > can be used with a working server  398ms
+   ✓ register window for a lister > can be used with a failing server  315ms
+   ✓ forgot password window > can be used with a working server  504ms
+   ✓ forgot password code step > can be used with a working server  479ms
+   ✓ email verification window > can be used with a working server  530ms
+   ✓ email verification from the start > can be used with a working server  516ms
+   ✓ add property window > can be used with a working server  1991ms
+   ✓ add property window > can be used with a failing server  1418ms
+   ✓ edit property window > can be used with a working server  1565ms
+   ✓ edit property window > can be used with a failing server  1336ms
+   ✓ lister properties > can be used with a working server  601ms
+   ✓ dashboard frame for a tenant > can be used with a working server  337ms
+   ✓ dashboard frame for a tenant > can be used with a failing server  305ms
+   ✓ page frame > renders at /  318ms
+   ✓ page frame > lets the opened windows be used  339ms
+ ✓ unit-tests/flows3.test.tsx (29 tests) 19115ms
+   ✓ lister properties > searches, filters and sorts in table view  923ms
+   ✓ lister properties > searches, filters and sorts in grid view  470ms
+   ✓ dashboard title > follows the page for a tenant  924ms
+   ✓ dashboard title > follows the page for a landlord  637ms
+   ✓ dashboard title > follows the page for a admin  698ms
+   ✓ sign-in and sign-up redirects > signs in with "" as tenant  538ms
+   ✓ sign-in and sign-up redirects > signs in with "redirect=/dashboard/tenant" as tenant  499ms
+   ✓ sign-in and sign-up redirects > signs in with "redirect=//x.com" as tenant  484ms
+   ✓ sign-in and sign-up redirects > handles Google success and failure on login  1355ms
+   ✓ sign-in and sign-up redirects > handles Google success and failure on signup  1388ms
+   ✓ sign-in and sign-up redirects > handles Google success and failure on modal  1355ms
+   ✓ page curtains > intercepts inner links only and handles the back button  8539ms
+ ✓ unit-tests/flows.test.tsx (36 tests) 15350ms
+   ✓ AI search page > opens a saved search, saves its questions and manages history  1258ms
+   ✓ AI search page > shows errors from every history action  321ms
+   ✓ AI search page > reports a failed question save and a failed history load  314ms
+   ✓ AI search page > works on a narrow screen  347ms
+   ✓ sign up form > validates step by step ()  1041ms
+   ✓ sign up form > validates step by step (role=landlord)  806ms
+   ✓ sign up form > validates step by step (role=tenant&redirect=/dashboard/tenant)  736ms
+   ✓ sign up form > validates step by step (redirect=/settings)  669ms
+   ✓ sign up form > validates step by step (redirect=//evil.com)  583ms
+   ✓ sign up form > handles a send failure  709ms
+   ✓ sign up form > handles a register failure  761ms
+   ✓ sign up form > handles a nothing failure  780ms
+   ✓ register window > validates each field with a working server  952ms
+   ✓ register window > validates each field with a failing server  817ms
+   ✓ register window > validates each field with a rejecting server  888ms
+   ✓ developer toolbar in development > opens with the keyboard and triggers every preview  1168ms
+   ✓ particles > animates and follows the mouse  818ms
+ ✓ unit-tests/flows2.test.tsx (38 tests) 13172ms
+   ✓ property form > uploads a cover and room photos, then removes them  1011ms
+   ✓ property form > reports upload failures  686ms
+   ✓ property form > asks for sign-in before uploading  441ms
+   ✓ property form > server accepts a complete listing  1330ms
+   ✓ property form > server rejects a complete listing  1489ms
+   ✓ property form > opens every drop-down choice  1526ms
+   ✓ forgot password steps > copes when checking fails  306ms
+   ✓ forgot password steps > copes when reset fails  333ms
+   ✓ email verification steps > copes when the code is wrong  301ms
+   ✓ email verification steps > copes when checking fails  385ms
+   ✓ navigation bar menus > works for a tenant at /  394ms
+   ✓ navigation bar menus > works for a landlord at /  336ms
+   ✓ property page > lets a tenant use the gallery and saved questions  336ms
+   ✓ explore filters > asks the server once when an amenity is chosen, and again when it is removed and added  354ms
+ ✓ unit-tests/screens.test.tsx (90 tests) 13091ms
+   ✓ page ../src/app/dashboard/ai-search/page.tsx > can be used by a visitor  416ms
+   ✓ page ../src/app/dashboard/ai-search/page.tsx > can be used by a tenant  499ms
+   ✓ page ../src/app/dashboard/ai-search/page.tsx > can be used by a admin  328ms
+   ✓ page ../src/app/dashboard/page.tsx > can be used by a visitor  438ms
+   ✓ page ../src/app/dashboard/properties/page.tsx > can be used by a tenant  368ms
+   ✓ page ../src/app/page.tsx > can be used by a visitor  428ms
+   ✓ page ../src/app/page.tsx > can be used by a landlord  416ms
+   ✓ page ../src/app/page.tsx > can be used by a admin  438ms
+   ✓ page ../src/app/signup/page.tsx > can be used by a visitor  340ms
+   ✓ page ../src/app/signup/page.tsx > can be used by a tenant  442ms
+   ✓ page ../src/app/signup/page.tsx > can be used by a landlord  510ms
+   ✓ page ../src/app/signup/page.tsx > can be used by a admin  532ms
+   ✓ page ../src/app/signup/page.tsx > copes with server errors  304ms
+ ✓ unit-tests/flows4.test.tsx (30 tests) 8654ms
+   ✓ sign-up form validation > names the first missing or wrong field and sends nothing  382ms
+   ✓ sign-up form validation > after registering with redirect null goes to /dashboard  608ms
+   ✓ sign-up form validation > after registering with redirect /dashboard/landlord goes to /dashboard  433ms
+   ✓ sign-up form validation > after registering with redirect /dashboard/Renter goes to /dashboard  344ms
+   ✓ sign-up form validation > after registering with redirect /settings goes to /settings  518ms
+   ✓ sign-up form validation > after registering with redirect //evil.com goes to /dashboard  513ms
+   ✓ sign-up form validation > after registering with redirect http://x goes to /dashboard  491ms
+   ✓ sign-in window > signs in, reports the name and closes  466ms
+   ✓ explore search and sort > narrows by words, city, budget, bedrooms, furnishing and verification  1343ms
+   ✓ property page owner and gallery > opens all photos, filters by room and picks one  1048ms
+   ✓ date range picker buttons > Apply closes the picker and tells the caller  323ms
+   ✓ date range picker buttons > Cancel closes the picker and tells the caller  314ms
+ ✓ unit-tests/flows6.test.tsx (22 tests) 4224ms
+   ✓ navigation bar account > a landlord choosing /propert/i goes to /dashboard/properties  612ms
+   ✓ navigation bar account > a landlord choosing /sign out|log out/i goes to /  540ms
+   ✓ navigation bar account > a tenant choosing /profile|account|settings/i goes to /settings?tab=my-details  557ms
+   ✓ asking the assistant from a property > opens the assistant for that property  515ms
+ ✓ unit-tests/context.test.tsx (31 tests) 1715ms
+ ✓ unit-tests/flows7.test.tsx (10 tests) 1603ms
+   ✓ shortlist > opens a saved home  543ms
+   ✓ property with no saved questions > offers to generate them in the assistant  546ms
+ ✓ unit-tests/forced.test.tsx (2 tests) 916ms
+   ✓ code with no way in from the screen > landlord dashboard table view (its view switch is never called)  907ms
+ ✓ unit-tests/utils.test.tsx (21 tests) 159ms
+ ✓ unit-tests/services.test.ts (97 tests) 39ms
+
+ Test Files  14 passed (14)
+      Tests  590 passed (590)
+   Start at  23:07:49
+   Duration  150.69s (transform 2.32s, setup 1.42s, collect 11.50s, tests 127.17s, environment 4.42s, prepare 1.14s)
+
+JUNIT report written to /tmp/fe-junit.xml
+ % Coverage report from v8
+-------------------|---------|----------|---------|---------|-------------------
+File               | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s 
+-------------------|---------|----------|---------|---------|-------------------
+All files          |   99.44 |    93.45 |   93.27 |   99.44 |                   
+ lib               |     100 |      100 |     100 |     100 |                   
+  utils.ts         |     100 |      100 |     100 |     100 |                   
+ src/app           |   99.42 |    94.11 |     100 |   99.42 |                   
+  ...entLayout.tsx |   96.94 |       92 |     100 |   96.94 | 152-155           
+  layout.tsx       |     100 |      100 |     100 |     100 |                   
+  page.tsx         |     100 |    95.83 |     100 |     100 | 579               
+  providers.tsx    |     100 |      100 |     100 |     100 |                   
+ src/app/dashboard |     100 |      100 |     100 |     100 |                   
+  layout.tsx       |     100 |      100 |     100 |     100 |                   
+  page.tsx         |     100 |      100 |     100 |     100 |                   
+ ...ashboard/admin |   91.39 |    90.62 |      85 |   91.39 |                   
+  page.tsx         |   91.39 |    90.62 |      85 |   91.39 | ...30,427-430,440 
+ ...oard/ai-search |   99.23 |       90 |   84.61 |   99.23 |                   
+  page.tsx         |   99.23 |       90 |   84.61 |   99.23 | 96,98-99,249-251  
+ ...hboard/compare |   99.65 |    73.07 |     100 |   99.65 |                   
+  page.tsx         |   99.65 |    73.07 |     100 |   99.65 | 290               
+ ...hboard/explore |     100 |    96.18 |     100 |     100 |                   
+  page.tsx         |     100 |    96.18 |     100 |     100 | 65,80,107-108,161 
+ ...board/landlord |     100 |      100 |     100 |     100 |                   
+  page.tsx         |     100 |      100 |     100 |     100 |                   
+ ...hboard/profile |     100 |      100 |     100 |     100 |                   
+  page.tsx         |     100 |      100 |     100 |     100 |                   
+ ...ard/properties |     100 |      100 |     100 |     100 |                   
+  page.tsx         |     100 |      100 |     100 |     100 |                   
+ ...oard/shortlist |     100 |      100 |      90 |     100 |                   
+  page.tsx         |     100 |      100 |      90 |     100 |                   
+ ...shboard/tenant |     100 |      100 |     100 |     100 |                   
+  page.tsx         |     100 |      100 |     100 |     100 |                   
+ src/app/login     |     100 |    33.33 |     100 |     100 |                   
+  page.tsx         |     100 |    33.33 |     100 |     100 | 21-32             
+ src/app/privacy   |     100 |      100 |     100 |     100 |                   
+  page.tsx         |     100 |      100 |     100 |     100 |                   
+ ...roperties/[id] |   99.41 |    84.74 |   92.85 |   99.41 |                   
+  page.tsx         |   99.41 |    84.74 |   92.85 |   99.41 | 251-254           
+ src/app/register  |     100 |      100 |     100 |     100 |                   
+  page.tsx         |     100 |      100 |     100 |     100 |                   
+ src/app/settings  |   96.08 |    87.14 |   84.21 |   96.08 |                   
+  layout.tsx       |     100 |      100 |     100 |     100 |                   
+  page.tsx         |   95.95 |    86.95 |   83.33 |   95.95 | 127-138,141       
+ src/app/signup    |     100 |    33.33 |     100 |     100 |                   
+  page.tsx         |     100 |    33.33 |     100 |     100 | 21-32             
+ src/app/terms     |     100 |      100 |     100 |     100 |                   
+  page.tsx         |     100 |      100 |     100 |     100 |                   
+ src/components    |     100 |      100 |     100 |     100 |                   
+  ...fect-demo.tsx |     100 |      100 |     100 |     100 |                   
+  index.ts         |     100 |      100 |     100 |     100 |                   
+ ...on/date-picker |   99.36 |    97.14 |     100 |   99.36 |                   
+  calendar.tsx     |     100 |    84.61 |     100 |     100 | 31,54             
+  cell.tsx         |   98.64 |    98.41 |     100 |   98.64 | 64                
+  date-picker.tsx  |     100 |      100 |     100 |     100 |                   
+  ...ge-picker.tsx |     100 |      100 |     100 |     100 |                   
+  ...-calendar.tsx |   98.43 |    97.14 |     100 |   98.43 | 37-38             
+ ...ion/pagination |     100 |    96.22 |      90 |     100 |                   
+  ...tion-base.tsx |     100 |    94.02 |     100 |     100 | 219,247,320,349   
+  ...ation-dot.tsx |     100 |      100 |     100 |     100 |                   
+  ...tion-line.tsx |     100 |      100 |     100 |     100 |                   
+  pagination.tsx   |     100 |    97.18 |      84 |     100 | 288,338           
+ ...lication/table |     100 |    88.13 |     100 |     100 |                   
+  table.tsx        |     100 |    88.13 |     100 |     100 | ...68,276,326,368 
+ ...omponents/auth |   99.91 |    95.01 |   93.06 |   99.91 |                   
+  ...dSkeleton.tsx |     100 |      100 |     100 |     100 |                   
+  AuthModal.tsx    |     100 |    91.74 |   88.46 |     100 | ...75,390,545,563 
+  ...wordModal.tsx |     100 |       95 |     100 |     100 | ...43,157,186,218 
+  ...uthButton.tsx |   98.91 |    92.59 |      50 |   98.91 | 79,105            
+  ...honeModal.tsx |     100 |    86.95 |     100 |     100 | 42-43,53          
+  OtpInput.tsx     |     100 |      100 |     100 |     100 |                   
+  ...lOtpModal.tsx |     100 |    95.06 |     100 |     100 | 136,144,158,193   
+  index.ts         |     100 |      100 |     100 |     100 |                   
+  login-form.tsx   |     100 |    98.27 |     100 |     100 | 109               
+  signup-form.tsx  |     100 |    97.19 |     100 |     100 | 139,148,170       
+ ...ts/base/avatar |     100 |    96.77 |     100 |     100 |                   
+  ...bel-group.tsx |     100 |       50 |     100 |     100 | 33                
+  avatar.tsx       |     100 |      100 |     100 |     100 |                   
+ ...ase-components |     100 |      100 |     100 |     100 |                   
+  ...dd-button.tsx |     100 |      100 |     100 |     100 |                   
+  ...pany-icon.tsx |     100 |      100 |     100 |     100 |                   
+  avatar-count.tsx |     100 |      100 |     100 |     100 |                   
+  ...indicator.tsx |     100 |      100 |     100 |     100 |                   
+  index.tsx        |     100 |      100 |     100 |     100 |                   
+  ...fied-tick.tsx |     100 |      100 |     100 |     100 |                   
+ ...ts/base/badges |     100 |    85.71 |     100 |     100 |                   
+  badge-types.ts   |     100 |      100 |     100 |     100 |                   
+  badges.tsx       |     100 |    85.71 |     100 |     100 | 219,404           
+ ...e/button-group |   97.01 |     92.3 |     100 |   97.01 |                   
+  button-group.tsx |   97.01 |     92.3 |     100 |   97.01 | 68-69             
+ ...s/base/buttons |     100 |      100 |     100 |     100 |                   
+  button.tsx       |     100 |      100 |     100 |     100 |                   
+ .../base/checkbox |     100 |      100 |      80 |     100 |                   
+  checkbox.tsx     |     100 |      100 |      80 |     100 |                   
+ .../base/dropdown |   99.32 |    92.18 |     100 |   99.32 |                   
+  dropdown.tsx     |   99.32 |    92.18 |     100 |   99.32 | 180               
+ ...nts/base/input |    99.6 |    85.29 |   95.65 |    99.6 |                   
+  hint-text.tsx    |     100 |      100 |     100 |     100 |                   
+  input-date.tsx   |     100 |    78.78 |     100 |     100 | ...20,233,239,261 
+  input.tsx        |     100 |    82.05 |   85.71 |     100 | ...16,133,181,279 
+  label.tsx        |     100 |      100 |     100 |     100 |                   
+  pin-input.tsx    |   98.05 |    94.73 |     100 |   98.05 | 34-35             
+ .../radio-buttons |     100 |    95.65 |   83.33 |     100 |                   
+  ...o-buttons.tsx |     100 |    95.65 |   83.33 |     100 | 65                
+ ...ts/base/select |     100 |    91.17 |     100 |     100 |                   
+  combobox.tsx     |     100 |    89.65 |     100 |     100 | 66,137,156        
+  popover.tsx      |     100 |     87.5 |     100 |     100 | 33                
+  select-item.tsx  |     100 |     90.9 |     100 |     100 | 61,83,114         
+  ...ct-shared.tsx |     100 |      100 |     100 |     100 |                   
+  select.tsx       |     100 |    93.75 |     100 |     100 | 123,127           
+ ...ts/base/toggle |     100 |      100 |      80 |     100 |                   
+  toggle.tsx       |     100 |      100 |      80 |     100 |                   
+ ...s/base/tooltip |   98.36 |    83.33 |     100 |   98.36 |                   
+  tooltip.tsx      |   98.36 |    83.33 |     100 |   98.36 | 77                
+ ...ents/dashboard |   99.93 |    96.28 |   74.35 |   99.93 |                   
+  ...oardGuard.tsx |     100 |    81.81 |     100 |     100 | 20-21             
+  ...ardLayout.tsx |     100 |      100 |      60 |     100 |                   
+  ...lSkeleton.tsx |     100 |      100 |     100 |     100 |                   
+  ...rdSidebar.tsx |   99.65 |    96.96 |   94.73 |   99.65 | 149               
+  ...countCard.tsx |     100 |      100 |     100 |     100 |                   
+  ...boardView.tsx |     100 |    97.87 |   66.66 |     100 | 255               
+  ...rtiesView.tsx |     100 |    98.68 |   47.61 |     100 | 351               
+  ...boardView.tsx |     100 |    83.33 |   91.66 |     100 | 44-46,145         
+  index.ts         |     100 |      100 |     100 |     100 |                   
+ ...components/dev |     100 |      100 |     100 |     100 |                   
+  DevToolbar.tsx   |     100 |      100 |     100 |     100 |                   
+ ...nents/examples |     100 |    88.88 |      50 |     100 |                   
+  ...n-menu-10.tsx |     100 |    88.88 |      50 |     100 | 60                
+ ...nents/feedback |     100 |      100 |     100 |     100 |                   
+  ...ification.tsx |     100 |      100 |     100 |     100 |                   
+  index.ts         |     100 |      100 |     100 |     100 |                   
+ ...ts/foundations |     100 |      100 |     100 |     100 |                   
+  dot-icon.tsx     |     100 |      100 |     100 |     100 |                   
+ ...ponents/layout |   98.97 |    89.87 |      95 |   98.97 |                   
+  BrandLogo.tsx    |     100 |       75 |     100 |     100 | 24                
+  Navbar.tsx       |    98.8 |    90.66 |   94.73 |    98.8 | 87,96-97          
+  index.ts         |     100 |      100 |     100 |     100 |                   
+ ...nts/lightswind |     100 |    97.67 |     100 |     100 |                   
+  toggle-theme.tsx |     100 |    97.67 |     100 |     100 | 84                
+ ...nents/property |     100 |    90.16 |   96.29 |     100 |                   
+  ...firmModal.tsx |     100 |      100 |     100 |     100 |                   
+  EnquiryModal.tsx |     100 |    86.36 |     100 |     100 | 23,29,67          
+  PropertyCard.tsx |     100 |    92.85 |    90.9 |     100 | 190,204-212       
+  ...dSkeleton.tsx |     100 |      100 |     100 |     100 |                   
+  ...lSkeleton.tsx |     100 |      100 |     100 |     100 |                   
+  ...FormModal.tsx |     100 |    89.14 |   96.77 |     100 | ...1,462,475,1036 
+  index.ts         |     100 |      100 |     100 |     100 |                   
+ src/components/ui |   99.89 |    93.98 |   97.97 |   99.89 |                   
+  3d-card.tsx      |     100 |    76.47 |     100 |     100 | 30,40,44,129      
+  ...hiny-text.tsx |     100 |      100 |     100 |     100 |                   
+  aurora-text.tsx  |     100 |      100 |     100 |     100 |                   
+  avatar.tsx       |     100 |      100 |     100 |     100 |                   
+  ...le-effect.tsx |     100 |    88.23 |      80 |     100 | 121-129           
+  bento-grid.tsx   |     100 |      100 |     100 |     100 |                   
+  blur-fade.tsx    |     100 |       25 |     100 |     100 | 32,52-85          
+  border-beam.tsx  |     100 |      100 |     100 |     100 |                   
+  bubble.tsx       |     100 |      100 |     100 |     100 |                   
+  ...on-native.tsx |     100 |      100 |     100 |     100 |                   
+  button.tsx       |     100 |      100 |     100 |     100 |                   
+  card.tsx         |     100 |      100 |     100 |     100 |                   
+  ...down-menu.tsx |     100 |      100 |     100 |     100 |                   
+  field.tsx        |     100 |      100 |     100 |     100 |                   
+  globe.tsx        |     100 |       85 |   91.66 |     100 | 88,105            
+  input-group.tsx  |     100 |    77.77 |     100 |     100 | 60-61             
+  input-native.tsx |     100 |      100 |     100 |     100 |                   
+  input.tsx        |     100 |      100 |     100 |     100 |                   
+  ...er-button.tsx |     100 |      100 |     100 |     100 |                   
+  label.tsx        |     100 |      100 |     100 |     100 |                   
+  lamp.tsx         |     100 |      100 |     100 |     100 |                   
+  ...adow-text.tsx |     100 |      100 |     100 |     100 |                   
+  marquee.tsx      |     100 |      100 |     100 |     100 |                   
+  ...-scroller.tsx |     100 |    88.88 |     100 |     100 | 113               
+  message.tsx      |     100 |      100 |     100 |     100 |                   
+  ...fications.tsx |     100 |    96.29 |     100 |     100 | 114,128,193,197   
+  ...-curtains.tsx |   98.61 |    98.13 |    87.5 |   98.61 | 110-112           
+  particles.tsx    |     100 |    97.72 |     100 |     100 | 99                
+  ...ow-button.tsx |     100 |      100 |     100 |     100 |                   
+  scroll-area.tsx  |     100 |      100 |     100 |     100 |                   
+  ...-progress.tsx |     100 |      100 |     100 |     100 |                   
+  separator.tsx    |     100 |      100 |     100 |     100 |                   
+  ...er-button.tsx |     100 |      100 |     100 |     100 |                   
+  skeleton.tsx     |     100 |      100 |     100 |     100 |                   
+  spotlight.tsx    |     100 |       50 |     100 |     100 | 27                
+  ...te-effect.tsx |     100 |    88.88 |     100 |     100 | 27                
+  textarea.tsx     |     100 |      100 |     100 |     100 |                   
+ ...onents/ui/svgs |     100 |      100 |     100 |     100 |                   
+  ...opicBlack.tsx |     100 |      100 |     100 |     100 |                   
+  ...opicWhite.tsx |     100 |      100 |     100 |     100 |                   
+  claudeAiIcon.tsx |     100 |      100 |     100 |     100 |                   
+ src/constants     |     100 |      100 |     100 |     100 |                   
+  initialData.ts   |     100 |      100 |     100 |     100 |                   
+ src/context       |   98.82 |    97.84 |     100 |   98.82 |                   
+  AuthContext.tsx  |   95.76 |      100 |     100 |   95.76 | 127-131           
+  ...tyContext.tsx |     100 |    97.31 |     100 |     100 | 64,164,302,324    
+ src/hooks         |   97.77 |    95.38 |     100 |   97.77 |                   
+  ...breakpoint.ts |     100 |      100 |     100 |     100 |                   
+  use-mobile.tsx   |     100 |    66.66 |     100 |     100 | 9,13              
+  ...e-observer.ts |     100 |      100 |     100 |     100 |                   
+  use-toast.tsx    |   96.71 |    97.67 |     100 |   96.71 | 117-121           
+ src/lib           |     100 |      100 |     100 |     100 |                   
+  utils.ts         |     100 |      100 |     100 |     100 |                   
+ src/services      |   97.67 |      100 |   94.64 |   97.67 |                   
+  adminService.ts  |      60 |      100 |      60 |      60 | 48-52,55-59       
+  ...rchService.ts |     100 |      100 |     100 |     100 |                   
+  apiClient.ts     |     100 |      100 |     100 |     100 |                   
+  authService.ts   |   97.99 |      100 |      95 |   97.99 | 300-304           
+  ...rtyService.ts |     100 |      100 |     100 |     100 |                   
+ src/utils         |     100 |    97.14 |     100 |     100 |                   
+  cx.ts            |     100 |      100 |     100 |     100 |                   
+  ...-component.ts |     100 |     90.9 |     100 |     100 | 21                
+  whatsapp.ts      |     100 |      100 |     100 |     100 |                   
+-------------------|---------|----------|---------|---------|-------------------
