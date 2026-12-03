@@ -1,0 +1,12 @@
+........................x..x.......x..                                   [100%]
+============================== warnings summary ===============================
+test_settings_and_ui_gui.py:112
+  C:\Users\Naitik Chavda\OneDrive\Desktop\Documents\rentmatchai-testing\tests\gui\test_settings_and_ui_gui.py:112: SyntaxWarning: invalid escape sequence '\:'
+    menu = page.locator("header button.md\:hidden").first
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+XFAIL test_settings_and_ui_gui.py::test_pages_fit_a_phone_screen[webkit-/-False] - DEF-06: on a phone the navbar is wider than the screen; the menu button is off-screen
+XFAIL test_settings_and_ui_gui.py::test_phone_menu_button_is_on_screen[webkit] - DEF-06: on a phone the navbar is wider than the screen; the menu button is off-screen
+XFAIL test_tenant_gui.py::test_shortlist_is_not_shown_to_the_next_account_on_the_same_browser[webkit] - DEF-05: the previous account's shortlist is shown to, and saved into, the next account on the same browser
+35 passed, 3 xfailed, 1 warning in 175.25s (0:02:55)
