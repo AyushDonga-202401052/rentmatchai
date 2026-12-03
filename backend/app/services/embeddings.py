@@ -65,23 +65,32 @@ def generate_embedding(text: str) -> Optional[list[float]]:
 
     url = (
         f"https://generativelanguage.googleapis.com/v1beta/models/"
-        f"{EMBEDDING_MODEL}:embedContent?key={api_key}"
+        f"{EMBEDDING_MODEL}:embedContent"
     )
+    headers = {"x-goog-api-key": api_key}
     payload = {
         "model": f"models/{EMBEDDING_MODEL}",
         "content": {"parts": [{"text": cleaned}]},
     }
     try:
         with httpx.Client(timeout=settings.LLM_TIMEOUT_SECONDS) as client:
-            resp = client.post(url, json=payload)
+            resp = client.post(url, json=payload, headers=headers)
             resp.raise_for_status()
             data = resp.json()
             values = (data.get("embedding") or {}).get("values")
             if isinstance(values, list) and values:
                 return [float(v) for v in values]
             logger.warning("Gemini embedding response missing embedding.values")
+    except httpx.HTTPStatusError as exc:
+        logger.warning(
+            "Gemini embedding request failed with HTTP status %s; continuing without vector.",
+            exc.response.status_code,
+        )
     except Exception as exc:  # noqa: BLE001
-        logger.warning("Gemini embedding request failed; continuing without vector: %s", exc)
+        logger.warning(
+            "Gemini embedding request failed (%s); continuing without vector.",
+            type(exc).__name__,
+        )
     return None
 
 
