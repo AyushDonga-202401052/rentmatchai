@@ -873,6 +873,7 @@ class SearchMatchOutcome:
     highest_available_score: Optional[int] = None
     suggested_threshold: Optional[int] = None
     suggested_match_count: int = 0
+    location_had_no_listings: bool = False
 
 
 def _has_structured_filters(filters: ParsedSearchFilters) -> bool:
@@ -994,6 +995,7 @@ def search_and_score_properties(
             stats=[],
             exact_hits_found=False,
             applied_min_match_score=min_match_score,
+            location_had_no_listings=bool(effective_filters.city or effective_filters.localities),
         )
 
     amenities_by_prop = _load_property_amenities(db, [p.id for p in candidates])
@@ -1093,6 +1095,8 @@ def _build_relaxation_suggestions(filters: ParsedSearchFilters) -> str:
         suggestions.append(f"increasing your budget above {_format_inr(filters.budget_max)}/mo")
     if filters.localities:
         suggestions.append(f"expanding your search beyond {', '.join(filters.localities[:2])}")
+    elif filters.city:
+        suggestions.append(f"expanding your search beyond {filters.city}")
     if filters.bedrooms is not None:
         suggestions.append(f"considering other configurations besides {filters.bedrooms} BHK")
     if filters.furnishing_status:
@@ -1119,9 +1123,22 @@ def generate_assistant_response(
     highest_available_score: Optional[int] = None,
     suggested_threshold: Optional[int] = None,
     suggested_match_count: int = 0,
+    location_had_no_listings: bool = False,
 ) -> str:
     """Generate a concise natural-language summary strictly grounded in DB properties & stats."""
     if not cards:
+        if highest_available_score is None and location_had_no_listings:
+            loc_parts: list[str] = []
+            if filters.localities:
+                loc_parts.append(", ".join(filters.localities[:2]))
+            if filters.city and filters.city.lower() not in {l.lower() for l in filters.localities}:
+                loc_parts.append(filters.city)
+            loc_label = ", ".join(loc_parts) if loc_parts else "that requested location"
+            return (
+                f"No listed properties were found in {loc_label}. "
+                f"Try searching another nearby area or city, or adjusting your filters."
+            )
+
         relax_hint = _build_relaxation_suggestions(filters)
         if highest_available_score is not None and suggested_threshold is not None and suggested_match_count > 0:
             listing_word = "listing" if suggested_match_count == 1 else "listings"
@@ -1165,7 +1182,7 @@ def generate_assistant_response(
         ],
     }
     system_prompt = (
-        "You are RentMatch AI, a helpful rental assistant for Gandhinagar, Gujarat. "
+        "You are RentMatch AI, a helpful rental assistant for cities across India. "
         "Write a concise, clear 2 to 4 sentence response summarizing the matched properties and/or "
         "neighborhood rent comparison using ONLY the exact numbers, titles, and localities in the JSON data provided. "
         "Do NOT invent any property names, prices, or statistics not present in the JSON. "
@@ -1191,10 +1208,17 @@ def generate_assistant_response(
     constraint_bits = []
     if filters.bedrooms is not None:
         constraint_bits.append(f"{filters.bedrooms} BHK")
+    if filters.property_type:
+        constraint_bits.append(filters.property_type)
     if filters.furnishing_status:
         constraint_bits.append(filters.furnishing_status)
     if filters.localities:
-        constraint_bits.append(f"near {', '.join(filters.localities[:2])}")
+        loc_text = f"near {', '.join(filters.localities[:2])}"
+        if filters.city and filters.city.lower() not in {l.lower() for l in filters.localities}:
+            loc_text += f" in {filters.city}"
+        constraint_bits.append(loc_text)
+    elif filters.city:
+        constraint_bits.append(f"in {filters.city}")
     if filters.budget_max is not None:
         constraint_bits.append(f"under {_format_inr(filters.budget_max)}/mo")
     criteria_summary = " ".join(constraint_bits) if constraint_bits else "your criteria"

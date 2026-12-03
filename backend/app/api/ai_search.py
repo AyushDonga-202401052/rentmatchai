@@ -199,6 +199,7 @@ def run_ai_search(
             highest_available_score=outcome.highest_available_score,
             suggested_threshold=outcome.suggested_threshold,
             suggested_match_count=outcome.suggested_match_count,
+            location_had_no_listings=outcome.location_had_no_listings,
         )
         applied_score = outcome.applied_min_match_score
         highest_score = outcome.highest_available_score

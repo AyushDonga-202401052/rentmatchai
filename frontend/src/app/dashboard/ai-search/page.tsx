@@ -91,6 +91,12 @@ function formatFilterChips(filters?: ParsedSearchFilters | null): string[] {
   for (const loc of filters.localities.slice(0, 3)) {
     chips.push(loc);
   }
+  if (
+    filters.city &&
+    !filters.localities.some((loc) => loc.toLowerCase() === filters.city?.toLowerCase())
+  ) {
+    chips.push(filters.city);
+  }
   return chips;
 }
 
