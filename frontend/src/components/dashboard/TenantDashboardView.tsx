@@ -55,10 +55,6 @@ export default function TenantDashboardView() {
       <div className="relative overflow-hidden rounded-xl border border-zinc-200/90 dark:border-zinc-800/90 bg-white/80 dark:bg-zinc-900/60 backdrop-blur-md p-6 sm:p-8 shadow-xs">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
           <div className="space-y-2 max-w-2xl">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-md text-xs font-semibold bg-zinc-100 dark:bg-zinc-800 text-zinc-800 dark:text-zinc-200 border border-zinc-200/80 dark:border-zinc-700/60 shadow-2xs">
-              <span className="size-1.5 rounded-full bg-emerald-500 animate-pulse" />
-              <span>Verified Renter · {targetLocation}</span>
-            </div>
             <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-zinc-950 dark:text-white">
               Welcome back, {displayName}
             </h1>
@@ -84,31 +80,6 @@ export default function TenantDashboardView() {
               <span>Browse All Homes</span>
             </Button>
           </div>
-        </div>
-
-        {/* Current Search Criteria Ribbon */}
-        <div className="mt-6 pt-5 border-t border-zinc-100 dark:border-zinc-800/80 flex flex-wrap items-center justify-between gap-3 text-xs">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-zinc-500 dark:text-zinc-400 font-medium">Search Criteria:</span>
-            <span className="px-2.5 py-0.5 rounded-md bg-zinc-100 dark:bg-zinc-800 text-zinc-800 dark:text-zinc-200 font-medium border border-zinc-200/50 dark:border-zinc-700/50">
-              {preferredBhk}
-            </span>
-            <span className="px-2.5 py-0.5 rounded-md bg-zinc-100 dark:bg-zinc-800 text-zinc-800 dark:text-zinc-200 font-medium border border-zinc-200/50 dark:border-zinc-700/50 tabular-nums">
-              Under {budgetMax}/mo
-            </span>
-            <span className="px-2.5 py-0.5 rounded-md bg-zinc-100 dark:bg-zinc-800 text-zinc-800 dark:text-zinc-200 font-medium border border-zinc-200/50 dark:border-zinc-700/50">
-              {targetLocation}
-            </span>
-          </div>
-
-          <button
-            type="button"
-            onClick={() => navigateWithCurtains('/settings?tab=my-details', 'Settings')}
-            className="inline-flex items-center gap-1.5 text-zinc-600 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white transition-colors cursor-pointer font-medium active:scale-95"
-          >
-            <SlidersHorizontal size={13} />
-            <span>Edit Criteria</span>
-          </button>
         </div>
       </div>
 

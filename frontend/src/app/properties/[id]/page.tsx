@@ -18,7 +18,6 @@ import {
   Eye,
   EyeOff,
   Trash2,
-  ShieldCheck,
   ChevronLeft,
   ChevronRight,
   HelpCircle,
@@ -212,7 +211,7 @@ function PropertyDetailsContent() {
   const safeImageIndex = images.length > 0 ? activeImageIndex % images.length : 0;
   const activePhotoItem = allPhotoItems[safeImageIndex];
   const activeCategoryLabel =
-    PHOTO_CATEGORIES.find((c) => c.id === activePhotoItem?.category)?.label || 'Verified property photo';
+    PHOTO_CATEGORIES.find((c) => c.id === activePhotoItem?.category)?.label || 'Property photo';
   const modalPhotoItems = activePhotoCategory === 'all'
     ? allPhotoItems
     : allPhotoItems.filter((item) => item.category === activePhotoCategory);
@@ -368,10 +367,11 @@ function PropertyDetailsContent() {
               </>
             )}
 
-            <div className="absolute top-4 left-4 inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-white/90 dark:bg-zinc-950/90 text-zinc-950 dark:text-white backdrop-blur-md border border-white/20 dark:border-zinc-800 shadow-xs">
-              <ShieldCheck size={13} />
-              <span>{activePhotoItem && activePhotoItem.category !== 'all' ? activeCategoryLabel : 'Verified property photo'}</span>
-            </div>
+            {activePhotoItem && activePhotoItem.category !== 'all' && (
+              <div className="absolute top-4 left-4 inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-white/90 dark:bg-zinc-950/90 text-zinc-950 dark:text-white backdrop-blur-md border border-white/20 dark:border-zinc-800 shadow-xs">
+                <span>{activeCategoryLabel}</span>
+              </div>
+            )}
 
             <div className="absolute bottom-4 right-4 flex items-center gap-2">
               {images.length > 1 && (

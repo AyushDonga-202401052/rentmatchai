@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Home, Check } from 'lucide-react';
 import { Navbar, BrandLogo } from '../components/layout';
@@ -57,8 +58,12 @@ function FooterSlot() {
           <div className="mt-10 pt-6 border-t border-zinc-200/80 dark:border-zinc-800/80 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-zinc-500 dark:text-zinc-400">
             <span>&copy; 2026 RentMatch AI. All rights reserved.</span>
             <div className="flex gap-6">
-              <span className="hover:text-zinc-950 dark:hover:text-white cursor-pointer transition-colors">Privacy</span>
-              <span className="hover:text-zinc-950 dark:hover:text-white cursor-pointer transition-colors">Terms</span>
+              <Link href="/privacy" className="hover:text-zinc-950 dark:hover:text-white transition-colors">
+                Privacy Policy
+              </Link>
+              <Link href="/terms" className="hover:text-zinc-950 dark:hover:text-white transition-colors">
+                Terms of Service
+              </Link>
             </div>
           </div>
         </div>

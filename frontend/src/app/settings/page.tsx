@@ -126,26 +126,6 @@ function SettingsContent() {
 
   return (
     <div className="w-full max-w-6xl mx-auto space-y-6 pb-20 select-none">
-      {/* 1. Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-2">
-        <h1 className="text-3xl font-semibold tracking-tight text-foreground">
-          Settings
-        </h1>
-
-        <div className="relative flex items-center">
-          <Search size={16} className="absolute left-3 text-muted-foreground pointer-events-none" />
-          <input
-            type="text"
-            placeholder="Search"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full sm:w-64 pl-9 pr-12 py-2 text-sm bg-card/60 dark:bg-zinc-950/60 border border-border rounded-lg text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-ring transition-colors shadow-2xs"
-          />
-          <kbd className="absolute right-2.5 px-1.5 py-0.5 text-[10px] font-semibold text-muted-foreground bg-muted/60 border border-border/80 rounded select-none pointer-events-none">
-            ⌘K
-          </kbd>
-        </div>
-      </div>
 
       {/* 2. Top Navigation Tabs */}
       <div className="w-full overflow-x-auto no-scrollbar pt-1">

@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Lock, Mail, Eye, EyeOff, Loader2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -288,7 +289,14 @@ export function LoginForm({
       </Card>
 
       <FieldDescription className="text-center text-[11px] text-zinc-500 dark:text-zinc-400">
-        By continuing, you agree to RentMatch AI&apos;s Terms of Service and Privacy Policy.
+        By continuing, you agree to RentMatch AI&apos;s{' '}
+        <Link href="/terms" className="underline hover:text-zinc-800 dark:hover:text-zinc-200">
+          Terms of Service
+        </Link>{' '}
+        and{' '}
+        <Link href="/privacy" className="underline hover:text-zinc-800 dark:hover:text-zinc-200">
+          Privacy Policy
+        </Link>.
       </FieldDescription>
 
       {/* Forgot Password Modal with 6-digit OTP verification */}
