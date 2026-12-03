@@ -151,3 +151,16 @@ def test_admin_property_list_handles_no_results_and_pagination(admin_env):
     assert response.status_code == 200
     assert response.json() == {"items": [], "total": 0, "skip": 0, "limit": 10}
     assert client.get("/api/v1/admin/users?limit=101").status_code == 422
+
+
+def test_admin_user_list_respects_page_bounds(admin_env):
+    client, _db, _principal, _tenant, _landlord = admin_env
+
+    response = client.get("/api/v1/admin/users?skip=1&limit=1")
+
+    assert response.status_code == 200
+    page = response.json()
+    assert len(page["items"]) == 1
+    assert page["total"] == 3
+    assert page["skip"] == 1
+    assert page["limit"] == 1
