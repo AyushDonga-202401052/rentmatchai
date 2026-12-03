@@ -164,3 +164,68 @@ def test_admin_user_list_respects_page_bounds(admin_env):
     assert page["total"] == 3
     assert page["skip"] == 1
     assert page["limit"] == 1
+
+
+def test_admin_can_delete_property_and_users(admin_env):
+    client, db, principal, tenant, landlord = admin_env
+    admin = principal["user"]
+    prop = db.query(Property).filter(Property.owner_id == landlord.id).one()
+
+    # Non-admin cannot delete via admin endpoints
+    principal["user"] = tenant
+    assert client.delete(f"/api/v1/admin/properties/{prop.id}").status_code == 403
+    assert client.delete(f"/api/v1/admin/users/{landlord.id}").status_code == 403
+
+    # Admin cannot delete own account via admin endpoint
+    principal["user"] = admin
+    assert client.delete(f"/api/v1/admin/users/{admin.id}").status_code == 400
+
+    # Admin can delete a property
+    prop_del = client.delete(f"/api/v1/admin/properties/{prop.id}")
+    assert prop_del.status_code == 204
+    assert db.query(Property).filter(Property.id == prop.id).first() is None
+
+    # Admin can delete a landlord even when they own properties
+    new_prop = Property(
+        id=uuid.uuid4(),
+        owner_id=landlord.id,
+        title="Cascade Test Listing",
+        description="A clean property listing owned by landlord.",
+        property_type="apartment",
+        listing_type="rent",
+        monthly_rent=22000,
+        bedrooms=2,
+        bathrooms=1,
+        city="Ahmedabad",
+        state="Gujarat",
+        status="published",
+        created_at=datetime.now(timezone.utc),
+        updated_at=datetime.now(timezone.utc),
+    )
+    db.add(new_prop)
+    db.commit()
+
+    user_del = client.delete(f"/api/v1/admin/users/{landlord.id}")
+    assert user_del.status_code == 204
+    assert db.query(User).filter(User.id == landlord.id).first() is None
+    assert db.query(Property).filter(Property.owner_id == landlord.id).count() == 0
+
+
+def test_tenant_and_landlord_can_delete_own_account_but_admin_cannot(admin_env):
+    client, db, principal, tenant, landlord = admin_env
+    admin = principal["user"]
+
+    # Admin cannot self-delete on /profile/
+    principal["user"] = admin
+    assert client.delete("/api/v1/profile/").status_code == 403
+
+    # Tenant can self-delete
+    principal["user"] = tenant
+    assert client.delete("/api/v1/profile/").status_code == 204
+    assert db.query(User).filter(User.id == tenant.id).first() is None
+
+    # Landlord with properties can self-delete
+    principal["user"] = landlord
+    assert client.delete("/api/v1/profile/").status_code == 204
+    assert db.query(User).filter(User.id == landlord.id).first() is None
+    assert db.query(Property).filter(Property.owner_id == landlord.id).count() == 0

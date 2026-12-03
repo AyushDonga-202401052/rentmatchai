@@ -12,6 +12,7 @@ from app.api.deps import get_current_user
 from app.db.models import User, UserRole, RentalPreference
 from app.schemas.user import UserResponse
 from app.schemas.profile import ProfileUpdate, PreferenceBase, PreferenceResponse, PasswordChange, MessageResponse
+from app.services.account import delete_user_account
 from app.services.email import format_user_name, send_password_changed_email
 
 router = APIRouter()
@@ -128,3 +129,26 @@ def update_preferences(pref_in: PreferenceBase, db: Session = Depends(get_db), c
     db.commit()
     db.refresh(pref)
     return pref
+
+
+@router.delete("/", status_code=status.HTTP_204_NO_CONTENT)
+def delete_my_account(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Permanently delete the authenticated tenant or landlord account."""
+    is_admin = (
+        db.query(UserRole)
+        .filter(UserRole.user_id == current_user.id, UserRole.role == "admin")
+        .first()
+        is not None
+    )
+    if is_admin:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Admin accounts cannot be self-deleted.",
+        )
+
+    delete_user_account(db, current_user)
+    db.commit()
+    return None

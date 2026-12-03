@@ -5,13 +5,14 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '@/src/context/AuthContext';
 import { useProperty } from '@/src/context/PropertyContext';
 import {
-  Search,
   KeyRound,
+  Trash2,
 } from 'lucide-react';
 import { BlurFade } from '@/src/components/ui/blur-fade';
 import { Button } from '@/src/components/ui/button';
 import { Card, CardContent } from '@/src/components/ui/card';
 import { ForgotPasswordModal } from '@/src/components/auth';
+import { DeleteConfirmModal } from '@/src/components/property';
 
 type SettingsTab = 'my-details' | 'password';
 
@@ -28,7 +29,7 @@ function resolveSettingsTab(tabParam: string | null): SettingsTab {
 function SettingsContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { user, isLister, updateProfile, changePassword } = useAuth();
+  const { user, isLister, isAdmin, updateProfile, changePassword, deleteAccount } = useAuth();
   const { showToast } = useProperty();
 
   const tabParam = searchParams.get('tab');
@@ -48,6 +49,8 @@ function SettingsContent() {
   const [isForgotPasswordOpen, setIsForgotPasswordOpen] = useState(false);
 
   const [isSaving, setIsSaving] = useState(false);
+  const [isDeleteAccountOpen, setIsDeleteAccountOpen] = useState(false);
+  const [isDeletingAccount, setIsDeletingAccount] = useState(false);
 
   // Sync state with authenticated user
   useEffect(() => {
@@ -119,6 +122,20 @@ function SettingsContent() {
   const safeLastName = user?.lastName && user.lastName !== 'User' ? user.lastName : '';
   const fullName = user ? [user.firstName, safeLastName].filter(Boolean).join(' ') : 'User';
   const userInitials = `${user?.firstName?.[0] || 'U'}${safeLastName?.[0] || ''}`.toUpperCase();
+
+  const handleDeleteAccount = async () => {
+    setIsDeletingAccount(true);
+    try {
+      await deleteAccount();
+      setIsDeleteAccountOpen(false);
+      showToast('Your account has been permanently deleted.', 'success');
+      router.replace('/');
+    } catch (err: unknown) {
+      showToast((err as Error).message || 'Failed to delete account.', 'error');
+    } finally {
+      setIsDeletingAccount(false);
+    }
+  };
 
   const visibleTabs = searchQuery.trim()
     ? TABS.filter((tab) => tab.label.toLowerCase().includes(searchQuery.trim().toLowerCase()))
@@ -218,6 +235,29 @@ function SettingsContent() {
                 </Button>
               </div>
             </form>
+
+            {!isAdmin && (
+              <Card size="sm" className="max-w-2xl border-red-200/80 dark:border-red-900/50 bg-red-50/40 dark:bg-red-950/15">
+                <CardContent className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-1">
+                  <div className="space-y-1">
+                    <p className="text-sm font-semibold text-red-700 dark:text-red-400">Delete Account</p>
+                    <p className="text-xs text-muted-foreground">
+                      Permanently delete your account, saved preferences, and{isLister ? ' all published property listings.' : ' shortlist history.'}
+                    </p>
+                  </div>
+                  <Button
+                    type="button"
+                    variant="destructive"
+                    size="sm"
+                    onClick={() => setIsDeleteAccountOpen(true)}
+                    className="shrink-0 cursor-pointer"
+                  >
+                    <Trash2 size={14} />
+                    <span>Delete Account</span>
+                  </Button>
+                </CardContent>
+              </Card>
+            )}
           </div>
         )}
 
@@ -310,6 +350,25 @@ function SettingsContent() {
         isOpen={isForgotPasswordOpen}
         onClose={() => setIsForgotPasswordOpen(false)}
         initialEmail={user?.email || ''}
+      />
+
+      <DeleteConfirmModal
+        isOpen={isDeleteAccountOpen}
+        title="Delete Your Account?"
+        description={
+          <>
+            Are you sure you want to permanently delete <strong>{user?.email}</strong>?
+          </>
+        }
+        warning={
+          isLister
+            ? 'This permanently removes your account and all property listings you own from the database. This action cannot be undone.'
+            : 'This permanently removes your account, shortlist, and search history from the database. This action cannot be undone.'
+        }
+        confirmLabel="Delete Account"
+        onClose={() => setIsDeleteAccountOpen(false)}
+        onConfirm={handleDeleteAccount}
+        isDeleting={isDeletingAccount}
       />
     </div>
   );

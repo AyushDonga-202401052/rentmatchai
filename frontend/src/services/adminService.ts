@@ -43,4 +43,18 @@ export const AdminService = {
   listProperties(token: string, skip: number, limit: number): Promise<AdminPage<AdminPropertyRecord>> {
     return apiRequest<AdminPage<AdminPropertyRecord>>(`/admin/properties?${pageQuery(skip, limit)}`, { token });
   },
+
+  deleteUser(token: string, userId: string): Promise<void> {
+    return apiRequest<void>(`/admin/users/${encodeURIComponent(userId)}`, {
+      method: 'DELETE',
+      token,
+    });
+  },
+
+  deleteProperty(token: string, propertyId: string): Promise<void> {
+    return apiRequest<void>(`/admin/properties/${encodeURIComponent(propertyId)}`, {
+      method: 'DELETE',
+      token,
+    });
+  },
 };

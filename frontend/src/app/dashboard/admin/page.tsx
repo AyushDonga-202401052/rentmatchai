@@ -1,17 +1,24 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
   Building2,
   ChevronLeft,
   ChevronRight,
+  ExternalLink,
   RefreshCw,
   ShieldCheck,
+  Trash2,
   Users,
 } from 'lucide-react';
 import { useAuth } from '@/src/context/AuthContext';
+import { useProperty } from '@/src/context/PropertyContext';
+import { usePageCurtains } from '@/src/components/ui/page-curtains';
 import { DashboardShellSkeleton } from '@/src/components/dashboard/DashboardShellSkeleton';
+import { DeleteConfirmModal } from '@/src/components/property';
+import { Button } from '@/src/components/ui/button';
 import {
   AdminService,
   type AdminPage,
@@ -21,6 +28,10 @@ import {
 
 const PAGE_SIZE = 20;
 type AdminSection = 'users' | 'properties';
+type AdminDeleteTarget =
+  | { kind: 'user'; item: AdminUserRecord }
+  | { kind: 'property'; item: AdminPropertyRecord }
+  | null;
 
 function formatDate(value: string): string {
   return new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' }).format(new Date(value));
@@ -126,7 +137,9 @@ function StateMessage({
 
 export default function AdminPage() {
   const router = useRouter();
-  const { isAuthenticated, isAdmin, loading: authLoading, token } = useAuth();
+  const { user: currentUser, isAuthenticated, isAdmin, loading: authLoading, token } = useAuth();
+  const { showToast, refreshProperties } = useProperty();
+  const { navigateWithCurtains } = usePageCurtains();
   const [section, setSection] = useState<AdminSection>('users');
   const [users, setUsers] = useState<AdminPage<AdminUserRecord> | null>(null);
   const [properties, setProperties] = useState<AdminPage<AdminPropertyRecord> | null>(null);
@@ -137,6 +150,8 @@ export default function AdminPage() {
   const [usersError, setUsersError] = useState<string | null>(null);
   const [propertiesError, setPropertiesError] = useState<string | null>(null);
   const [retryKey, setRetryKey] = useState(0);
+  const [deleteTarget, setDeleteTarget] = useState<AdminDeleteTarget>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   useEffect(() => {
     if (authLoading) return;
@@ -187,17 +202,40 @@ export default function AdminPage() {
   const usersTotalPages = pageCount(users);
   const propertiesTotalPages = pageCount(properties);
 
+  const handleConfirmDelete = async () => {
+    if (!deleteTarget || !token) return;
+    setIsDeleting(true);
+    try {
+      if (deleteTarget.kind === 'user') {
+        await AdminService.deleteUser(token, deleteTarget.item.id);
+        showToast(`Deleted user ${deleteTarget.item.email}.`, 'success');
+        if (users && users.items.length === 1 && userPage > 0) {
+          setUserPage((page) => Math.max(0, page - 1));
+        }
+      } else {
+        await AdminService.deleteProperty(token, deleteTarget.item.id);
+        showToast(`Deleted property "${deleteTarget.item.title}".`, 'success');
+        if (properties && properties.items.length === 1 && propertyPage > 0) {
+          setPropertyPage((page) => Math.max(0, page - 1));
+        }
+      }
+      setDeleteTarget(null);
+      setRetryKey((value) => value + 1);
+      await refreshProperties();
+    } catch (error: unknown) {
+      showToast(error instanceof Error ? error.message : 'Failed to delete record.', 'error');
+    } finally {
+      setIsDeleting(false);
+    }
+  };
+
   return (
     <section className="mx-auto w-full max-w-7xl space-y-6">
       <header className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <div className="mb-2 inline-flex items-center gap-2 rounded-full bg-zinc-100 px-3 py-1 text-xs font-semibold text-zinc-700 dark:bg-zinc-800 dark:text-zinc-200">
-            <ShieldCheck size={14} aria-hidden="true" />
-            Read-only administration
-          </div>
           <h2 className="text-2xl font-bold tracking-tight text-zinc-950 dark:text-white">Admin overview</h2>
           <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
-            View registered accounts and property listings.
+            Manage registered accounts and property listings.
           </p>
         </div>
       </header>
@@ -259,20 +297,38 @@ export default function AdminPage() {
                       <th scope="col" className="px-5 py-3">Role</th>
                       <th scope="col" className="px-5 py-3">Status</th>
                       <th scope="col" className="px-5 py-3">Registered</th>
+                      <th scope="col" className="px-5 py-3 text-right">Actions</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800">
-                    {users.items.map((user) => (
-                      <tr key={user.id} className="text-zinc-700 dark:text-zinc-200">
-                        <td className="px-5 py-4 font-medium text-zinc-950 dark:text-white">
-                          {[user.first_name, user.last_name].filter(Boolean).join(' ')}
-                        </td>
-                        <td className="px-5 py-4">{user.email}</td>
-                        <td className="px-5 py-4">{displayLabel(user.role)}</td>
-                        <td className="px-5 py-4">{user.is_active ? 'Active' : 'Inactive'}</td>
-                        <td className="px-5 py-4">{formatDate(user.created_at)}</td>
-                      </tr>
-                    ))}
+                    {users.items.map((user) => {
+                      const isSelf = currentUser?.id === user.id;
+                      return (
+                        <tr key={user.id} className="text-zinc-700 dark:text-zinc-200">
+                          <td className="px-5 py-4 font-medium text-zinc-950 dark:text-white">
+                            {[user.first_name, user.last_name].filter(Boolean).join(' ')}
+                          </td>
+                          <td className="px-5 py-4">{user.email}</td>
+                          <td className="px-5 py-4">{displayLabel(user.role)}</td>
+                          <td className="px-5 py-4">{user.is_active ? 'Active' : 'Inactive'}</td>
+                          <td className="px-5 py-4">{formatDate(user.created_at)}</td>
+                          <td className="px-5 py-4 text-right">
+                            <Button
+                              type="button"
+                              variant="destructive"
+                              size="xs"
+                              disabled={isSelf}
+                              title={isSelf ? 'You cannot delete your own admin account' : `Delete ${user.email}`}
+                              onClick={() => setDeleteTarget({ kind: 'user', item: user })}
+                              className="cursor-pointer"
+                            >
+                              <Trash2 size={12} aria-hidden="true" />
+                              <span>{isSelf ? 'Current' : 'Delete'}</span>
+                            </Button>
+                          </td>
+                        </tr>
+                      );
+                    })}
                   </tbody>
                 </table>
                 <Pagination
@@ -303,13 +359,29 @@ export default function AdminPage() {
                       <th scope="col" className="px-5 py-3">Owner</th>
                       <th scope="col" className="px-5 py-3">Status</th>
                       <th scope="col" className="px-5 py-3">Created</th>
+                      <th scope="col" className="px-5 py-3 text-right">Actions</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800">
                     {properties.items.map((property) => (
-                      <tr key={property.id} className="text-zinc-700 dark:text-zinc-200">
+                      <tr
+                        key={property.id}
+                        onClick={() => navigateWithCurtains(`/properties/${property.id}`, 'Property Details')}
+                        className="cursor-pointer text-zinc-700 transition-colors hover:bg-zinc-50 dark:text-zinc-200 dark:hover:bg-zinc-800/40"
+                      >
                         <td className="px-5 py-4">
-                          <div className="font-medium text-zinc-950 dark:text-white">{property.title}</div>
+                          <Link
+                            href={`/properties/${property.id}`}
+                            onClick={(e) => {
+                              e.preventDefault();
+                              e.stopPropagation();
+                              navigateWithCurtains(`/properties/${property.id}`, 'Property Details');
+                            }}
+                            className="inline-flex items-center gap-1.5 font-medium text-zinc-950 hover:text-[#E8510E] dark:text-white dark:hover:text-[#F06A32] transition-colors"
+                          >
+                            <span>{property.title}</span>
+                            <ExternalLink size={12} className="opacity-60 shrink-0" aria-hidden="true" />
+                          </Link>
                           <div className="mt-0.5 text-xs text-zinc-500">{displayLabel(property.property_type)}</div>
                         </td>
                         <td className="px-5 py-4">
@@ -319,6 +391,19 @@ export default function AdminPage() {
                         <td className="px-5 py-4">{property.owner_name || '—'}</td>
                         <td className="px-5 py-4">{displayLabel(property.status)}</td>
                         <td className="px-5 py-4 whitespace-nowrap">{formatDate(property.created_at)}</td>
+                        <td className="px-5 py-4 text-right" onClick={(e) => e.stopPropagation()}>
+                          <Button
+                            type="button"
+                            variant="destructive"
+                            size="xs"
+                            title={`Delete ${property.title}`}
+                            onClick={() => setDeleteTarget({ kind: 'property', item: property })}
+                            className="cursor-pointer"
+                          >
+                            <Trash2 size={12} aria-hidden="true" />
+                            <span>Delete</span>
+                          </Button>
+                        </td>
                       </tr>
                     ))}
                   </tbody>
@@ -333,6 +418,33 @@ export default function AdminPage() {
           </div>
         )}
       </div>
+
+      <DeleteConfirmModal
+        isOpen={Boolean(deleteTarget)}
+        title={deleteTarget?.kind === 'user' ? 'Delete User Account?' : 'Delete Property Listing?'}
+        description={
+          deleteTarget?.kind === 'user' ? (
+            <>
+              Are you sure you want to permanently delete{' '}
+              <strong>{deleteTarget.item.email}</strong>?
+            </>
+          ) : deleteTarget?.kind === 'property' ? (
+            <>
+              Are you sure you want to permanently delete{' '}
+              <strong>&ldquo;{deleteTarget.item.title}&rdquo;</strong>?
+            </>
+          ) : null
+        }
+        warning={
+          deleteTarget?.kind === 'user'
+            ? 'This permanently removes the user account and all associated property listings and saved records from the database.'
+            : 'This will delete the property listing permanently from the database. This action cannot be reversed.'
+        }
+        confirmLabel={deleteTarget?.kind === 'user' ? 'Delete User' : 'Delete Property'}
+        onClose={() => setDeleteTarget(null)}
+        onConfirm={handleConfirmDelete}
+        isDeleting={isDeleting}
+      />
     </section>
   );
 }

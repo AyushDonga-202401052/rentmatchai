@@ -22,6 +22,7 @@ interface AuthContextValue {
     mode?: 'signin' | 'signup',
   ) => Promise<AuthSession>;
   logout: () => void;
+  deleteAccount: () => Promise<void>;
   updateProfile: (profileData: Partial<Pick<User, 'firstName' | 'lastName' | 'phone' | 'company' | 'preferences'>>) => Promise<User>;
   changePassword: (oldPass: string, newPass: string) => Promise<boolean>;
   isAuthModalOpen: boolean;
@@ -122,6 +123,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return ProfileService.changePassword(token, oldPass, newPass);
   }, [user, token]);
 
+  const deleteAccount = useCallback(async () => {
+    if (!user || !token) throw new Error('Not authenticated');
+    await ProfileService.deleteAccount(token);
+    AuthService.clearSession();
+    setUser(null);
+    setToken(null);
+  }, [user, token]);
+
   const value: AuthContextValue = {
     user,
     token,
@@ -135,6 +144,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     register,
     loginWithGoogle,
     logout,
+    deleteAccount,
     updateProfile,
     changePassword,
     isAuthModalOpen,

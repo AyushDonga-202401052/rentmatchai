@@ -7,7 +7,11 @@ import { type Property } from '@/src/constants/initialData';
 
 interface DeleteConfirmModalProps {
   isOpen: boolean;
-  property: Property | null;
+  property?: Property | null;
+  title?: string;
+  description?: React.ReactNode;
+  warning?: string;
+  confirmLabel?: string;
   onClose: () => void;
   onConfirm: () => void;
   isDeleting: boolean;
@@ -16,11 +20,23 @@ interface DeleteConfirmModalProps {
 export default function DeleteConfirmModal({
   isOpen,
   property,
+  title,
+  description,
+  warning,
+  confirmLabel,
   onClose,
   onConfirm,
   isDeleting,
 }: DeleteConfirmModalProps) {
-  if (!isOpen || !property) return null;
+  if (!isOpen || (!property && !title)) return null;
+
+  const modalTitle = title || 'Delete Property Listing?';
+  const modalDescription = description ?? (
+    <>Are you sure you want to permanently delete <strong>&ldquo;{property?.title}&rdquo;</strong>?</>
+  );
+  const modalWarning =
+    warning || 'This will delete the row permanently from the database. This action cannot be reversed.';
+  const modalConfirmLabel = confirmLabel || 'Delete Listing';
 
   return (
     <div
@@ -49,15 +65,15 @@ export default function DeleteConfirmModal({
         </div>
 
         <h3 className="text-xl font-black text-zinc-950 dark:text-white tracking-tight mb-2">
-          Delete Property Listing?
+          {modalTitle}
         </h3>
         <p className="text-xs sm:text-sm text-zinc-600 dark:text-zinc-400 mb-5 leading-relaxed">
-          Are you sure you want to permanently delete <strong>&ldquo;{property.title}&rdquo;</strong>?
+          {modalDescription}
         </p>
 
         <div className="p-3.5 rounded-2xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200/80 dark:border-amber-900/40 flex items-start gap-2.5 text-left text-xs text-amber-900 dark:text-amber-200 mb-6">
           <AlertTriangle size={16} className="shrink-0 mt-0.5 text-amber-600 dark:text-amber-400" />
-          <span>This will delete the row permanently from the database. This action cannot be reversed.</span>
+          <span>{modalWarning}</span>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3">
@@ -75,7 +91,7 @@ export default function DeleteConfirmModal({
             onClick={onConfirm}
             disabled={isDeleting}
           >
-            {isDeleting ? 'Deleting...' : 'Delete Listing'}
+            {isDeleting ? 'Deleting...' : modalConfirmLabel}
           </button>
         </div>
       </motion.div>

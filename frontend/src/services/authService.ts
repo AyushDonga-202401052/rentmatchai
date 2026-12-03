@@ -295,4 +295,11 @@ export const ProfileService = {
     });
     return true;
   },
+
+  async deleteAccount(token: string): Promise<void> {
+    await apiRequest<void>('/profile/', {
+      method: 'DELETE',
+      token,
+    });
+  },
 };

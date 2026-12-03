@@ -1,6 +1,6 @@
 import uuid
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_admin
@@ -12,6 +12,7 @@ from app.schemas.admin import (
     AdminUser,
     AdminUserPage,
 )
+from app.services.account import delete_user_account
 
 router = APIRouter()
 
@@ -61,6 +62,43 @@ def list_users(
     )
 
 
+@router.delete("/users/{user_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_user(
+    user_id: uuid.UUID,
+    current_admin: User = Depends(get_current_admin),
+    db: Session = Depends(get_db),
+):
+    """Permanently delete a user account and its owned listings."""
+    if user_id == current_admin.id:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="You cannot delete your own admin account.",
+        )
+    target_user = db.query(User).filter(User.id == user_id).first()
+    if not target_user:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found.")
+
+    delete_user_account(db, target_user)
+    db.commit()
+    return None
+
+
+@router.delete("/properties/{property_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_property(
+    property_id: uuid.UUID,
+    _admin: User = Depends(get_current_admin),
+    db: Session = Depends(get_db),
+):
+    """Permanently delete a property listing as an administrator."""
+    prop = db.query(Property).filter(Property.id == property_id).first()
+    if not prop:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Property not found.")
+
+    db.delete(prop)
+    db.commit()
+    return None
+
+
 @router.get("/properties", response_model=AdminPropertyPage)
 def list_properties(
     skip: int = Query(default=0, ge=0),
@@ -99,3 +137,40 @@ def list_properties(
         skip=skip,
         limit=limit,
     )
+
+
+@router.delete("/users/{user_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_user(
+    user_id: uuid.UUID,
+    current_admin: User = Depends(get_current_admin),
+    db: Session = Depends(get_db),
+):
+    """Permanently delete a user account and its owned listings."""
+    if user_id == current_admin.id:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="You cannot delete your own admin account.",
+        )
+    target_user = db.query(User).filter(User.id == user_id).first()
+    if not target_user:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found.")
+
+    delete_user_account(db, target_user)
+    db.commit()
+    return None
+
+
+@router.delete("/properties/{property_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_property(
+    property_id: uuid.UUID,
+    _admin: User = Depends(get_current_admin),
+    db: Session = Depends(get_db),
+):
+    """Permanently delete a property listing as an administrator."""
+    prop = db.query(Property).filter(Property.id == property_id).first()
+    if not prop:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Property not found.")
+
+    db.delete(prop)
+    db.commit()
+    return None
