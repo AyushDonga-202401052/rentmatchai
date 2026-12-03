@@ -9,6 +9,7 @@ import {
   AVAILABLE_AMENITIES,
   PHOTO_CATEGORIES,
   PROPERTY_STATUS,
+  UPLOAD_PHOTO_CATEGORIES,
   type PhotoCategory,
   type Property,
   type PropertyStatus,
@@ -210,9 +211,9 @@ export default function PropertyFormModal({
   const [uploadMeta, setUploadMeta] = useState<{ width: number; height: number; sizeBytes: number } | null>(null);
   const [isUploading, setIsUploading] = useState(false);
 
-  // Categorized direct property photos (All photos, Washroom, Hall, Kitchen, Outdoor)
-  const [activePhotoGroup, setActivePhotoGroup] = useState<PhotoCategory>('all');
-  const [selectedPhotoFile, setSelectedPhotoFile] = useState<File | null>(null);
+  // Categorized direct property photos (Washroom, Hall, Kitchen, Outdoor)
+  const [activePhotoGroup, setActivePhotoGroup] = useState<Exclude<PhotoCategory, 'all'>>('washroom');
+  const [selectedPhotoFiles, setSelectedPhotoFiles] = useState<File[]>([]);
   const [isUploadingPhoto, setIsUploadingPhoto] = useState(false);
   const [galleryItems, setGalleryItems] = useState<
     { key: string; existingId?: string; uploadedId?: string; imageUrl: string; category: PhotoCategory; sizeBytes?: number }[]
@@ -254,8 +255,8 @@ export default function PropertyFormModal({
             category: img.category || 'all',
           })),
       );
-      setActivePhotoGroup('all');
-      setSelectedPhotoFile(null);
+      setActivePhotoGroup('washroom');
+      setSelectedPhotoFiles([]);
       setUploadedImageId(null);
       setUploadMeta(null);
       setSelectedFile(null);
@@ -276,8 +277,8 @@ export default function PropertyFormModal({
       setDescription('');
       setThumbnailUrl('');
       setGalleryItems([]);
-      setActivePhotoGroup('all');
-      setSelectedPhotoFile(null);
+      setActivePhotoGroup('washroom');
+      setSelectedPhotoFiles([]);
       setUploadedImageId(null);
       setUploadMeta(null);
       setSelectedFile(null);
@@ -345,52 +346,62 @@ export default function PropertyFormModal({
   };
 
   const handlePhotoFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0] || null;
-    if (!file) {
-      setSelectedPhotoFile(null);
+    const files = Array.from(e.target.files || []);
+    if (files.length === 0) {
+      setSelectedPhotoFiles([]);
       return;
     }
-    if (!file.type.startsWith('image/')) {
-      notify.error('Please select a valid image file.', 'Unsupported File');
+    const validImages = files.filter((file) => file.type.startsWith('image/'));
+    if (validImages.length === 0) {
+      notify.error('Please select valid image files.', 'Unsupported File');
       e.target.value = '';
+      setSelectedPhotoFiles([]);
       return;
     }
-    setSelectedPhotoFile(file);
+    if (validImages.length < files.length) {
+      notify.info('Skipped unsupported non-image files.', 'Partial Selection');
+    }
+    setSelectedPhotoFiles(validImages);
   };
 
   const handleUploadPropertyPhoto = async () => {
-    if (!selectedPhotoFile) return;
+    if (selectedPhotoFiles.length === 0) return;
     if (!token) {
       notify.error('Please sign in again before uploading images.', 'Authentication Required');
       return;
     }
     setIsUploadingPhoto(true);
     try {
-      const res = await PropertyService.uploadPropertyPhoto(
-        token,
-        selectedPhotoFile,
-        activePhotoGroup,
-        initialProperty?.id,
+      const results = await Promise.all(
+        selectedPhotoFiles.map((file) =>
+          PropertyService.uploadPropertyPhoto(
+            token,
+            file,
+            activePhotoGroup,
+            initialProperty?.id,
+          ),
+        ),
       );
       setGalleryItems((prev) => [
         ...prev,
-        {
+        ...results.map((res) => ({
           key: res.id,
           uploadedId: res.id,
           imageUrl: res.image_url,
           category: res.category || activePhotoGroup,
           sizeBytes: res.size_bytes,
-        },
+        })),
       ]);
-      setSelectedPhotoFile(null);
+      setSelectedPhotoFiles([]);
       if (photoFileInputRef.current) photoFileInputRef.current.value = '';
-      const groupLabel = PHOTO_CATEGORIES.find((c) => c.id === activePhotoGroup)?.label || 'All photos';
+      const groupLabel = UPLOAD_PHOTO_CATEGORIES.find((c) => c.id === activePhotoGroup)?.label || activePhotoGroup;
+      const totalKb = results.reduce((sum, r) => sum + r.size_bytes, 0) / 1024;
       notify.success(
-        `Photo converted to WebP (${(res.size_bytes / 1024).toFixed(1)} KB) in ${groupLabel}.`,
-        'Photo Uploaded',
+        `Uploaded ${results.length} ${results.length === 1 ? 'photo' : 'photos'} to ${groupLabel} (${totalKb.toFixed(1)} KB WebP).`,
+        'Photos Uploaded',
       );
     } catch (error: unknown) {
-      const msg = error instanceof Error ? error.message : 'Failed to upload property photo.';
+      const msg = error instanceof Error ? error.message : 'Failed to upload property photos.';
       notify.error(msg, 'Upload Error');
     } finally {
       setIsUploadingPhoto(false);
@@ -893,12 +904,10 @@ export default function PropertyFormModal({
                     </span>
                   </div>
 
-                  {/* Group Tabs */}
+                  {/* Group Tabs (Washroom, Hall, Kitchen, Outdoor) */}
                   <div className="flex flex-wrap items-center gap-1.5">
-                    {PHOTO_CATEGORIES.map((cat) => {
-                      const count = cat.id === 'all'
-                        ? galleryItems.length
-                        : galleryItems.filter((item) => item.category === cat.id).length;
+                    {UPLOAD_PHOTO_CATEGORIES.map((cat) => {
+                      const count = galleryItems.filter((item) => item.category === cat.id).length;
                       const isActiveGroup = activePhotoGroup === cat.id;
                       return (
                         <Button
@@ -906,7 +915,11 @@ export default function PropertyFormModal({
                           type="button"
                           size="xs"
                           variant={isActiveGroup ? 'default' : 'outline'}
-                          onClick={() => setActivePhotoGroup(cat.id)}
+                          onClick={() => {
+                            setActivePhotoGroup(cat.id);
+                            setSelectedPhotoFiles([]);
+                            if (photoFileInputRef.current) photoFileInputRef.current.value = '';
+                          }}
                           className="cursor-pointer rounded-full"
                         >
                           <span>{cat.label}</span>
@@ -926,7 +939,7 @@ export default function PropertyFormModal({
                     })}
                   </div>
 
-                  {/* Upload Box for Active Group */}
+                  {/* Multi-Photo Upload Box for Active Room Group */}
                   <div className="rounded-2xl border border-dashed border-zinc-300 dark:border-zinc-700 bg-zinc-50/70 dark:bg-zinc-900/60 p-4 space-y-3">
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                       <div className="flex items-center gap-3 min-w-0">
@@ -935,14 +948,16 @@ export default function PropertyFormModal({
                         </div>
                         <div className="min-w-0">
                           <p className="text-xs font-medium text-zinc-900 dark:text-white truncate">
-                            {selectedPhotoFile
-                              ? selectedPhotoFile.name
-                              : `Add photo to ${PHOTO_CATEGORIES.find((c) => c.id === activePhotoGroup)?.label || 'All photos'}`}
+                            {selectedPhotoFiles.length === 1
+                              ? selectedPhotoFiles[0].name
+                              : selectedPhotoFiles.length > 1
+                              ? `${selectedPhotoFiles.length} photos selected for ${UPLOAD_PHOTO_CATEGORIES.find((c) => c.id === activePhotoGroup)?.label}`
+                              : `Add ${UPLOAD_PHOTO_CATEGORIES.find((c) => c.id === activePhotoGroup)?.label} photos`}
                           </p>
                           <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
-                            {selectedPhotoFile
-                              ? `${(selectedPhotoFile.size / 1024).toFixed(1)} KB selected — press Upload to save WebP`
-                              : 'Select a photo for the active group and click Upload'}
+                            {selectedPhotoFiles.length > 0
+                              ? `${(selectedPhotoFiles.reduce((sum, f) => sum + f.size, 0) / 1024).toFixed(1)} KB total — press Upload to save WebP`
+                              : 'Select one or multiple photos for this room and click Upload'}
                           </p>
                         </div>
                       </div>
@@ -952,6 +967,7 @@ export default function PropertyFormModal({
                           ref={photoFileInputRef}
                           type="file"
                           accept="image/*"
+                          multiple
                           className="sr-only"
                           onChange={handlePhotoFileChange}
                         />
@@ -963,25 +979,29 @@ export default function PropertyFormModal({
                           disabled={isUploadingPhoto}
                           className="cursor-pointer"
                         >
-                          <span>Choose Image</span>
+                          <span>Choose Images</span>
                         </Button>
                         <Button
                           type="button"
                           size="sm"
                           onClick={() => void handleUploadPropertyPhoto()}
-                          disabled={!selectedPhotoFile || isUploadingPhoto}
+                          disabled={selectedPhotoFiles.length === 0 || isUploadingPhoto}
                           className="cursor-pointer"
                         >
                           {isUploadingPhoto ? <Loader2 size={14} className="animate-spin" /> : <Upload size={14} />}
-                          <span>{isUploadingPhoto ? 'Uploading...' : 'Upload'}</span>
+                          <span>
+                            {isUploadingPhoto
+                              ? 'Uploading...'
+                              : selectedPhotoFiles.length > 1
+                              ? `Upload (${selectedPhotoFiles.length})`
+                              : 'Upload'}
+                          </span>
                         </Button>
                       </div>
                     </div>
 
                     {(() => {
-                      const visibleItems = activePhotoGroup === 'all'
-                        ? galleryItems
-                        : galleryItems.filter((item) => item.category === activePhotoGroup);
+                      const visibleItems = galleryItems.filter((item) => item.category === activePhotoGroup);
                       if (visibleItems.length === 0) return null;
                       return (
                         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 pt-2 border-t border-zinc-200/70 dark:border-zinc-800">

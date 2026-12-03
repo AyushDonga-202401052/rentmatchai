@@ -5,6 +5,11 @@ All notable changes to RentMatch AI will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.9.2] - 2026-12-03
+
+### Changed
+- Removed the **All photos** upload group from `PropertyFormModal` so landlords upload directly into **Washroom**, **Hall**, **Kitchen**, and **Outdoor**, with support for selecting and uploading multiple photos per room group at once.
+
 ## [0.9.1] - 2026-12-03
 
 ### Changed

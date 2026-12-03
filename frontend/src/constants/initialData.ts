@@ -25,6 +25,10 @@ export const PHOTO_CATEGORIES: { id: PhotoCategory; label: string }[] = [
   { id: 'outdoor', label: 'Outdoor' },
 ];
 
+export const UPLOAD_PHOTO_CATEGORIES = PHOTO_CATEGORIES.filter(
+  (category): category is { id: Exclude<PhotoCategory, 'all'>; label: string } => category.id !== 'all',
+);
+
 export interface PropertyPhotoItem {
   id?: string;
   imageUrl: string;
